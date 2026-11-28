@@ -412,7 +412,8 @@
       "lineage": "Herkomst",
       "parentRunId": "Ouder-run-ID",
       "childRuns": "Kind-runs",
-      "blockedReason": "Reden blokkering"
+      "blockedReason": "Reden blokkering",
+      "ignoredFilters": "Genegeerde filters (lege waarde): {{fields}}"
     },
     "reasons": {
       "interview_workflow_inactive": "Interviewworkflow is inactief",

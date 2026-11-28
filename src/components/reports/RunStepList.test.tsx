@@ -120,3 +120,16 @@ describe('RunStepList · refusal codes', () => {
     expect(screen.getByText('P3, P5')).toBeInTheDocument()
   })
 })
+
+// BLANK-FILTER-RUN-INSPECTOR-1: a step that ignored stored blank filters names them on its card (key echo); an empty or absent
+// list renders nothing.
+describe('RunStepList · ignored filters', () => {
+  it('names the ignored filter fields under the step and stays silent on an empty or absent list', () => {
+    render(<RunStepList steps={[
+      { step_order: 1, module_type: 'customer_locations', status: 'success', ignored_filters: ['city', 'postcode'] },
+      { step_order: 2, module_type: 'customer_contacts', status: 'success', ignored_filters: [] },
+      { step_order: 3, module_type: 'appointments', status: 'success' },
+    ] as RunStep[]} />)
+    expect(screen.getAllByText('runs.drawer.ignoredFilters')).toHaveLength(1)
+  })
+})

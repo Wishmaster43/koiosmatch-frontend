@@ -134,3 +134,31 @@ describe('workflow_step_unknown_audience (422)', () => {
     expect(apiErrorMessage(err, t, 'fallback')).toBe('server sentence')
   })
 })
+
+// OR-GROUP-SAVE-REFUSAL-FE-1: the workflow save refuses a candidates/vacancies/applications step whose filters or target holds
+// an OR group (422, BE StepConfigChecks via refuseStep, batch T; the body carries step, label, field 'filters' | 'target' and
+// value null). The sentence names the block in the user's language; an unknown block keeps the bare sentence.
+describe('workflow_step_filter_group_not_supported (422)', () => {
+  it('maps the code to its translated key', () => {
+    expect(apiErrorKey({ response: { status: 422, data: { code: 'workflow_step_filter_group_not_supported', message: 'x' } } })).toBe('errors.workflowStepFilterGroupNotSupported')
+  })
+
+  // A key-echo t that prints the interpolation values it received, in a fixed order (the translated block name echoes as a key too).
+  const t = (key: string, options?: { ns: string; step?: number; label?: string; field?: string }) =>
+    [options?.ns, key, options?.step, options?.label, options?.field].filter((v) => v !== undefined).join('|')
+
+  it('names the step, its label and the translated filter block', () => {
+    const err = { response: { status: 422, data: { code: 'workflow_step_filter_group_not_supported', message: 'x', step: 2, label: 'Kandidaten', field: 'filters', value: null } } }
+    expect(apiErrorMessage(err, t, 'fallback')).toBe('common|errors.workflowStepFilterGroupNotSupportedStepLabel|2|Kandidaten|common|errors.stepFilterBlockFilters')
+  })
+
+  it('names the step alone with the translated target block when the step has no label (label null)', () => {
+    const err = { response: { status: 422, data: { code: 'workflow_step_filter_group_not_supported', message: 'x', step: 1, label: null, field: 'target', value: null } } }
+    expect(apiErrorMessage(err, t, 'fallback')).toBe('common|errors.workflowStepFilterGroupNotSupportedStep|1|common|errors.stepFilterBlockTarget')
+  })
+
+  it('renders the bare translated sentence, never the server text, for an unknown block or a missing step', () => {
+    expect(apiErrorMessage({ response: { status: 422, data: { code: 'workflow_step_filter_group_not_supported', message: 'server sentence', step: 2, field: 'conditions' } } }, t, 'fallback')).toBe('common|errors.workflowStepFilterGroupNotSupported')
+    expect(apiErrorMessage({ response: { status: 422, data: { code: 'workflow_step_filter_group_not_supported', message: 'server sentence', field: 'filters' } } }, t, 'fallback')).toBe('common|errors.workflowStepFilterGroupNotSupported')
+  })
+})

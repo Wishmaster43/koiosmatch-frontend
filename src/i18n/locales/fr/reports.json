@@ -412,7 +412,8 @@
       "lineage": "Origine",
       "parentRunId": "ID de l’exécution parente",
       "childRuns": "Runs enfants",
-      "blockedReason": "Motif du blocage"
+      "blockedReason": "Motif du blocage",
+      "ignoredFilters": "Filtres ignorés (valeur vide) : {{fields}}"
     },
     "reasons": {
       "interview_workflow_inactive": "Le workflow d’entretien est inactif",

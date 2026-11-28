@@ -77,6 +77,9 @@ export interface RunStep {
   items?: number
   // Router step: the per-route distribution (Phase 2) — "→ Day shift: 12/40".
   routing?: Array<{ to_label?: string; matched?: number; total?: number; filtered?: number; handle?: string; overruled?: boolean }>
+  // BLANK-FILTER-RUN-INSPECTOR-1 (BE RunPresenter, batch T): the stored filter fields this step ignored for a blank value
+  // (field names only, never a value; [] when nothing was ignored; absent on older runs).
+  ignored_filters?: string[]
   // NODE-PROGRESS-1: live loop progress ({done,total}) for the canvas node ring;
   // null/absent = atomic step (the node shows an indeterminate spinner instead).
   // `items` (SYNC-PROGRESS-1): live record counter for paged syncs — the ring

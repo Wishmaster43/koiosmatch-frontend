@@ -161,6 +161,11 @@ function StepCard({ step, index, catalog }: { step: RunStep; index: number; cata
         <Mono as="div" style={{ fontSize: 11, padding: '0 12px 10px 33px' }}>{blockedCodes.join(', ')}</Mono>
       )}
 
+      {/* BLANK-FILTER-RUN-INSPECTOR-1: the stored filters this step ignored for a blank value (field names only, never a value). */}
+      {Array.isArray(step.ignored_filters) && step.ignored_filters.length > 0 && (
+        <Caption as="div" style={{ padding: '0 12px 10px 33px' }}>{t('runs.drawer.ignoredFilters', { fields: step.ignored_filters.join(', ') })}</Caption>
+      )}
+
       {/* HIST-DETAIL-1: the one-line outcome (e.g. "466 synced") always visible. */}
       {step.summary != null && step.summary !== '' && (
         <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-success-text)', padding: '0 12px 10px 33px' }}>{String(step.summary)}</div>

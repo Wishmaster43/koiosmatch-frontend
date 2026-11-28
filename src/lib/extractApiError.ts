@@ -96,6 +96,9 @@ const ERROR_CODE_KEYS: Record<string, string> = {
   // STEP-FILTER-BLANK-422-FE-1 (BE StepConfigChecks via refuseStep, batch P, 422): a step filter, or a ScenarioModule condition
   // with = / !=, was saved with a blank value; the body carries step, label, field (the first blank member) and value null.
   step_filter_value_blank: 'errors.workflowStepFilterValueBlank',
+  // OR-GROUP-SAVE-REFUSAL-FE-1 (BE StepConfigChecks via refuseStep, batch T, 422): a candidates/vacancies/applications step whose
+  // filters or target holds an OR group; the body carries step, label, field ('filters' | 'target', the config key) and value null.
+  workflow_step_filter_group_not_supported: 'errors.workflowStepFilterGroupNotSupported',
   // AI-AGENT-STEP-LANGUAGE-FE-1 (BE StepConfigChecks::aiAgentAudience via refuseStep, batch R1, 422): an AI agent step names an
   // audience outside InterviewLanguage::AUDIENCE_OPTIONS; the body carries step, label, field ('audience'), value and allowed.
   workflow_step_unknown_audience: 'errors.workflowStepUnknownAudience',
@@ -180,6 +183,22 @@ function stepValueRefusalMessage(err: unknown, t: ErrorCopyT, fallback: string, 
   return t(keys.bare, { ns: 'common', allowed })
 }
 
+// A step refusal whose sentence names the 1-based step, its label and a FIELD (a blank filter value, an OR group): the step
+// variants when the body carries step and a field the sentence can name, else the bare sentence, which is always true, so
+// these arms never fall back to the server text. `fieldText` turns the config key into the word the sentence shows (null = unknown).
+function stepFieldRefusalMessage(err: unknown, t: ErrorCopyT, keys: { bare: string; step: string; stepLabel: string }, fieldText: (field: string) => string | null): string {
+  const body = (err as { response?: { data?: ServerErrorBody } })?.response?.data
+  if (typeof body?.step === 'number' && typeof body.field === 'string' && body.field !== '') {
+    const field = fieldText(body.field)
+    if (field !== null) {
+      return body.label
+        ? t(keys.stepLabel, { ns: 'common', step: body.step, label: body.label, field })
+        : t(keys.step, { ns: 'common', step: body.step, field })
+    }
+  }
+  return t(keys.bare, { ns: 'common' })
+}
+
 /**
  * One call for the whole "coded refusal, else server text, else fallback" chain:
  * a known backend `code` renders its translated `common` copy (never the server's
@@ -226,15 +245,13 @@ export function apiErrorMessage(
     return t('errors.workflowStepAppointmentLookupUnknown', { ns: 'common', allowed })
   }
   if (key === ERROR_CODE_KEYS.step_filter_value_blank) {
-    // The refusal names the step and the filter field whose value is blank (value is null by contract); without a step or
-    // field the bare translated sentence is still true, so this arm never falls back to the server text.
-    const body = (err as { response?: { data?: ServerErrorBody } })?.response?.data
-    if (typeof body?.step === 'number' && typeof body.field === 'string' && body.field !== '') {
-      return body.label
-        ? t('errors.workflowStepFilterValueBlankStepLabel', { ns: 'common', step: body.step, label: body.label, field: body.field })
-        : t('errors.workflowStepFilterValueBlankStep', { ns: 'common', step: body.step, field: body.field })
-    }
-    return t('errors.workflowStepFilterValueBlank', { ns: 'common' })
+    // The refusal names the step and the filter field whose value is blank (value is null by contract); the field is its own key.
+    return stepFieldRefusalMessage(err, t, { bare: 'errors.workflowStepFilterValueBlank', step: 'errors.workflowStepFilterValueBlankStep', stepLabel: 'errors.workflowStepFilterValueBlankStepLabel' }, field => field)
+  }
+  if (key === ERROR_CODE_KEYS.workflow_step_filter_group_not_supported) {
+    // OR-GROUP-SAVE-REFUSAL-FE-1: the field is the config block ('filters' | 'target'); the sentence names it in the user's language.
+    return stepFieldRefusalMessage(err, t, { bare: 'errors.workflowStepFilterGroupNotSupported', step: 'errors.workflowStepFilterGroupNotSupportedStep', stepLabel: 'errors.workflowStepFilterGroupNotSupportedStepLabel' },
+      field => field === 'filters' ? t('errors.stepFilterBlockFilters', { ns: 'common' }) : field === 'target' ? t('errors.stepFilterBlockTarget', { ns: 'common' }) : null)
   }
   return key ? t(key, { ns: 'common' }) : extractApiError(err, fallback)
 }

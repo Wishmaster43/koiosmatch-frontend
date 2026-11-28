@@ -412,7 +412,8 @@
       "lineage": "Origen",
       "parentRunId": "ID de la ejecución superior",
       "childRuns": "Ejecuciones hijas",
-      "blockedReason": "Motivo del bloqueo"
+      "blockedReason": "Motivo del bloqueo",
+      "ignoredFilters": "Filtros ignorados (valor vacío): {{fields}}"
     },
     "reasons": {
       "interview_workflow_inactive": "El flujo de entrevista está inactivo",

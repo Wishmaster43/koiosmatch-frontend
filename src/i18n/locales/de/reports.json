@@ -412,7 +412,8 @@
       "lineage": "Herkunft",
       "parentRunId": "Übergeordnete Run-ID",
       "childRuns": "Kind-Runs",
-      "blockedReason": "Blockierungsgrund"
+      "blockedReason": "Blockierungsgrund",
+      "ignoredFilters": "Ignorierte Filter (leerer Wert): {{fields}}"
     },
     "reasons": {
       "interview_workflow_inactive": "Interview-Workflow ist inaktiv",
