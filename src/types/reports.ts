@@ -126,6 +126,8 @@ export interface RunRow {
   id?: string | number
   workflow_id?: string | number
   workflow_name?: string
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1 (BE batch R2, CONTRACT-CHANGELOG:26): the seeded template key next to the name, null for a bureau-built workflow; keys the seed translation.
+  template_key?: string | null
   status?: string
   started_at?: string
   created_at?: string

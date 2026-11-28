@@ -6,6 +6,7 @@
  * gateway, never a dead end, §3A CEL-DOORKLIK-CANON).
  */
 import { useTranslation } from 'react-i18next'
+import { useSeedLabel } from '@/lib/useSeedLabel'
 import { useNavigation } from '@/context/NavigationContext'
 import { useNumberFormat } from '@/lib/formatters'
 import DataTable from '@/components/ui/DataTable'
@@ -25,12 +26,15 @@ type Row = NonNullable<BillingUsageWorkflow['per_workflow']>[number]
 export default function UsagePerWorkflowTab({ workflow, phase }: UsagePerWorkflowTabProps) {
   const { t } = useTranslation('settings')
   const { formatNumber, formatCurrency } = useNumberFormat()
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded workflow name reads in the user language (the per_workflow row carries no template_key).
+  const seedLabel = useSeedLabel()
+  const rowName = (r: Row) => (r.name ? seedLabel('workflowNames', { label: r.name }) : r.workflow_id)
   // Row click opens the workflow editor through the app's navigation seam (a hash
   // assignment alone never reaches the shell's router).
   const { openEntity } = useNavigation()
 
   const columns: Column<Row>[] = [
-    { key: 'name', header: t('billing.usage.perWorkflow.colName'), sortable: true, render: (r) => r.name ?? r.workflow_id },
+    { key: 'name', header: t('billing.usage.perWorkflow.colName'), sortable: true, sortValue: (r) => rowName(r), render: (r) => rowName(r) },
     { key: 'runs', header: t('billing.usage.perWorkflow.colRuns'), align: 'right', sortable: true, render: (r) => formatNumber(r.runs) },
     { key: 'credits', header: t('billing.usage.perWorkflow.colTokens'), align: 'right', sortable: true, render: (r) => formatNumber(r.credits) },
     { key: 'amount', header: t('billing.usage.perWorkflow.colAmount'), align: 'right', sortable: true, render: (r) => r.amount === null || r.amount === undefined ? '—' : formatCurrency(r.amount) },

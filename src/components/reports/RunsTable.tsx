@@ -9,8 +9,9 @@
  * grouped/totals rows, so it fits DataTable's contract without losing anything
  * (accessibility audit 2026-07-28).
  */
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSeedLabel } from '@/lib/useSeedLabel'
 import { Zap } from 'lucide-react'
 import { useRightPanel } from '@/context/RightPanelContext'
 import { useDateFormat, useLocale } from '@/lib/datetime'
@@ -60,6 +61,9 @@ export function getWorkflowIdFromHash(hash: string): string | null {
 // click opens RunDetailDrawer for the per-step input/output of that execution.
 export default function RunsTable() {
   const { t, i18n } = useTranslation('reports')
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded workflow name renders in the user language (through the run's template_key).
+  const seedLabel = useSeedLabel()
+  const runName = useCallback((r: RunRow) => (r.workflow_name ? seedLabel('workflowNames', { value: r.template_key ?? null, label: r.workflow_name }) : undefined), [seedLabel])
   // WEBHOOK-RUN-CORRELATION-1: a workflow_id arriving via this page's own hash
   // (e.g. a WorkflowRefs link) narrows the request to that workflow's runs. Read
   // once at mount — a fresh navigation here always remounts this table (a page
@@ -114,6 +118,8 @@ export default function RunsTable() {
       if (!q) return true
       return (
         (r.workflow_name  ?? '').toLowerCase().includes(q) ||
+        // The translated name is what the user reads, so it is searchable too (WORKFLOW-NAME-RAW-SCREENS-FE-1).
+        (runName(r) ?? '').toLowerCase().includes(q) ||
         (r.trigger        ?? '').toLowerCase().includes(q) ||
         (r.triggered_by   ?? '').toLowerCase().includes(q) ||
         (r.error_message  ?? '').toLowerCase().includes(q) ||
@@ -123,7 +129,7 @@ export default function RunsTable() {
         (runReasonLabel(r.reason, t) ?? '').toLowerCase().includes(q)
       )
     })
-  }, [rows, search, selectedStatuses, selectedWorkflows, t])
+  }, [rows, search, selectedStatuses, selectedWorkflows, t, runName])
 
   // Fallback row id: an object-identity map onto the ORIGINAL fetched list so a
   // run without an `id` (defensive — real API rows always carry one) still gets
@@ -146,11 +152,11 @@ export default function RunsTable() {
     },
     {
       key: 'workflow_name', header: t('runs.cols.workflow'), sortable: true,
-      sortValue: r => r.workflow_name ?? null,
+      sortValue: r => runName(r) ?? r.workflow_name ?? null,
       render: r => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500, color: 'var(--text)' }}>
           <Zap size={13} color="var(--color-primary)" />
-          {r.workflow_name ?? t('runs.drawer.workflowFallback', { id: r.workflow_id ?? r.id })}
+          {runName(r) ?? t('runs.drawer.workflowFallback', { id: r.workflow_id ?? r.id })}
         </div>
       ),
     },
@@ -177,7 +183,7 @@ export default function RunsTable() {
       key: 'trigger', header: t('runs.cols.trigger'),
       render: r => <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{r.trigger ?? r.trigger_type ?? <span style={{ color: 'var(--border)' }}>—</span>}</span>,
     },
-  ], [t, formatDate, formatTime, locale])
+  ], [t, formatDate, formatTime, locale, runName])
 
   // Build the right-panel filter groups (status + workflow), each option carrying
   // a live count against the unfiltered run list.
@@ -188,7 +194,7 @@ export default function RunsTable() {
       v => setSelectedStatuses(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v])))
     if (workflowOptions.length) {
       groups.push(buildWorkflowGroup(t, workflowOptions, selectedWorkflows, rows, 'runs.filters.workflow',
-        v => setSelectedWorkflows(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v])))
+        v => setSelectedWorkflows(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v]), name => runName(rows.find(r => r.workflow_name === name) ?? { workflow_name: name }) ?? name))
     }
     // The run window — server-filtered (from/to ride the request), so counts and
     // rows always agree with what the endpoint returns.
@@ -199,7 +205,7 @@ export default function RunsTable() {
       onToChange: (v: string) => setRangeTo(v),
     })
     return groups
-  }, [t, i18n, statusOptions, workflowOptions, selectedStatuses, selectedWorkflows, rows, rangeFrom, rangeTo])
+  }, [t, i18n, statusOptions, workflowOptions, selectedStatuses, selectedWorkflows, rows, rangeFrom, rangeTo, runName])
 
   // Publish the current filter groups into the shared right panel; unregister on
   // unmount/change so a stale group set never lingers there.

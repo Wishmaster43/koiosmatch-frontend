@@ -252,3 +252,21 @@ describe('WorkflowRelationsView · system workflow row', () => {
     expect(api.put).not.toHaveBeenCalled()
   })
 })
+
+// WORKFLOW-NAME-RAW-SCREENS-FE-1: a parent/child row's seeded workflow name renders in the user language through the
+// row's template_key; a renamed relation keeps its own name.
+describe('WorkflowRelationsView · seeded workflow names', () => {
+  it('translates an English-stored seed name and keeps a renamed relation raw', async () => {
+    mockedGet.mockResolvedValue({ data: {
+      parents: [
+        { id: 'p9', name: 'Vacancy leads count', template_key: 'vacancy_leads_recount', status: 'active' },
+        { id: 'p8', name: 'Reactivation', template_key: 'vacancy_leads_recount', status: 'active' },
+      ],
+      children: [],
+    } })
+    render(<WorkflowRelationsView workflowId="wf-1" />)
+    expect(await screen.findByText(i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount'))).toBeInTheDocument()
+    expect(screen.queryByText('Vacancy leads count')).not.toBeInTheDocument()
+    expect(screen.getByText('Reactivation')).toBeInTheDocument()
+  })
+})

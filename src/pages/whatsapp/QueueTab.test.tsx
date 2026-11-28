@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import '@/i18n'
+import i18n from '@/i18n'
 import QueueTab from './QueueTab'
 import type { WaQueueBatch } from '@/types/whatsapp'
 
@@ -25,5 +25,15 @@ describe('QueueTab · priority slug translation', () => {
     render(<QueueTab batches={[batch({ priority: 'urgent_now' })]} loading={false} error={false} notAvailable={false} />)
     expect(screen.getByText(/Urgent now/)).toBeInTheDocument()
     expect(screen.queryByText('urgent_now')).not.toBeInTheDocument()
+  })
+})
+
+// WORKFLOW-NAME-RAW-SCREENS-FE-1: the batch's seeded workflow name renders in the user language through template_key.
+describe('QueueTab · seeded workflow name', () => {
+  it('translates an English-stored seed name and keeps a renamed batch raw', () => {
+    render(<QueueTab batches={[batch({ batch_id: 'b2', workflow_name: 'Vacancy leads count', template_key: 'vacancy_leads_recount' }), batch({ batch_id: 'b3', workflow_name: 'Reactivation', template_key: 'vacancy_leads_recount' })]} loading={false} error={false} notAvailable={false} />)
+    expect(screen.getByText(i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount'))).toBeInTheDocument()
+    expect(screen.queryByText('Vacancy leads count')).not.toBeInTheDocument()
+    expect(screen.getByText('Reactivation')).toBeInTheDocument()
   })
 })

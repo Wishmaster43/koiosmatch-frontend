@@ -19,7 +19,8 @@ import { resolveWorkflowBaseURL } from '@/lib/workflowApi'
 // ok: true = completed successfully, false = failed/cancelled, null = still in
 // flight (running/waiting) — a tri-state so an in-flight run can paint neutral
 // instead of borrowing the "completed" success colour (SCHERMWAARHEID-1).
-export interface RunItem { name?: string; ok: boolean | null; n?: number; err?: string; time: string }
+// templateKey (WORKFLOW-NAME-RAW-SCREENS-FE-1): the RunPresenter's template_key, so the card translates a seeded name.
+export interface RunItem { name?: string; templateKey?: string | null; ok: boolean | null; n?: number; err?: string; time: string }
 export interface ConvItem { name: string; msg: string; time: string }
 
 // House HH:mm numeric shape (DATUM-1) from an ISO timestamp — digits only,
@@ -54,11 +55,12 @@ export function useShiftmanagerDashboard(candidatesPerPage: number, hasAI: boole
     queryKey: ['workflow-runs', 'dash'],
     enabled: hasAI,
     queryFn: async ({ signal }) => {
-      const { rows } = unwrapList<{ workflow_name?: string; status?: string; candidates_count?: number; error_message?: string; started_at?: string }>(
+      const { rows } = unwrapList<{ workflow_name?: string; template_key?: string | null; status?: string; candidates_count?: number; error_message?: string; started_at?: string }>(
         await api.get('/workflow-runs', { params: { per_page: 5 }, signal, baseURL: resolveWorkflowBaseURL() }),
       )
       return rows.map(r => ({
         name: r.workflow_name,
+        templateKey: r.template_key ?? null,
         // F7: a run halted by a connector limit synced nothing — never a green tick.
         ok: (r.status === 'failed' || r.status === 'cancelled' || r.status === 'blocked') ? false
           : (r.status === 'running' || r.status === 'waiting') ? null

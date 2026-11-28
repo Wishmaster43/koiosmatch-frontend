@@ -8,6 +8,7 @@
  */
 import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSeedLabel } from '@/lib/useSeedLabel'
 import { labelOrRaw } from '@/lib/labelOrRaw'
 import { useDateFormat }      from '@/lib/datetime'
 import PaginationBar          from '../ui/PaginationBar'
@@ -34,6 +35,8 @@ const COL_KEYS = [
 // Wires local UI state (search, sort, filters, paging) around the API-backed rows fetched by useReportList; see the module doc above for the overall shape.
 export default function MessagesTable() {
   const { t, i18n } = useTranslation('reports')
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded workflow name renders in the user language (messages carry no template_key: the name fallback).
+  const seedLabel = useSeedLabel()
   const COLS = COL_KEYS.map(c => ({ ...c, label: t(`messages.cols.${c.tKey}`) }))
   // Data (fetch) lives in the shared hook (§3); this component only derives + renders.
   const { rows, loading, error } = useReportList<MessageRow>('/messages')
@@ -83,10 +86,10 @@ export default function MessagesTable() {
     }
     if (workflowOptions.length) {
       groups.push(buildWorkflowGroup(t, workflowOptions, selectedWorkflows, rows, 'messages.filters.workflow',
-        v => setSelectedWorkflows(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v])))
+        v => setSelectedWorkflows(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v]), name => seedLabel('workflowNames', { label: name })))
     }
     return groups
-  }, [t, i18n, channelOptions, statusOptions, workflowOptions, selectedChannels, selectedStatuses, selectedWorkflows, rows])
+  }, [t, i18n, channelOptions, statusOptions, workflowOptions, selectedChannels, selectedStatuses, selectedWorkflows, rows, seedLabel])
 
   // Consolidates filtered/sorted memo and registers filter groups with the shared panel.
   const { filtered, sorted } = useReportTableFilter({
@@ -159,7 +162,7 @@ export default function MessagesTable() {
                     </td>
                     <td style={TD}><StatusBadge status={r.status} /></td>
                     <td style={{ ...TD, fontSize: 12, color: 'var(--text-muted)' }}>
-                      {r.workflow_name ?? <span style={{ color: 'var(--border)' }}>—</span>}
+                      {r.workflow_name ? seedLabel('workflowNames', { label: r.workflow_name }) : <span style={{ color: 'var(--border)' }}>—</span>}
                     </td>
                   </ReportRow>
                 ))}

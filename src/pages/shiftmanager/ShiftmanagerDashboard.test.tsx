@@ -68,6 +68,9 @@ const RUNS_RESPONSE = [
   { id: 'r1', workflow_name: 'Completed sync', status: 'success', candidates_count: 40, error_message: null, started_at: new Date().toISOString() },
   { id: 'r2', workflow_name: 'Failed sync', status: 'failed', candidates_count: 0, error_message: 'Timeout', started_at: new Date().toISOString() },
   { id: 'r3', workflow_name: 'Running sync', status: 'running', candidates_count: 12, error_message: null, started_at: new Date().toISOString() },
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1: an English-stored seeded run and a run renamed to another template's English seed name.
+  { id: 'r4', workflow_name: 'Vacancy leads count', template_key: 'vacancy_leads_recount', status: 'success', candidates_count: 3, error_message: null, started_at: new Date().toISOString() },
+  { id: 'r5', workflow_name: 'Reactivation', template_key: 'vacancy_leads_recount', status: 'success', candidates_count: 1, error_message: null, started_at: new Date().toISOString() },
 ]
 
 vi.mock('@/lib/api', async () => {
@@ -141,6 +144,14 @@ describe('ShiftmanagerDashboard · recent runs tile (tri-state ok render)', () =
     // The subtitle text also differs: a running run shows neither the finished
     // candidate count nor "run failed", but its own in-progress copy.
     expect(runningRow.textContent).toContain(t('dashboard.runInProgress'))
+  })
+
+  it('shows a seeded run name in the user language through template_key and keeps a renamed run raw (WORKFLOW-NAME-RAW-SCREENS-FE-1)', async () => {
+    mockUseAuth.mockReturnValue({ activeTenant: { package: 'reporting_sm_ai' }, user: null })
+    renderDashboard()
+    expect(await screen.findByText(i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount'))).toBeInTheDocument()
+    expect(screen.queryByText('Vacancy leads count')).not.toBeInTheDocument()
+    expect(screen.getByText('Reactivation')).toBeInTheDocument()
   })
 
   it('never fetches /workflow-runs when the tenant has no AI/Workflow package (core stays disabled)', async () => {

@@ -143,6 +143,8 @@ export interface WaStats {
 export interface WaQueueBatch {
   batch_id: string
   workflow_name?: string
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1 (BE batch R2, CONTRACT-CHANGELOG:26): the seeded template key next to the name, null for a bureau-built workflow; keys the seed translation.
+  template_key?: string | null
   total: number
   queued?: number
   sent?: number

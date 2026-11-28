@@ -39,7 +39,9 @@ export function buildStatusGroup(
 
 /**
  * Builds a workflow filter group from distinct workflow names in the report rows.
- * Renders a searchable select with workflow names as labels and row counts per workflow.
+ * Renders a searchable select with workflow names as labels and row counts per workflow;
+ * `labelOf` (WORKFLOW-NAME-RAW-SCREENS-FE-1) translates a seeded name for the option label
+ * while the raw stored name stays the filter value.
  */
 export function buildWorkflowGroup(
   t: TFunction,
@@ -48,6 +50,7 @@ export function buildWorkflowGroup(
   rows: Array<{ workflow_name?: string }>,
   labelKey: string,
   onToggle: (v: string | number) => void,
+  labelOf?: (name: string) => string,
 ): ReportFilterGroup {
   return {
     key: 'workflow',
@@ -56,7 +59,7 @@ export function buildWorkflowGroup(
     selected: selectedWorkflows,
     options: workflowNames.map(w => ({
       value: w || '',
-      label: w || '',
+      label: labelOf ? labelOf(w || '') : (w || ''),
       count: rows.filter(r => r.workflow_name === w).length,
     })),
     onToggle,

@@ -29,6 +29,8 @@ interface WorkflowLastRun { time?: string; ok?: boolean; candidates?: number; er
 export interface WorkflowRelation {
   id: string | number
   name?: string
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1 (BE batch R2, CONTRACT-CHANGELOG:26): the seeded template key next to the name, null for a bureau-built workflow; keys the seed translation.
+  template_key?: string | null
   status?: string
   runs_count?: number
   last_run_at?: string | null

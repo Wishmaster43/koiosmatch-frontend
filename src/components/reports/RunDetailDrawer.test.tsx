@@ -230,3 +230,24 @@ describe('RunDetailDrawer — RUN-REASON-I18N-1 translated reason code', () => {
     expect(screen.queryByText(/rejected_stage/)).not.toBeInTheDocument()
   })
 })
+
+// WORKFLOW-NAME-RAW-SCREENS-FE-1: the drawer title shows the seeded workflow name in the user language through the run's
+// template_key; a renamed run keeps its own title.
+describe('RunDetailDrawer · seeded workflow name in the title (the dialog accessible name)', () => {
+  it('translates an English-stored seed name and keeps a renamed one raw', () => {
+    const { unmount } = render(
+      <I18nextProvider i18n={i18n}>
+        <RunDetailDrawer run={{ ...baseRun, workflow_name: 'Vacancy leads count', template_key: 'vacancy_leads_recount' }} onClose={() => {}} />
+      </I18nextProvider>,
+    )
+    expect(screen.getByRole('dialog', { name: i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount') })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Vacancy leads count' })).not.toBeInTheDocument()
+    unmount()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <RunDetailDrawer run={{ ...baseRun, workflow_name: 'Reactivation', template_key: 'vacancy_leads_recount' }} onClose={() => {}} />
+      </I18nextProvider>,
+    )
+    expect(screen.getByRole('dialog', { name: 'Reactivation' })).toBeInTheDocument()
+  })
+})

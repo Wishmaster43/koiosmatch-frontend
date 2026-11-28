@@ -160,3 +160,23 @@ describe('WorkflowHistoryView · vacancyId mode', () => {
     expect(await screen.findByText('runs.vacancyEmpty')).toBeInTheDocument()
   })
 })
+
+// WORKFLOW-NAME-RAW-SCREENS-FE-1: the per-vacancy workflow column resolves the seeded name through template_key; with the
+// key-echo t and an i18n that knows the key, the resolved i18n KEY is what renders (KEY-ECHO-TEST-1).
+describe('WorkflowHistoryView · seeded workflow name (per-vacancy column)', () => {
+  it('echoes the lookupSeeds key for an English-stored seed name and keeps a renamed run raw', async () => {
+    const stub = activeI18n as { exists: () => boolean }
+    stub.exists = () => true
+    try {
+      vi.mocked(api.get).mockResolvedValue({ data: [
+        { ...run, id: 11, workflow_name: 'Vacancy leads count', template_key: 'vacancy_leads_recount' },
+        { ...run, id: 12, workflow_name: 'Reactivation', template_key: 'vacancy_leads_recount' },
+      ] })
+      render(<WorkflowHistoryView vacancyId={7} />)
+      expect(await screen.findByText('lookupSeeds.workflowNames.vacancyLeadsCount')).toBeInTheDocument()
+      expect(screen.getByText('Reactivation')).toBeInTheDocument()
+    } finally {
+      stub.exists = () => false
+    }
+  })
+})

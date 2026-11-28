@@ -10,11 +10,13 @@ import { render, screen } from '@testing-library/react'
 import RunLineage from './RunLineage'
 import type { RunRow } from '@/types/reports'
 
+// The stub's `exists` is toggled by the seeded-name case below (KEY-ECHO-TEST-1: the resolved key is what renders).
+const lineageI18n = vi.hoisted(() => ({ language: 'nl', exists: () => false as boolean }))
 vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>()
   return {
     ...actual,
-    useTranslation: () => ({ t: (k: string, opts?: { defaultValue?: string }) => opts?.defaultValue ?? k, i18n: { language: 'nl', exists: () => false } })
+    useTranslation: () => ({ t: (k: string, opts?: { defaultValue?: string }) => opts?.defaultValue ?? k, i18n: lineageI18n })
   }
 })
 
@@ -93,5 +95,21 @@ describe('RunLineage', () => {
   it('a root-level run with NO parent and NO child runs still renders nothing', () => {
     const { container } = render(<RunLineage run={{ id: 8, child_runs: [] }} />)
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+// WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded ancestor name in the chain resolves to its lookupSeeds key (echoed by the
+// key-echo t once the stub knows the key); a tenant-named ancestor stays as typed.
+describe('RunLineage · seeded workflow names in the chain', () => {
+  it('echoes the lookupSeeds key for an English-stored seed name and keeps a tenant name raw', () => {
+    lineageI18n.exists = () => true
+    try {
+      const run: RunRow = { id: 3, context: { call_chain: [{ id: 'wf-root', name: 'Vacancy leads count' }, { id: 'wf-mid', name: 'Onze eigen flow' }] } }
+      render(<RunLineage run={run} />)
+      expect(screen.getByText('lookupSeeds.workflowNames.vacancyLeadsCount')).toBeInTheDocument()
+      expect(screen.getByText('Onze eigen flow')).toBeInTheDocument()
+    } finally {
+      lineageI18n.exists = () => false
+    }
   })
 })

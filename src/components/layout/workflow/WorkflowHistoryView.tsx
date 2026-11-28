@@ -7,6 +7,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSeedLabel } from '@/lib/useSeedLabel'
 import { History, Play, Clock as ClockIcon, ChevronRight, ChevronDown, Users, Clock } from 'lucide-react'
 import { useReportList } from '@/components/reports/useReportList'
 import { resolveWorkflowBaseURL } from '@/lib/workflowApi'
@@ -46,6 +47,8 @@ export default function WorkflowHistoryView({ workflowId, vacancyId, initialRun 
   initialRun?: { row: RunRow } | null
 }) {
   const { t } = useTranslation('reports')
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1: the per-vacancy workflow column shows the seeded name in the user language.
+  const seedLabel = useSeedLabel()
   // Runs are scoped to this workflow; the drawer opens above the editor overlay.
   // AUDIT-BE-1-16: request the page size explicitly (server default is now 25,
   // clamped 1-100) instead of relying on an unstated server default.
@@ -155,7 +158,7 @@ export default function WorkflowHistoryView({ workflowId, vacancyId, initialRun 
                         {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                       </Button>
                     </td>
-                    {forVacancy && <td style={{ ...TD, fontWeight: 500 }}>{r.workflow_name ?? '—'}</td>}
+                    {forVacancy && <td style={{ ...TD, fontWeight: 500 }}>{r.workflow_name ? seedLabel('workflowNames', { value: r.template_key ?? null, label: r.workflow_name }) : '—'}</td>}
                     <td style={{ ...TD, whiteSpace: 'nowrap' }}>
                       <div style={{ fontWeight: 500 }}>{formatDate(r.started_at)}</div>
                       <Caption as="div">{formatTime(r.started_at)}</Caption>

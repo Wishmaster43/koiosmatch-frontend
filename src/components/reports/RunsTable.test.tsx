@@ -310,3 +310,23 @@ describe('RunsTable — RUN-REASON-I18N-1 translated reason code', () => {
     vi.mocked(useReportList).mockReturnValue({ rows: runs, loading: false, error: false })
   })
 })
+
+// WORKFLOW-NAME-RAW-SCREENS-FE-1: the runs table shows the seeded workflow name in the user language and keeps the raw
+// stored name as the filter VALUE; a tenant-renamed workflow stays as typed.
+describe('RunsTable · seeded workflow names translate (WORKFLOW-NAME-RAW-SCREENS-FE-1)', () => {
+  const seeded: RunRow[] = [
+    { id: 'r9', workflow_id: 'wf-9', workflow_name: 'Vacancy leads count', template_key: 'vacancy_leads_recount', status: 'success', started_at: '2026-07-03T10:00:00Z', duration_ms: 10 },
+    { id: 'r8', workflow_id: 'wf-8', workflow_name: 'Reactivation', template_key: 'vacancy_leads_recount', status: 'success', started_at: '2026-07-04T10:00:00Z', duration_ms: 10 },
+  ]
+  afterEach(() => { vi.mocked(useReportList).mockImplementation(() => ({ rows: runs, loading: false, error: false })) })
+
+  it('renders the Dutch seed name for an English-stored run, keeps a renamed run raw, and translates only the filter option label', async () => {
+    vi.mocked(useReportList).mockImplementation(() => ({ rows: seeded, loading: false, error: false }))
+    render(<RunsTable />)
+    expect(await screen.findByText(i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount'))).toBeInTheDocument()
+    expect(screen.queryByText('Vacancy leads count')).not.toBeInTheDocument()
+    expect(screen.getByText('Reactivation')).toBeInTheDocument()
+    const group = (lastRegisteredGroups() as Array<{ key: string; options?: Array<{ value: string; label: string }> }>).find(g => g.key === 'workflow')
+    expect(group?.options?.map(o => [o.value, o.label])).toEqual([['Reactivation', 'Reactivation'], ['Vacancy leads count', i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount')]])
+  })
+})

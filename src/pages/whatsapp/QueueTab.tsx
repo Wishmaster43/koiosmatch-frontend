@@ -10,6 +10,7 @@
  * This component stays presentational; it only renders what the page hands it.
  */
 import { useTranslation } from 'react-i18next'
+import { useSeedLabel } from '@/lib/useSeedLabel'
 import SoftChip from '@/components/ui/SoftChip'
 import Spinner from '@/components/ui/Spinner'
 import { Mono, Caption, BodyText, GroupLabel } from '@/components/ui/typography'
@@ -32,6 +33,8 @@ function Count({ label, value, color }: { label: string; value: number; color: s
 // One batch row. `active` drives the live progress bar vs. the muted finished look.
 function BatchRow({ batch, active }: { batch: WaQueueBatch; active: boolean }) {
   const { t, i18n } = useTranslation('whatsapp')
+  // WORKFLOW-NAME-RAW-SCREENS-FE-1: the batch's seeded workflow name renders in the user language (through template_key).
+  const seedLabel = useSeedLabel()
   const { formatDateTime } = useDateFormat()
   const sent      = batch.sent ?? 0
   const skipped   = batch.skipped ?? 0
@@ -50,7 +53,7 @@ function BatchRow({ batch, active }: { batch: WaQueueBatch; active: boolean }) {
           // eslint-disable-next-line huisstijlLegacy/no-restricted-syntax -- see comment above
           background: active ? 'var(--color-primary)' : 'var(--text-muted)' }} />
         <BodyText as="span" style={{ fontWeight: 600 }}>
-          {batch.workflow_name ?? '—'}
+          {batch.workflow_name ? seedLabel('workflowNames', { value: batch.template_key ?? null, label: batch.workflow_name }) : '—'}
         </BodyText>
         {batch.message_type_label && <SoftChip label={batch.message_type_label} />}
         {/* K-194 (e): priority arrives as a slug (high|normal|low) — translate it,

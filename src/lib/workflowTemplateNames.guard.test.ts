@@ -60,6 +60,20 @@ describe('every seeded template has its FE catalogue entry', () => {
     }
   })
 
+  it('the it and pt locale values are byte-identical to the mirror wherever it carries its own text (CONNECTOR-NAMES-IT-PT-FE-1)', () => {
+    // The mirror repeats the English text where the BE has no it/pt row; there the FE keeps its own translation.
+    let own = 0
+    for (const [key, names] of templates) {
+      const i18nKey = SEED_LABEL_KEYS.workflowNames[names.nl]
+      for (const loc of ['it', 'pt'] as const) {
+        if (names[loc] === names.en) continue
+        own++
+        expect(namesOf(loc)[i18nKey], `${key} ${loc}`).toBe(names[loc])
+      }
+    }
+    expect(own).toBeGreaterThan(0)
+  })
+
   it('every catalogue workflowNames label carries an English key (no untranslated template is left)', () => {
     for (const label of Object.values(WORKFLOW_SEED_LABELS.workflowNames)) {
       expect(SEED_LABEL_KEYS.workflowNames[label], label).toBeTruthy()
