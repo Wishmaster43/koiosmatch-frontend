@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { AVAILABLE_APPS } from './AppsContext'
+import { AVAILABLE_APPS } from './appsCatalog'
 import nl from '@/i18n/locales/nl/settings.json'
 import en from '@/i18n/locales/en/settings.json'
 import de from '@/i18n/locales/de/settings.json'

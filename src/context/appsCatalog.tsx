@@ -1,0 +1,331 @@
+/**
+ * appsCatalog - the connector/app catalogue (AVAILABLE_APPS) the Apps settings page renders; the provider gates on the
+ * server's enabled id list, never on this file.
+ * Split out of AppsContext.tsx on 2026-12-02 (SIZE-TRIGGER-1: 407 lines) as the one single-purpose cut: this file is seed
+ * DATA (ids that match the BE allow-list, brand colours and logos, groups, flags), the provider stays the only component. The
+ * `AppDef` shape and the catalogue are exported from here; `useApps`/`AppsProvider` stay in AppsContext.tsx.
+ */
+import type { ComponentType } from 'react'
+import { AiPlannerMark, AiRecruiterMark, KvkMark, VatMark } from './appsCatalogMarks'
+// Real brand logos (local assets, §7 CSP) for the connectors that have one.
+import helloflexLogo from '@/assets/integrations/helloflex.png'
+import shiftmanagerLogo from '@/assets/integrations/shiftmanager.png'
+import aelioLogo from '@/assets/integrations/aelio.png'
+import intusLogo from '@/assets/integrations/intus.png'
+import sdbLogo from '@/assets/integrations/sdb.png'
+import elanzaLogo from '@/assets/integrations/elanza.png'
+import onsLogo from '@/assets/integrations/ons.png'
+import easyflexLogo from '@/assets/integrations/easyflex.png'
+import afasLogo from '@/assets/integrations/afas.png'
+// TELEFONIE-TAB-1 (Danny 24-07) + recommended planning/backoffice additions — all logos stored locally (no hotlinking, CSP §7).
+import threecxLogo from '@/assets/integrations/threecx.png'
+import teamsLogo from '@/assets/integrations/teams.png'
+import voysLogo from '@/assets/integrations/voys.png'
+import aircallLogo from '@/assets/integrations/aircall.png'
+import clevergigLogo from '@/assets/integrations/clevergig.png'
+import fleksLogo from '@/assets/integrations/fleks.png'
+import nocoreLogo from '@/assets/integrations/nocore.png'
+import pivotonLogo from '@/assets/integrations/pivoton.png'
+
+// One integration connector shown in the Apps settings.
+export interface AppDef {
+  id: string
+  label: string
+  icon: string
+  color: string
+  bg: string
+  border: string
+  monthly: boolean
+  // APPS-GROUPS-1 (Danny 23-07): the settings subtab this connector lives under.
+  // 'verificatie' (VERIFICATIE-TAB-1) is its own group, never 'backoffice': these
+  // query an official register and write nothing back, unlike the two-way sync connectors.
+  group: 'planning' | 'backoffice' | 'telefonie' | 'koios_ai' | 'verificatie'
+  // Real brand image (local asset) — rendered instead of the emoji when present.
+  image?: string
+  // Crisp vector mark component (preferred over image when the system's favicon is tiny).
+  Mark?: ComponentType<{ size?: number }>
+  // Not built yet: the toggle renders greyed-out + a "binnenkort" chip (honest, §3).
+  comingSoon?: boolean
+  // APPS-ONE-PURCHASE-ALIGN-1 (BE batch Q): switching this connector on also buys its reporting add-on (one purchase);
+  // switching it off waits until that add-on is removed on the package screen. The Apps page says so under the row.
+  reportingAddOn?: boolean
+}
+
+// Integration connectors (external planning APIs). WhatsApp and AI Agent are
+// NOT here — they are modules managed via the Modules settings tab (accessible_pages).
+// These apps are only available to tenants on package 3 ("Alles" — "Everything").
+// Each connector carries its own distinguishing brand colour (icon/border/bg) —
+// seed DATA mirroring the external system's own palette, not UI styling.
+/* eslint-disable no-restricted-syntax -- seed DATA hex: connector brand palette, not UI styling */
+export const AVAILABLE_APPS: AppDef[] = [
+  // ---- Planning (order set by Danny 23-07) -----------------------------------
+  {
+    id:          'shiftmanager',
+    label:       'Shiftmanager',
+    icon:        '🗂️',
+    image:       shiftmanagerLogo,
+    group:       'planning',
+    color:       '#E11D2A',
+    bg:          '#FDECEC',
+    border:      '#FECACA',
+    monthly:     true,
+    reportingAddOn: true,
+  },
+  {
+    id:          'aelio',
+    label:       'Aelio',
+    icon:        '🗓️',
+    group:       'planning',
+    image:       aelioLogo,
+    color:       '#0F766E',
+    bg:          '#F0FDFA',
+    border:      '#99F6E4',
+    monthly:     true,
+  },
+  {
+    id:          'intus',
+    label:       'Intus',
+    icon:        '📅',
+    group:       'planning',
+    image:       intusLogo,
+    color:       '#0369A1',
+    bg:          '#F0F9FF',
+    border:      '#BAE6FD',
+    monthly:     true,
+  },
+  {
+    id:          'sdb',
+    label:       'SDB planning',
+    icon:        '🗓️',
+    group:       'planning',
+    image:       sdbLogo,
+    color:       '#7E22CE',
+    bg:          '#FAF5FF',
+    border:      '#E9D5FF',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  {
+    id:          'elanza',
+    label:       'Elanza',
+    icon:        '📋',
+    group:       'planning',
+    image:       elanzaLogo,
+    color:       '#B45309',
+    bg:          'var(--color-warning-bg)',
+    border:      '#FDE68A',
+    monthly:     true,
+  },
+  {
+    id:          'ons',
+    label:       'ONS',
+    icon:        '📆',
+    group:       'planning',
+    image:       onsLogo,
+    color:       '#334155',
+    bg:          '#F8FAFC',
+    border:      '#E2E8F0',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  // ---- Backoffice ------------------------------------------------------------
+  {
+    // APPS-HF-SLUG-1 (Danny 23-07 "aanzetten gaat fout"): the connector id MUST be
+    // 'hf' — the backend allow-list (ModuleSettingController::VALID_APPS) and the
+    // module flag both use the §10 hf-slug; 'helloflex' 422'd on every toggle.
+    id:          'hf',
+    label:       'HelloFlex',
+    icon:        '🟡',
+    image:       helloflexLogo,
+    group:       'backoffice',
+    color:       '#CA8A04',
+    bg:          'var(--color-warning-bg)',
+    border:      '#FDE68A',
+    monthly:     true,
+    reportingAddOn: true,
+  },
+  {
+    id:          'easyflex',
+    label:       'EasyFlex',
+    icon:        '💶',
+    group:       'backoffice',
+    image:       easyflexLogo,
+    color:       '#0E7490',
+    bg:          '#ECFEFF',
+    border:      '#A5F3FC',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  {
+    id:          'afas',
+    label:       'AFAS',
+    icon:        '🧾',
+    group:       'backoffice',
+    image:       afasLogo,
+    color:       '#1D4ED8',
+    bg:          'var(--color-secondary-bg)',
+    border:      '#BFDBFE',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  // Geadviseerde planning-aanvullingen (CMBE 24-07): veelgebruikt in NL zorg-flex.
+  {
+    id:          'clevergig',
+    label:       'Clevergig',
+    icon:        '🩺',
+    group:       'planning',
+    image:       clevergigLogo,
+    color:       '#2563EB',
+    bg:          'var(--color-secondary-bg)',
+    border:      '#BFDBFE',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  {
+    id:          'fleks',
+    label:       'Fleks',
+    icon:        '🧩',
+    group:       'planning',
+    image:       fleksLogo,
+    color:       '#DB2777',
+    bg:          '#FDF2F8',
+    border:      '#FBCFE8',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  // Recommended backoffice additions: the two big NL flex-backoffice systems
+  // alongside HelloFlex/EasyFlex/AFAS.
+  {
+    id:          'nocore',
+    label:       'Nocore',
+    icon:        '🏢',
+    group:       'backoffice',
+    image:       nocoreLogo,
+    color:       '#EA580C',
+    bg:          '#FFF7ED',
+    border:      '#FED7AA',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  {
+    id:          'pivoton',
+    label:       'Pivoton',
+    icon:        '🔄',
+    group:       'backoffice',
+    image:       pivotonLogo,
+    color:       '#0891B2',
+    bg:          '#ECFEFF',
+    border:      '#A5F3FC',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  // ---- Telefonie (Danny 24-07) ----------------------------------------------
+  // No connector built yet — all four render grey ("binnenkort" — "coming soon")
+  // until the first integration lands. 3CX + Teams at Danny's request; Voys +
+  // Aircall recommended (NL VoIP and recruitment telephony respectively, each
+  // with many ATS integrations).
+  {
+    id:          'threecx',
+    label:       '3CX',
+    icon:        '📞',
+    group:       'telefonie',
+    image:       threecxLogo,
+    color:       '#0059A9',
+    bg:          '#EFF6FF',
+    border:      '#BFDBFE',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  {
+    id:          'teams',
+    label:       'Microsoft Teams',
+    icon:        '💬',
+    group:       'telefonie',
+    image:       teamsLogo,
+    color:       '#5059C9',
+    bg:          '#EEF2FF',
+    border:      '#C7D2FE',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  {
+    id:          'voys',
+    label:       'Voys',
+    icon:        '☎️',
+    group:       'telefonie',
+    image:       voysLogo,
+    color:       '#7C3AED',
+    bg:          '#F5F3FF',
+    border:      '#DDD6FE',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  {
+    id:          'aircall',
+    label:       'Aircall',
+    icon:        '📱',
+    group:       'telefonie',
+    image:       aircallLogo,
+    color:       '#00B388',
+    bg:          '#ECFDF5',
+    border:      '#A7F3D0',
+    monthly:     true,
+    comingSoon:  true,
+  },
+  // ---- Koios AI --------------------------------------------------------------
+  // AI-agent apps (Danny 2026-07-08): these gate the matching workflow-folder
+  // visibility server-side (FolderVisibility) — toggle off = folder + workflows hidden.
+  {
+    id:          'ai_planner',
+    Mark:        AiPlannerMark,
+    label:       'AI Planner',
+    icon:        '🤖',
+    group:       'koios_ai',
+    color:       '#7C3AED',
+    bg:          '#F5F3FF',
+    border:      '#DDD6FE',
+    monthly:     true,
+  },
+  {
+    id:          'ai_recruiter',
+    Mark:        AiRecruiterMark,
+    label:       'AI Recruiter',
+    icon:        '🎯',
+    group:       'koios_ai',
+    color:       '#DB2777',
+    bg:          '#FDF2F8',
+    border:      '#FBCFE8',
+    monthly:     true,
+  },
+  // ---- Verificatie (Danny 28-07, VERIFICATIE-TAB-1) --------------------------
+  // Both query an OFFICIAL register and write nothing back — a different shape than
+  // the two-way backoffice syncs, so they get their own group instead of sitting
+  // between HelloFlex/AFAS/etc. Nothing calls out yet (coming-soon in the FE); the
+  // backend keys already exist (ModuleSettingController::VALID_APPS) so a tenant can
+  // be pre-provisioned ahead of the actual lookup being built.
+  {
+    id:          'kvk',
+    Mark:        KvkMark,
+    label:       'KvK / Company register',
+    icon:        '🏛️',
+    group:       'verificatie',
+    color:       '#0C4A6E',
+    bg:          '#F0F9FF',
+    border:      '#BAE6FD',
+    monthly:     false,
+    comingSoon:  true,
+  },
+  {
+    id:          'vat',
+    Mark:        VatMark,
+    label:       'VAT validation (VIES)',
+    icon:        '🇪🇺',
+    group:       'verificatie',
+    color:       '#1E3A8A',
+    bg:          '#EEF2FF',
+    border:      '#C7D2FE',
+    monthly:     false,
+    comingSoon:  true,
+  },
+]
+/* eslint-enable no-restricted-syntax */
