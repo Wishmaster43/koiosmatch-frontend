@@ -11,7 +11,7 @@
  */
 import { useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import CreatableSelect from '@/components/ui/CreatableSelect'
 import ErrorBanner from '@/components/ui/ErrorBanner'
 import { CurrentWorkflowContext } from '../contexts'
@@ -22,7 +22,7 @@ import type { OnChange } from './types'
 export function WorkflowSelectField({ value, onChange, fieldKey }: { value?: unknown; onChange: OnChange; fieldKey: string }) {
   const { t } = useTranslation('workflows')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: option labels show a seeded workflow name in the user language (WorkflowResource carries template_key).
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const currentWorkflowId = useContext(CurrentWorkflowContext)
   // CreatableSelect's trigger is a <button>, which a plain aria-label cannot
   // name — a sr-only span + aria-labelledby names it instead (§4).
@@ -40,9 +40,9 @@ export function WorkflowSelectField({ value, onChange, fieldKey }: { value?: unk
       const optValue = String(w.id ?? '')
       if (!optValue) return null
       const name = typeof w.name === 'string' && w.name ? w.name : ''
-      return { value: optValue, label: name ? seedLabel('workflowNames', { value: typeof w.template_key === 'string' ? w.template_key : null, label: name }) : String(w.id ?? '') }
+      return { value: optValue, label: displayNameOf(name, typeof w.template_key === 'string' ? w.template_key : null) ?? String(w.id ?? '') }
     },
-    [currentWorkflowId, seedLabel],
+    [currentWorkflowId, displayNameOf],
   )
 
   if (error) {

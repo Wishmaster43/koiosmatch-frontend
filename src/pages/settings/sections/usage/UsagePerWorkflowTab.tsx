@@ -6,7 +6,7 @@
  * gateway, never a dead end, §3A CEL-DOORKLIK-CANON).
  */
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { useNavigation } from '@/context/NavigationContext'
 import { useNumberFormat } from '@/lib/formatters'
 import DataTable from '@/components/ui/DataTable'
@@ -27,8 +27,8 @@ export default function UsagePerWorkflowTab({ workflow, phase }: UsagePerWorkflo
   const { t } = useTranslation('settings')
   const { formatNumber, formatCurrency } = useNumberFormat()
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded workflow name reads in the user language (the per_workflow row carries no template_key).
-  const seedLabel = useSeedLabel()
-  const rowName = (r: Row) => (r.name ? seedLabel('workflowNames', { label: r.name }) : r.workflow_id)
+  const displayNameOf = useWorkflowDisplayName()
+  const rowName = (r: Row) => displayNameOf(r.name) ?? r.workflow_id
   // Row click opens the workflow editor through the app's navigation seam (a hash
   // assignment alone never reaches the shell's router).
   const { openEntity } = useNavigation()

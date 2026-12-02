@@ -13,7 +13,7 @@ import { labelOrRaw } from '@/lib/labelOrRaw'
 import { AlertCircle, ArchiveRestore, CheckCircle, Clock, HelpCircle, MoreHorizontal, MousePointerClick, Play, Trash2, Webhook, Zap, Bell } from 'lucide-react'
 import { interactive } from '@/lib/a11y'
 import { useDateFormat } from '@/lib/datetime'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { useWorkflowRowState, type WorkflowRowLifecycleProps } from './hooks/useWorkflowRowState'
 import { buildTrashNote } from '@/hooks/useTrashFlow'
 import { MODULE_META } from '@/modules/index'
@@ -98,7 +98,7 @@ function triggerMeta(triggerType?: string): { Icon: LucideIcon; key: string } {
 export default function WorkflowListRow({ workflow, folderName, onRun, canRun = true, onEdit, onToggleStatus, canManageFolders, onArchive, onRestore, onMarkDeletion, onUnmark, unmarkBusy = false, graceWindow = null }: WorkflowListRowProps) {
   const { t } = useTranslation('workflows')
   const { formatDate, formatDateTime } = useDateFormat()
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const { running, restoring, setRestoring, hover, setHover, justRan, runWithDoneFlash } = useWorkflowRowState()
   const active = workflow.status === 'active'
   const archived = Boolean(workflow.archived)
@@ -107,7 +107,7 @@ export default function WorkflowListRow({ workflow, folderName, onRun, canRun = 
   const trig = triggerMeta(workflow.trigger_type)
   // LOOKUP-I18N-1: a workflow that still carries its seeded name (resolved through its template key, any seed language)
   // renders in the user language; a tenant rename/creation stays exactly as typed.
-  const displayName = seedLabel('workflowNames', { value: workflow.template_key ?? null, label: workflow.name ?? null })
+  const displayName = displayNameOf(workflow.name, workflow.template_key) ?? ''
 
   // Restore is a distinct async action — keep the row responsive while it lands.
   const handleRestoreClick = async (e: MouseEvent) => {

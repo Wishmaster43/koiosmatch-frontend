@@ -8,7 +8,7 @@ import { useState, useEffect, useCallback } from 'react'
 import api from '@/lib/api'
 import { resolveWorkflowBaseURL } from '@/lib/workflowApi'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { Zap, Clock, Users } from 'lucide-react'
 import { formatDT, formatDuration, StatusBadge, DryRunBanner } from './runFormat'
 // GETALLEN-1: formatDuration's own seconds path is locale-aware — pass the active locale.
@@ -36,7 +36,7 @@ export default function RunDetailDrawer({ run, onClose, zIndex }: {
 }) {
   const { t } = useTranslation('reports')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: the title shows the seeded workflow name in the user language (through template_key).
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const locale = useLocale()
   // Live view (WF-R3): while the run is RUNNING/WAITING, poll its workflow's run
   // list every 3s so pending/running step states and attempts update in place.
@@ -145,7 +145,7 @@ export default function RunDetailDrawer({ run, onClose, zIndex }: {
 
   return (
     <ReportDrawerChrome zIndex={zIndex}
-      title={run.workflow_name ? seedLabel('workflowNames', { value: run.template_key ?? null, label: run.workflow_name }) : t('runs.drawer.workflowFallback', { id: run.workflow_id ?? run.id })}
+      title={displayNameOf(run.workflow_name, run.template_key) ?? t('runs.drawer.workflowFallback', { id: run.workflow_id ?? run.id })}
       headerIcon={headerIcon}
       headerMeta={headerMeta}
       onClose={onClose}

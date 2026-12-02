@@ -21,7 +21,7 @@
  */
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import EntityLink from '@/components/ui/EntityLink'
 import { GroupLabel, Mono, Caption } from '@/components/ui/typography'
 import { StatusBadge } from './runFormat'
@@ -43,7 +43,7 @@ export default function RunLineage({ run, workflowNames }: {
 }) {
   const { t } = useTranslation('reports')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded ancestor name reads in the user language (the chain carries names, no template_key).
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const ctx = run.context ?? {}
   const parentRunId = run.parent_run_id ?? ctx.parent_run_id ?? null
   const chain = run.call_chain ?? ctx.call_chain ?? []
@@ -55,7 +55,7 @@ export default function RunLineage({ run, workflowNames }: {
   const entries = chain.map(e => {
     const entry = asEntry(e)
     const rawName = entry.name ?? (entry.id != null ? workflowNames?.[String(entry.id)] : undefined)
-    const name = rawName ? seedLabel('workflowNames', { label: rawName }) : undefined
+    const name = displayNameOf(rawName)
     return { ...entry, name }
   })
   return (

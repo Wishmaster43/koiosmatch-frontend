@@ -11,7 +11,7 @@
  */
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { Zap } from 'lucide-react'
 import { useRightPanel } from '@/context/RightPanelContext'
 import { useDateFormat, useLocale } from '@/lib/datetime'
@@ -62,8 +62,8 @@ export function getWorkflowIdFromHash(hash: string): string | null {
 export default function RunsTable() {
   const { t, i18n } = useTranslation('reports')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded workflow name renders in the user language (through the run's template_key).
-  const seedLabel = useSeedLabel()
-  const runName = useCallback((r: RunRow) => (r.workflow_name ? seedLabel('workflowNames', { value: r.template_key ?? null, label: r.workflow_name }) : undefined), [seedLabel])
+  const displayNameOf = useWorkflowDisplayName()
+  const runName = useCallback((r: RunRow) => displayNameOf(r.workflow_name, r.template_key), [displayNameOf])
   // WEBHOOK-RUN-CORRELATION-1: a workflow_id arriving via this page's own hash
   // (e.g. a WorkflowRefs link) narrows the request to that workflow's runs. Read
   // once at mount — a fresh navigation here always remounts this table (a page

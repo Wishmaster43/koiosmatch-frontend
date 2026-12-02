@@ -9,7 +9,7 @@
  * gated on the page the tenant can actually open.
  */
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import Button from '@/components/ui/Button'
 import { Mono } from '@/components/ui/typography'
 import { useAuth } from '@/context/AuthContext'
@@ -20,7 +20,7 @@ import type { WebhookRequestWorkflowRef } from './webhookRequestTypes'
 export default function WorkflowRefs({ ids, workflows }: { ids: Array<string | number>; workflows?: WebhookRequestWorkflowRef[] }) {
   const { t } = useTranslation('settings')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded workflow name reads in the user language (the request row carries no template_key).
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const auth = useAuth()
   // Gate on the page the link OPENS (the app's own render authority), not on a
   // neighbouring module page: a role with AI agents but without Details would
@@ -35,8 +35,7 @@ export default function WorkflowRefs({ ids, workflows }: { ids: Array<string | n
         {workflows.map(w => {
           // A hard-erased workflow leaves name null (Opus round 2): render the
           // honest #id — never a nameless, empty-looking link.
-          const rawName = w.name?.trim()
-          const name = rawName ? seedLabel('workflowNames', { label: rawName }) : rawName
+          const name = displayNameOf(w.name?.trim())
           if (!name) return <Mono key={String(w.id)} style={{ fontSize: 11.5 }}>#{w.id}</Mono>
           return canOpenRuns ? (
             <Button key={String(w.id)} variant="ghost" size="sm"

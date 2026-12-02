@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { SM_STATUS, statusOf } from '@/lib/smStatus'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { CheckCircle, AlertCircle, Clock } from 'lucide-react'
 import { useKpiSettings } from '@/lib/useKpiSettings'
 import { useAuth } from '@/context/AuthContext'
@@ -42,7 +42,7 @@ function DashboardCardHeader({ title, href, linkLabel }: { title: string; href?:
 export default function ShiftmanagerDashboard() {
   const { t } = useTranslation('shiftmanager')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: the recent-runs card shows a seeded workflow name in the user language.
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const { candidates_per_page, new_candidates_target: target } = useKpiSettings()
   const { formatNumber } = useNumberFormat()
   const auth = useAuth()
@@ -186,7 +186,7 @@ export default function ShiftmanagerDashboard() {
                   : <Clock size={13} color="var(--text-muted)" />}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-(--text) truncate" style={{ fontSize: 13 }}>{r.name ? seedLabel('workflowNames', { value: r.templateKey ?? null, label: r.name }) : r.name}</div>
+                <div className="font-medium text-(--text) truncate" style={{ fontSize: 13 }}>{displayNameOf(r.name, r.templateKey) ?? r.name}</div>
                 <div className="text-xs text-(--text-muted)">{r.ok === true ? t('dashboard.candidates', { n: r.n }) : r.ok === false ? (r.err ?? t('dashboard.runFailed')) : t('dashboard.runInProgress')}</div>
               </div>
               <span className="shrink-0 text-xs text-(--text-muted)">{r.time}</span>

@@ -12,7 +12,7 @@ import { AlertCircle, ArchiveRestore, CheckCircle, HelpCircle, MoreHorizontal, P
 import { MODULE_META } from '@/modules/index'
 import { interactive } from '@/lib/a11y'
 import { useDateFormat } from '@/lib/datetime'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { useWorkflowRowState, type WorkflowRowLifecycleProps } from './hooks/useWorkflowRowState'
 import { triggerKeyForType } from './data/workflowTrigger'
 import { buildTrashNote } from '@/hooks/useTrashFlow'
@@ -62,7 +62,7 @@ function StepPill({ type }: { type: string }) {
 export default function WorkflowCard({ workflow, onRun, canRun = true, onEdit, canManageFolders, onArchive, onRestore, onMarkDeletion, onUnmark, unmarkBusy = false, graceWindow = null }: WorkflowCardProps) {
   const { t, i18n } = useTranslation('workflows')
   const { formatDate, formatDateTime } = useDateFormat()
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const { running, setRestoring, restoring, hover, setHover, justRan, runWithDoneFlash } = useWorkflowRowState()
   const status = STATUS_STYLES[workflow.status ?? ''] || STATUS_STYLES.draft
   const archived = Boolean(workflow.archived)
@@ -70,7 +70,7 @@ export default function WorkflowCard({ workflow, onRun, canRun = true, onEdit, c
   const inTrash = workflow.lifecycle === 'pending_erase'
   // LOOKUP-I18N-1: a workflow that still carries its seeded name (resolved through its template key, any seed language)
   // renders in the user language; a tenant rename/creation stays exactly as typed.
-  const displayName = seedLabel('workflowNames', { value: workflow.template_key ?? null, label: workflow.name ?? null })
+  const displayName = displayNameOf(workflow.name, workflow.template_key) ?? ''
 
   // Run is a distinct action — stop propagation so it doesn't also open the editor.
   // The shared runWithDoneFlash (N007-POINT3-FIX-1) blocks a repeat click while

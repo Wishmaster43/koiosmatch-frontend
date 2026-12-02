@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import MessagesTable from './MessagesTable'
 import type { MessageRow } from '@/types/reports'
@@ -31,5 +32,24 @@ describe('MessagesTable · seeded workflow names (WORKFLOW-NAME-RAW-SCREENS-FE-1
     const groups = registerFilters.mock.calls.at(-1)?.[1] as Array<{ key: string; options?: Array<{ value: string; label: string }> }>
     const group = groups.find(g => g.key === 'workflow')
     expect(group?.options?.map(o => [o.value, o.label])).toEqual([['Onze eigen flow', 'Onze eigen flow'], ['Vacancy leads count', i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount')]])
+  })
+})
+
+// WORKFLOW-DISPLAY-NAME-HELPER-FE-1: the free-text search matches the translated workflow name the user reads, next to the
+// raw stored fields; a query that matches neither empties the list.
+describe('MessagesTable · search on the shown workflow name', () => {
+  it('finds a row by the translated seed name and finds nothing for an unknown query', async () => {
+    const user = userEvent.setup()
+    render(<MessagesTable />)
+    const seedName = i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount')
+    await screen.findByText(seedName)
+    const search = screen.getByRole('textbox', { name: i18n.t('reports:messages.search') })
+    await user.type(search, seedName.slice(0, 8))
+    expect(screen.getByText(seedName)).toBeInTheDocument()
+    expect(screen.queryByText('Onze eigen flow')).not.toBeInTheDocument()
+    await user.clear(search)
+    await user.type(search, 'zzqq-nothing')
+    expect(screen.queryByText(seedName)).not.toBeInTheDocument()
+    expect(screen.queryByText('Onze eigen flow')).not.toBeInTheDocument()
   })
 })

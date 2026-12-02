@@ -17,7 +17,7 @@
 import { useState } from 'react'
 import { GitBranch, ArrowDownToLine, ArrowUpFromLine, ListOrdered, ChevronRight, AlertTriangle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { useWorkflowRelations } from './useWorkflowRelations'
 import Button from '@/components/ui/Button'
 import { PageTitle, Caption } from '@/components/ui/typography'
@@ -60,7 +60,7 @@ function relationStatusColor(status?: string) {
 function RelationRow({ row, onToggle, expander, modeChip }: { row: WorkflowRelation; onToggle: () => void; expander?: React.ReactNode; modeChip?: React.ReactNode }) {
   const { t } = useTranslation('workflows')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded relation name renders in the user language (through the row's template_key).
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const { formatDate, formatTime } = useDateFormat()
   const active = row.status === 'active'
   return (
@@ -69,7 +69,7 @@ function RelationRow({ row, onToggle, expander, modeChip }: { row: WorkflowRelat
       {expander}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <EntityLink page="aiagents" id={row.id}>{row.name ? seedLabel('workflowNames', { value: row.template_key ?? null, label: row.name }) : String(row.id)}</EntityLink>
+          <EntityLink page="aiagents" id={row.id}>{displayNameOf(row.name, row.template_key) ?? String(row.id)}</EntityLink>
           {modeChip}
           {/* WF-RELATIONS-BOOM-1: the at-a-glance warning marker on a failing
               relation — icon + title/aria, never colour alone (§6). */}

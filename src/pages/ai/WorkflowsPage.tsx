@@ -20,7 +20,7 @@ import { useArchivedTrashToggle } from '@/hooks/useArchivedTrashToggle'
 import TrashPreviewDialogSlot from '@/components/ui/TrashPreviewDialogSlot'
 import { useOpenFromIntent } from '@/context/NavigationContext'
 import { useDrawerUrl } from '@/hooks/useDrawerUrl'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { useWorkflowsData } from './hooks/useWorkflowsData'
 import { useWorkflowsFilters } from './hooks/useWorkflowsFilters'
 import WorkflowFolderSidebar from './WorkflowFolderSidebar'
@@ -72,12 +72,12 @@ export default function WorkflowsPage({ intent }: { intent?: WorkflowsIntent } =
     onUnmarked: () => data.retryLoad(),
   })
   // LOOKUP-I18N-1: the trash preview shows the same (translated) name as the row.
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   // Opens the trash-mark confirm for one workflow, previewing it under its
   // (possibly tenant-renamed) translated name.
   const openMarkDeletion = (wf: Workflow) => {
     if (wf.id == null) return
-    trash.openFor(String(wf.id), seedLabel('workflowNames', { value: wf.template_key ?? null, label: wf.name ?? null }) || String(wf.id))
+    trash.openFor(String(wf.id), displayNameOf(wf.name, wf.template_key) || String(wf.id))
   }
 
   return (

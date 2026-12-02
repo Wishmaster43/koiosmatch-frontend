@@ -8,7 +8,7 @@
  */
 import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { labelOrRaw } from '@/lib/labelOrRaw'
 import { useDateFormat }      from '@/lib/datetime'
 import PaginationBar          from '../ui/PaginationBar'
@@ -23,20 +23,24 @@ import type { MessageRow, ReportFilterGroup, SortState } from '@/types/reports'
 import { ChannelBadge, StatusBadge } from './messages/messageParts'
 import MessageDrawer from './messages/MessageDrawer'
 
+// A message row plus the FE-derived display name of its workflow (searchable; never sent anywhere).
+type MessageRowWithDisplay = MessageRow & { workflow_display: string }
+
 const COL_KEYS = [
   { key: 'sent_at',         tKey: 'sent',      sortable: true },
   { key: 'recipient_name',  tKey: 'recipient', sortable: true },
   { key: 'channel',         tKey: 'channel',   sortable: true },
   { key: 'subject',         tKey: 'subject',   sortable: true },
   { key: 'status',          tKey: 'status',    sortable: true },
-  { key: 'workflow_name',   tKey: 'workflow',  sortable: true },
+  // The column sorts on the shown (translated) name, the derived workflow_display field; the cell reads workflow_name itself.
+  { key: 'workflow_display', tKey: 'workflow', sortable: true },
 ]
 
 // Wires local UI state (search, sort, filters, paging) around the API-backed rows fetched by useReportList; see the module doc above for the overall shape.
 export default function MessagesTable() {
   const { t, i18n } = useTranslation('reports')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: a seeded workflow name renders in the user language (messages carry no template_key: the name fallback).
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const COLS = COL_KEYS.map(c => ({ ...c, label: t(`messages.cols.${c.tKey}`) }))
   // Data (fetch) lives in the shared hook (§3); this component only derives + renders.
   const { rows, loading, error } = useReportList<MessageRow>('/messages')
@@ -86,18 +90,21 @@ export default function MessagesTable() {
     }
     if (workflowOptions.length) {
       groups.push(buildWorkflowGroup(t, workflowOptions, selectedWorkflows, rows, 'messages.filters.workflow',
-        v => setSelectedWorkflows(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v]), name => seedLabel('workflowNames', { label: name })))
+        v => setSelectedWorkflows(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v]), name => displayNameOf(name) ?? name))
     }
     return groups
-  }, [t, i18n, channelOptions, statusOptions, workflowOptions, selectedChannels, selectedStatuses, selectedWorkflows, rows, seedLabel])
+  }, [t, i18n, channelOptions, statusOptions, workflowOptions, selectedChannels, selectedStatuses, selectedWorkflows, rows, displayNameOf])
 
+  // The translated workflow name is what the user reads, so the free-text search and the column sort use it too (derived
+  // field on every row, never sent anywhere).
+  const rowsWithDisplay = useMemo<MessageRowWithDisplay[]>(() => rows.map(r => ({ ...r, workflow_display: displayNameOf(r.workflow_name) ?? '' })), [rows, displayNameOf])
   // Consolidates filtered/sorted memo and registers filter groups with the shared panel.
-  const { filtered, sorted } = useReportTableFilter({
-    rows,
+  const { filtered, sorted } = useReportTableFilter<MessageRowWithDisplay>({
+    rows: rowsWithDisplay,
     search,
     sortState: sort,
     filterPredicate,
-    searchFields: ['recipient_name', 'recipient_email', 'recipient_phone', 'subject', 'template_name', 'workflow_name'],
+    searchFields: ['recipient_name', 'recipient_email', 'recipient_phone', 'subject', 'template_name', 'workflow_name', 'workflow_display'],
     sortKey: sort.key,
     filterGroupsConfig: filterGroups,
     tableId: 'messages-table',
@@ -162,7 +169,7 @@ export default function MessagesTable() {
                     </td>
                     <td style={TD}><StatusBadge status={r.status} /></td>
                     <td style={{ ...TD, fontSize: 12, color: 'var(--text-muted)' }}>
-                      {r.workflow_name ? seedLabel('workflowNames', { label: r.workflow_name }) : <span style={{ color: 'var(--border)' }}>—</span>}
+                      {displayNameOf(r.workflow_name) ?? <span style={{ color: 'var(--border)' }}>—</span>}
                     </td>
                   </ReportRow>
                 ))}

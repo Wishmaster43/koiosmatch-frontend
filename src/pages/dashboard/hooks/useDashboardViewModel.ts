@@ -10,6 +10,7 @@ import { useDateFormat } from '@/lib/datetime'
 import { formatPercent } from '@/lib/formatters'
 import { initialsOf } from '@/lib/initials'
 import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import type { ChartDatum } from '@/components/charts/chartTypes'
 import type { BarSeries } from '@/components/charts/WeeklyBarChartCard'
 import type { DashStats, DashOpp, DashData, TimeseriesPoint, TrendRow } from '@/types/dashboard'
@@ -60,6 +61,8 @@ export function useDashboardViewModel({
   // LOOKUP-I18N-1: seeded tenant-lookup labels render in the user's language;
   // a tenant rename/creation passes through untouched.
   const seedLabel = useSeedLabel()
+  // WORKFLOW-DISPLAY-NAME-HELPER-FE-1: workflow names go through the one shared display-name hook.
+  const displayNameOf = useWorkflowDisplayName()
 
   // STATUS-LEAD-2: the BE files status-less candidates under the lead PHASE value inside the
   // status buckets (CandidateQuery), so a value the status lookup does not know resolves through
@@ -150,11 +153,11 @@ export function useDashboardViewModel({
     status: humanize(l.status_value), statusColor: 'var(--color-secondary)', time: fmtWhen(l.created_at, locale),
   })), [dash, locale])
 
-  // Recent workflow-run rows for the Koios AI runs block; workflowNames goes through
-  // seedLabel so a tenant rename overrides the seeded default.
+  // Recent workflow-run rows for the Koios AI runs block; the name goes through the shared
+  // display-name hook (seeded name translated through template_key, a tenant rename as typed).
   const runs = useMemo(() => (dash?.ai_runs ?? []).map(r => ({
-    name: r.name ? seedLabel('workflowNames', { value: r.template_key ?? null, label: r.name }) : '—', time: fmtWhen(r.ran_at, locale), ok: r.ok, n: r.processed, err: r.error,
-  })), [dash, seedLabel, locale])
+    name: displayNameOf(r.name, r.template_key) ?? '—', time: fmtWhen(r.ran_at, locale), ok: r.ok, n: r.processed, err: r.error,
+  })), [dash, displayNameOf, locale])
 
   // Recent WhatsApp/chat rows for the conversations block.
   const conversations = useMemo(() => (dash?.conversations ?? []).map(c => ({

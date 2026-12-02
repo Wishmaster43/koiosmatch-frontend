@@ -5,7 +5,7 @@
  */
 import { MessageCircle, Mail, User, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import ReportDrawerChrome from '../ReportDrawerChrome'
 import { DrawerErrorBlock } from '../DrawerErrorBlock'
 import { DrawerFieldRow } from '../DrawerFieldRow'
@@ -17,7 +17,7 @@ import { formatDT, CHANNEL_META, ChannelBadge, StatusBadge } from './messagePart
 export default function MessageDrawer({ message, onClose }: { message: MessageRow; onClose: () => void }) {
   const { t } = useTranslation('reports')
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: the drawer shows the same translated seeded name as the table cell (messages carry no template_key).
-  const seedLabel = useSeedLabel()
+  const displayNameOf = useWorkflowDisplayName()
   const channelKey = message.channel?.toLowerCase()
   const channelMeta = (channelKey ? CHANNEL_META[channelKey] : undefined) ?? { Icon: MessageCircle, color: 'var(--color-primary-text)' }
   const ChannelIcon = channelMeta.Icon
@@ -61,7 +61,7 @@ export default function MessageDrawer({ message, onClose }: { message: MessageRo
         { label: t('messages.drawer.sentAt'),      value: formatDT(message.sent_at     ?? message.created_at) },
         { label: t('messages.drawer.deliveredAt'), value: formatDT(message.delivered_at) },
         { label: t('messages.drawer.readAt'),      value: formatDT(message.read_at) },
-        { label: t('messages.drawer.workflow'),    value: message.workflow_name ? seedLabel('workflowNames', { label: message.workflow_name }) : undefined },
+        { label: t('messages.drawer.workflow'),    value: displayNameOf(message.workflow_name) },
         { label: t('messages.drawer.template'),    value: message.template_name },
       ].filter(r => r.value && r.value !== '—').map(r => (
         <DrawerFieldRow key={r.label} label={r.label} value={r.value} labelWidth={130} />

@@ -17,27 +17,25 @@ import { withIdempotencyKey } from '@/lib/idempotency'
 import { useAuth } from '@/context/AuthContext'
 import { useConfirm } from '@/hooks/useConfirm'
 import { apiErrorCode, apiErrorMessage, notifyApiError, SYSTEM_WORKFLOW_LOCKED } from '@/lib/extractApiError'
-import { useSeedLabel } from '@/lib/useSeedLabel'
+import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { resolveWorkflowBaseURL } from '@/lib/workflowApi'
 import { normalizeWorkflow, denormalizeWorkflow } from '../data/workflowMap'
+import { useWorkflowFolderActions } from './useWorkflowFolderActions'
 import { saveSystemWorkflow } from '@/components/layout/workflow/systemWorkflowSave'
 import type { Workflow, RawWorkflow } from '@/types/workflow'
+import type { WorkflowFolder } from './useWorkflowFolderActions'
 import { canDo } from '@/lib/access'
 
-// A workflow folder (left sidebar grouping).
-// FOLDER-SLOT-1 was reversed (31-08): the server no longer lists app-gated folders at
-// all, so `locked`/`unlocked_by_app` are LEGACY optional fields kept only so an older
-// response still filters safely (measured 03-09: GET /workflow-folders omits them).
-export interface WorkflowFolder { id: string | number; name: string; locked?: boolean; unlocked_by_app?: string | null; [k: string]: unknown }
-export type FolderId = string | number | null
+// The folder types live with the folder actions; re-exported so every importer keeps this path.
+export type { WorkflowFolder, FolderId } from './useWorkflowFolderActions'
 
 // Fetches workflows/folders and exposes every mutation the page needs.
 // `showArchived` drives the fetch (soft-deleted rows, C-27-workflow).
 export function useWorkflowsData(showArchived: boolean) {
   const { t } = useTranslation(['workflows', 'common'])
-  // LOOKUP-I18N-1: a seeded folder/workflow name renders in the user language in the
-  // confirm dialogs too, so the name they see there matches the row they clicked.
-  const seedLabel = useSeedLabel()
+  // LOOKUP-I18N-1 / WORKFLOW-DISPLAY-NAME-HELPER-FE-1: the archive confirm names the workflow in the user language through
+  // the one shared display-name hook, so the name they see there matches the row they clicked.
+  const displayNameOf = useWorkflowDisplayName()
   // WORKFLOW-PERMS-1 (BE 29b86bd4): folder writes, restore and unmark are workflows.update-
   // gated now (settings.* no longer gates those routes); canDo stays open until the
   // family is seeded, exact once it is (lib/access).
@@ -60,13 +58,10 @@ export function useWorkflowsData(showArchived: boolean) {
   // the effect below); still unresolved after that is the honest not-found state.
   const [pendingOpenId, setPendingOpenId] = useState<string | null>(null)
   const [notFoundId,    setNotFoundId]    = useState<string | null>(null)
-  // Folder navigation (sidebar selection + drag target) lives alongside the folder
-  // CRUD below, since deleteFolder needs to clear the selection when it's the deleted one.
-  const [selectedFolder, setSelectedFolder] = useState<FolderId>(null)   // null = all, 'unassigned' = no folder, uuid = a folder
-  const [dragOverFolder, setDragOverFolder] = useState<FolderId>(null)
-  const dragWf = useRef<string | number | null>(null)
   // House confirmation dialog (§0 restschuld) — replaces the native window.confirm() below.
   const { confirm, dialog } = useConfirm()
+  // The folder layer (selection, drag target, create/delete/move) lives in its own hook; its result is spread into the return below.
+  const folderActions = useWorkflowFolderActions({ workflows, setWorkflows, setFolders, canManageFolders, confirm })
 
   // The actual list+folders fetch, extracted so handleRun/handleRunBulk can
   // AWAIT a real reload directly (N007-POINT3-FIX-1) instead of only bumping
@@ -207,7 +202,7 @@ export function useWorkflowsData(showArchived: boolean) {
   // server-side pass (POST /workflows/{id}/run-bulk). Above the tenant's
   // koios_advice.bulk_confirm_threshold the backend answers 409 {count,
   // matched_records, threshold} — reuses this hook's OWN confirm dialog (already
-  // wired for archive/deleteFolder above) rather than a raw window.confirm, then
+  // wired for archive here and deleteFolder in useWorkflowFolderActions) rather than a raw window.confirm, then
   // re-posts with {confirm:true}. RUN-BULK-1: no toolbar button calls this yet —
   // none of the existing manual-run buttons (WorkflowCard/WorkflowListRow) are
   // schedule-type-specific, so wiring one in would be inventing a new affordance;
@@ -244,13 +239,13 @@ export function useWorkflowsData(showArchived: boolean) {
         confirm(t('runBulk.confirm', { count: d.count ?? 0, threshold: d.threshold ?? 0 }), () => handleRunBulk(id, { confirm: true }))
         return
       }
-      // §10: never a raw axios/network string — the same helper handleSave/deleteFolder use.
+      // §10: never a raw axios/network string — the same helper handleSave here and deleteFolder in useWorkflowFolderActions use.
       notifyApiError(err, t, t('common:actionFailed'))
     }
   }
 
   // Active/draft toggle (list-row switch) — same semantics as the editor's status
-  // button (active <-> inactive); optimistic, rolled back on failure (mirrors moveToFolder).
+  // button (active <-> inactive); optimistic, rolled back on failure (mirrors moveToFolder in useWorkflowFolderActions).
   // AIK-02: a PARTIAL PUT — WorkflowController::update guards every field with
   // $request->has(), so name/trigger/steps stay untouched; the old full payload was
   // rebuilt from the list row and re-tagged the trigger on every flip.
@@ -313,41 +308,12 @@ export function useWorkflowsData(showArchived: boolean) {
     }
   }
 
-  // User created a new workflow folder: posts it and appends the server's own row.
-  const createFolder = async (name: string) => {
-    try {
-      const res = await api.post('/workflow-folders', { name })
-      setFolders(prev => [...prev, unwrap<WorkflowFolder>(res)])
-    } catch {
-      // A failed create used to fail silently — give the same feedback as every other mutation here.
-      notifyError(t('common:actionFailed'))
-    }
-  }
-
-  // User asked to delete a folder: confirms first, then detaches any workflows it held
-  // rather than deleting them. Measured 03-09 (COHERENCE-INVENTORY, PROBE P4): the
-  // backend always answers 200 and detaches (folder_id = null); the old 409 branch
-  // described a rule that never existed and is gone.
-  const deleteFolder = (folder: WorkflowFolder) => {
-    if (!canManageFolders) return
-    confirm(t('page.deleteFolderConfirm', { name: seedLabel('workflowFolders', { label: folder.name }) }), async () => {
-      try {
-        await api.delete(`/workflow-folders/${folder.id}`)
-        setFolders(prev => prev.filter(f => f.id !== folder.id))
-        setWorkflows(prev => prev.map(w => w.folder_id === folder.id ? { ...w, folder_id: null } : w))
-        if (selectedFolder === folder.id) setSelectedFolder(null)
-      } catch (e) {
-        notifyApiError(e, t, t('common:actionFailed'))
-      }
-    }, { danger: true })
-  }
-
   // Archive (soft-delete) a workflow — DELETE = archive here, never a hard delete
   // (TRASH-OVERAL-1b). Warns that any open run of this workflow closes loudly
   // (workflows:reap-stale), then refetches so the archived view picks it up.
   const handleArchive = (wf: Workflow) => {
     if (!canManageFolders) return
-    confirm(t('page.archiveConfirm', { name: seedLabel('workflowNames', { value: wf.template_key ?? null, label: wf.name ?? null }) }), async () => {
+    confirm(t('page.archiveConfirm', { name: displayNameOf(wf.name, wf.template_key) ?? '' }), async () => {
       try {
         await api.delete(`/workflows/${wf.id}`)
         notify('success', t('page.archiveSuccess'))
@@ -359,7 +325,7 @@ export function useWorkflowsData(showArchived: boolean) {
     }, { danger: true })
   }
 
-  // Restore an archived workflow (settings.update-gated, mirrors deleteFolder's guard).
+  // Restore an archived workflow (settings.update-gated, mirrors deleteFolder's guard in useWorkflowFolderActions).
   const handleRestore = async (wf: Workflow) => {
     if (!canManageFolders) return
     try {
@@ -372,28 +338,13 @@ export function useWorkflowsData(showArchived: boolean) {
     }
   }
 
-  // User moved a workflow into a (different) folder: updates optimistically, rolling
-  // back and toasting on failure (mirrors handleToggleStatus's own pattern).
-  const moveToFolder = async (workflowId: string | number | null, folderId: FolderId) => {
-    setWorkflows(prev => prev.map(w => w.id === workflowId ? { ...w, folder_id: folderId } : w))
-    const wf = workflows.find(w => w.id === workflowId)
-    if (!wf) return
-    // AIK-02: the folder is the only field that changes — a partial PUT (see handleToggleStatus).
-    api.put(`/workflows/${workflowId}`, { folder_id: folderId }).catch((err: unknown) => {
-      // Roll back the optimistic move and say so — mirrors handleToggleStatus's rollback+toast.
-      setWorkflows(prev => prev.map(w => w.id === workflowId ? { ...w, folder_id: wf.folder_id } : w))
-      notifyApiError(err, t, t('common:actionFailed'), { canFix: auth?.isSuperAdmin?.() === true })
-    })
-  }
-
   return {
     workflows, folders, loading, error, canManageFolders,
     editingWorkflow, focusRunId, notFoundId,
-    selectedFolder, setSelectedFolder, dragOverFolder, setDragOverFolder, dragWf,
+    ...folderActions,
     retryLoad, openEditor, openEditorById, closeEditor,
     handleRun, handleRunBulk, handleToggleStatus, handleSave,
     handleArchive, handleRestore,
-    createFolder, deleteFolder, moveToFolder,
     dialog,
   }
 }
