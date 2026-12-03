@@ -118,6 +118,11 @@ const ERROR_CODE_KEYS: Record<string, string> = {
   appointment_type_last_row: 'errors.appointmentTypeLastRow',
   note_type_last_row: 'errors.noteTypeLastRow',
   application_stage_last_row: 'errors.applicationStageLastRow',
+  // HF-CLAIM-RELEASE-1 (BE HelloFlexClaimReleaseController.php:44-46, batch X, 409 on POST .../helloflex-claim/release): the
+  // record has no HelloFlex row, a HelloFlex check/create/release is still running, or the row is linked/settled; nothing changed.
+  helloflex_claim_absent: 'errors.helloflexClaimAbsent',
+  helloflex_ensure_in_flight: 'errors.helloflexEnsureInFlight',
+  helloflex_claim_not_releasable: 'errors.helloflexClaimNotReleasable',
   // HF-ACTIVITY-ROWS-CARD-FE-1 (BE HelloFlexActivityRules via SettingSchema, batch Q, 422 on POST /settings): the six coded refusals
   // of the three HelloFlex activity settings; the body is the shared settings envelope {message, code, errors: {<key>: [sentence]}}.
   setting_guid_invalid: 'errors.settingGuidInvalid',

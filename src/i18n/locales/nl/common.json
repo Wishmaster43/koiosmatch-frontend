@@ -592,7 +592,13 @@
       "name": "HelloFlex",
       "alt": "HelloFlex-logo",
       "notLinked": "Niet gekoppeld aan HelloFlex",
-      "lastSynced": "Laatst gesynchroniseerd: {{date}}"
+      "lastSynced": "Laatst gesynchroniseerd: {{date}}",
+      "releaseClaim": "Claim vrijgeven",
+      "releaseClaimConfirm": "Ja, vrijgeven",
+      "releaseClaimTitle": "HelloFlex-claim vrijgeven",
+      "releaseClaimMessage": "Deze koppeling wacht op een antwoord van HelloFlex dat nooit is aangekomen. Geef de claim alleen vrij als je in HelloFlex hebt gecontroleerd dat dit record daar niet bestaat. Daarna kan de koppeling opnieuw worden aangemaakt.",
+      "releaseClaimDone": "Claim vrijgegeven. De koppeling kan opnieuw worden aangemaakt.",
+      "releaseClaimFailed": "Vrijgeven mislukt. Er is niets gewijzigd."
     },
     "shiftmanager": {
       "name": "Shiftmanager",
@@ -891,6 +897,9 @@
     "appointmentTypeLastRow": "Dit is het laatste afspraaktype van dit bureau en kan niet worden verwijderd. Voeg eerst een ander type toe. Er is niets gewijzigd.",
     "noteTypeLastRow": "Dit is het laatste notitietype van dit bureau en kan niet worden verwijderd. Voeg eerst een ander type toe. Er is niets gewijzigd.",
     "applicationStageLastRow": "Dit is de laatste sollicitatiefase van dit bureau en kan niet worden verwijderd. Voeg eerst een andere fase toe. Er is niets gewijzigd.",
+    "helloflexClaimAbsent": "Dit record heeft geen HelloFlex-claim om vrij te geven. Er is niets gewijzigd.",
+    "helloflexClaimNotReleasable": "De HelloFlex-koppeling van dit record is al gekoppeld of afgerond en kan niet worden vrijgegeven. Er is niets gewijzigd.",
+    "helloflexEnsureInFlight": "Er loopt nog een HelloFlex-controle, -aanmaak of -vrijgave voor dit record. Probeer het zo opnieuw. Er is niets gewijzigd.",
     "settingGuidInvalid": "De standaardeigenaar moet een HelloFlex-GUID zijn (8-4-4-4-12 hexadecimale tekens) of leeg. Er is niets opgeslagen.",
     "settingJsonObjectRequired": "Deze HelloFlex-activiteitinstelling moet een JSON-object zijn. Er is niets opgeslagen.",
     "settingMapKeyNotDigits": "Een HelloFlex-activiteittype-id in de typekoppeling mag alleen cijfers bevatten. Er is niets opgeslagen.",

@@ -23,6 +23,8 @@ import { useTranslation } from 'react-i18next'
 import { HelloflexCard, ShiftmanagerCard } from './backofficeLinkCards'
 import { backofficeLinkOf } from '@/lib/backofficeLink'
 import { withIdempotencyKey } from '@/lib/idempotency'
+import { useConfirm } from '@/hooks/useConfirm'
+import { useHelloflexClaimRelease } from './useHelloflexClaimRelease'
 import type { ApiBackofficeLink, BackofficeLink } from '@/lib/backofficeLink'
 import type { Id } from '@/types/common'
 import type { operations } from '@/types/api-generated'
@@ -49,13 +51,17 @@ interface BackofficeLinksTabProps {
   // a different refetch URL than the default `/{entity}/{id}` — e.g.
   // `/customers/{customerId}/locations/{id}`. Pass it here to fix the 404.
   refetchUrl?: string
+  // HF-CLAIM-RELEASE-1: the entity's release route for an open HelloFlex claim, computed by the
+  // caller (candidates and customer contacts carry one; customers, locations, departments and
+  // matches have no route and pass nothing, so no button renders there, §3 no fake affordance).
+  claimReleaseUrl?: string
   // Entity-specific extra cards rendered ABOVE HelloFlex/Shiftmanager (mirrors the
   // candidate's PDOK card, which stays candidate-only and is passed in here).
   children?: ReactNode
 }
 
 // Renders the linking tab: gates the HelloFlex/Shiftmanager cards on which connector apps are enabled, and owns the link/sync mutations below.
-export default function BackofficeLinksTab({ entity, id, helloflexLink, shiftmanagerLink, canLink, refetchUrl, children }: BackofficeLinksTabProps) {
+export default function BackofficeLinksTab({ entity, id, helloflexLink, shiftmanagerLink, canLink, refetchUrl, claimReleaseUrl, children }: BackofficeLinksTabProps) {
   // MODULE-403-DEEPLINK-1: only a super admin can open the connectors screen the toast links to.
   const auth = useAuth()
   const canFix = auth?.isSuperAdmin?.() === true
@@ -184,6 +190,14 @@ export default function BackofficeLinksTab({ entity, id, helloflexLink, shiftman
     }
   }
 
+  // HF-CLAIM-RELEASE-1: dropping an open HelloFlex claim is irreversible for the claim (the next
+  // ensure may create again), so it runs behind the house confirm dialog, never window.confirm.
+  const { confirm, dialog } = useConfirm()
+  const claimRelease = useHelloflexClaimRelease(claimReleaseUrl, t, refetchLinks)
+  // Opens the confirmation; the hook fires the POST only after the user clicked through.
+  const onReleaseClaim = () => confirm(t('backofficeLinks.helloflex.releaseClaimMessage'), () => { void claimRelease.release() },
+    { title: t('backofficeLinks.helloflex.releaseClaimTitle'), confirmLabel: t('backofficeLinks.helloflex.releaseClaimConfirm'), danger: true })
+
   // Effective status per system: the just-clicked optimistic overlay wins, else
   // the mapped link's real status, else "never attempted" (null).
   const hfStatus = queuedStatus.helloflex ?? effectiveHelloflexLink?.status ?? null
@@ -194,13 +208,15 @@ export default function BackofficeLinksTab({ entity, id, helloflexLink, shiftman
       {children}
       {showHelloflex && (
         <HelloflexCard status={hfStatus} link={effectiveHelloflexLink} canLink={canLink}
-          busy={!!linking.helloflex} onLink={() => onLink('helloflex')} />
+          busy={!!linking.helloflex} onLink={() => onLink('helloflex')}
+          onReleaseClaim={claimReleaseUrl ? onReleaseClaim : undefined} releasing={claimRelease.releasing} />
       )}
       {showShiftmanager && (
         <ShiftmanagerCard status={smStatus} link={effectiveShiftmanagerLink} canLink={canLink}
           busy={!!linking.shiftmanager} syncing={syncing} canSyncNow={canSyncNow}
           onLink={() => onLink('shiftmanager')} onSyncNow={onSyncNow} />
       )}
+      {dialog}
     </div>
   )
 }

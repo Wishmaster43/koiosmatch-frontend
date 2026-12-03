@@ -592,7 +592,13 @@
       "name": "HelloFlex",
       "alt": "Logótipo do HelloFlex",
       "notLinked": "Não ligado ao HelloFlex",
-      "lastSynced": "Última sincronização: {{date}}"
+      "lastSynced": "Última sincronização: {{date}}",
+      "releaseClaim": "Libertar a reserva",
+      "releaseClaimConfirm": "Sim, libertar",
+      "releaseClaimTitle": "Libertar a reserva HelloFlex",
+      "releaseClaimMessage": "Esta ligação aguarda uma resposta do HelloFlex que nunca chegou. Liberte a reserva apenas depois de confirmar no HelloFlex que este registo não existe lá. A ligação pode depois ser criada de novo.",
+      "releaseClaimDone": "Reserva libertada. A ligação pode ser criada de novo.",
+      "releaseClaimFailed": "A libertação falhou. Nada foi alterado."
     },
     "shiftmanager": {
       "name": "Shiftmanager",
@@ -891,6 +897,9 @@
     "appointmentTypeLastRow": "Este é o último tipo de marcação desta agência e não pode ser eliminado. Adicione primeiro outro tipo. Nada foi alterado.",
     "noteTypeLastRow": "Este é o último tipo de nota desta agência e não pode ser eliminado. Adicione primeiro outro tipo. Nada foi alterado.",
     "applicationStageLastRow": "Esta é a última fase de candidatura desta agência e não pode ser eliminada. Adicione primeiro outra fase. Nada foi alterado.",
+    "helloflexClaimAbsent": "Este registo não tem nenhuma reserva HelloFlex para libertar. Nada foi alterado.",
+    "helloflexClaimNotReleasable": "A ligação HelloFlex deste registo já está ligada ou concluída e não pode ser libertada. Nada foi alterado.",
+    "helloflexEnsureInFlight": "Ainda está a decorrer uma verificação, criação ou libertação HelloFlex para este registo. Tente novamente daqui a pouco. Nada foi alterado.",
     "settingGuidInvalid": "O proprietário predefinido tem de ser um GUID HelloFlex (8-4-4-4-12 caracteres hexadecimais) ou vazio. Nada foi guardado.",
     "settingJsonObjectRequired": "Esta definição de atividade HelloFlex tem de ser um objeto JSON. Nada foi guardado.",
     "settingMapKeyNotDigits": "Um identificador de tipo de atividade HelloFlex na associação de tipos só pode conter dígitos. Nada foi guardado.",

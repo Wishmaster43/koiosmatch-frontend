@@ -304,3 +304,84 @@ describe('BackofficeLinksTab · children slot (mirrors the candidate PDOK card)'
     expect(screen.getByAltText('backofficeLinks.helloflex.alt')).toBeInTheDocument()
   })
 })
+
+// HF-CLAIM-RELEASE-1 (batch X): the release button renders only for an OPEN HelloFlex claim on an entity
+// with a release route, stays disabled without the write permission, fires the POST only after the house
+// confirm dialog (route + body + per-click Idempotency-Key + quiet 409/422 asserted, REQUEST-ASSERT-1),
+// refetches the record on 200, and renders each 409 code as its own sentence key, never the server prose.
+describe('BackofficeLinksTab · HelloFlex open-claim release (HF-CLAIM-RELEASE-1)', () => {
+  beforeEach(() => { mockUseApps.mockReturnValue({ isAppEnabled: (a: string) => a === 'hf' }) })
+  const URL = '/candidates/5/helloflex-claim/release'
+  const openClaim = () => link({ status: 'pending', openClaim: true })
+  const releaseBtn = () => screen.queryByRole('button', { name: /backofficeLinks\.helloflex\.releaseClaim$/ })
+  const confirmBtn = () => screen.findByRole('button', { name: 'backofficeLinks.helloflex.releaseClaimConfirm' })
+
+  it('offers no release button without a release route, even on an open claim', () => {
+    render(<BackofficeLinksTab entity="customers" id="5" helloflexLink={openClaim()} shiftmanagerLink={null} canLink />)
+    expect(screen.getByText('backofficeLinks.common.statusPending')).toBeInTheDocument()
+    expect(releaseBtn()).toBeNull()
+  })
+
+  it('offers no release button on a pending row that is not an open claim (a queued sync)', () => {
+    render(<BackofficeLinksTab entity="candidates" id="5" helloflexLink={link({ status: 'pending' })} shiftmanagerLink={null} canLink claimReleaseUrl={URL} />)
+    expect(screen.getByText('backofficeLinks.common.statusPending')).toBeInTheDocument()
+    expect(releaseBtn()).toBeNull()
+  })
+
+  it('renders the release button DISABLED (never hidden) without the write permission', async () => {
+    const user = userEvent.setup()
+    render(<BackofficeLinksTab entity="candidates" id="5" helloflexLink={openClaim()} shiftmanagerLink={null} canLink={false} claimReleaseUrl={URL} />)
+    const btn = releaseBtn() as HTMLButtonElement
+    expect(btn).toBeDisabled()
+    await user.click(btn).catch(() => {})
+    expect(mockPost).not.toHaveBeenCalled()
+  })
+
+  it('POSTs {confirm: true} with a per-click Idempotency-Key only after the confirm dialog, toasts done and refetches the record', async () => {
+    mockPost.mockResolvedValue({ data: { released: true } })
+    const user = userEvent.setup()
+    render(<BackofficeLinksTab entity="candidates" id="5" helloflexLink={openClaim()} shiftmanagerLink={null} canLink claimReleaseUrl={URL} />)
+    await user.click(releaseBtn() as HTMLElement)
+    expect(mockPost).not.toHaveBeenCalled()
+    await user.click(await confirmBtn())
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith(URL, { confirm: true }, expect.objectContaining({
+      quietStatuses: [409, 422], headers: expect.objectContaining({ 'Idempotency-Key': expect.any(String) }),
+    })))
+    await waitFor(() => expect(mockNotifySuccess).toHaveBeenCalledWith('backofficeLinks.helloflex.releaseClaimDone'))
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/candidates/5'))
+  })
+
+  it('uses the contact route computed by the caller verbatim', async () => {
+    mockPost.mockResolvedValue({ data: { released: true } })
+    const user = userEvent.setup()
+    const contactUrl = '/customers/c-1/contacts/k-2/helloflex-claim/release'
+    render(<BackofficeLinksTab entity="contacts" id="k-2" helloflexLink={openClaim()} shiftmanagerLink={null} canLink claimReleaseUrl={contactUrl} />)
+    await user.click(releaseBtn() as HTMLElement)
+    await user.click(await confirmBtn())
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith(contactUrl, { confirm: true }, expect.anything()))
+  })
+
+  it('cancelling the dialog sends nothing', async () => {
+    const user = userEvent.setup()
+    render(<BackofficeLinksTab entity="candidates" id="5" helloflexLink={openClaim()} shiftmanagerLink={null} canLink claimReleaseUrl={URL} />)
+    await user.click(releaseBtn() as HTMLElement)
+    await confirmBtn()
+    await user.click(screen.getByRole('button', { name: /cancel/ }))
+    expect(mockPost).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['helloflex_claim_absent', 'errors.helloflexClaimAbsent'],
+    ['helloflex_claim_not_releasable', 'errors.helloflexClaimNotReleasable'],
+    ['helloflex_ensure_in_flight', 'errors.helloflexEnsureInFlight'],
+  ])('renders 409 %s as its own sentence key, never the server prose', async (code, key) => {
+    mockPost.mockRejectedValue({ response: { status: 409, data: { code, message: 'server prose' } } })
+    const user = userEvent.setup()
+    render(<BackofficeLinksTab entity="candidates" id="5" helloflexLink={openClaim()} shiftmanagerLink={null} canLink claimReleaseUrl={URL} />)
+    await user.click(releaseBtn() as HTMLElement)
+    await user.click(await confirmBtn())
+    await waitFor(() => expect(mockNotifyError).toHaveBeenCalledWith(key))
+    expect(mockNotifyError).not.toHaveBeenCalledWith('server prose')
+    expect(mockNotifySuccess).not.toHaveBeenCalled()
+  })
+})

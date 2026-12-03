@@ -592,7 +592,13 @@
       "name": "HelloFlex",
       "alt": "HelloFlex-Logo",
       "notLinked": "Nicht mit HelloFlex verknüpft",
-      "lastSynced": "Zuletzt synchronisiert: {{date}}"
+      "lastSynced": "Zuletzt synchronisiert: {{date}}",
+      "releaseClaim": "Reservierung freigeben",
+      "releaseClaimConfirm": "Ja, freigeben",
+      "releaseClaimTitle": "HelloFlex-Reservierung freigeben",
+      "releaseClaimMessage": "Diese Verknüpfung wartet auf eine Antwort von HelloFlex, die nie angekommen ist. Geben Sie die Reservierung nur frei, wenn Sie in HelloFlex geprüft haben, dass dieser Datensatz dort nicht existiert. Danach kann die Verknüpfung neu angelegt werden.",
+      "releaseClaimDone": "Reservierung freigegeben. Die Verknüpfung kann neu angelegt werden.",
+      "releaseClaimFailed": "Freigeben fehlgeschlagen. Es wurde nichts geändert."
     },
     "shiftmanager": {
       "name": "Shiftmanager",
@@ -891,6 +897,9 @@
     "appointmentTypeLastRow": "Dies ist die letzte Terminart dieses Büros und kann nicht gelöscht werden. Legen Sie zuerst eine andere Terminart an. Es wurde nichts geändert.",
     "noteTypeLastRow": "Dies ist der letzte Notiztyp dieses Büros und kann nicht gelöscht werden. Legen Sie zuerst einen anderen Typ an. Es wurde nichts geändert.",
     "applicationStageLastRow": "Dies ist die letzte Bewerbungsphase dieses Büros und kann nicht gelöscht werden. Legen Sie zuerst eine andere Phase an. Es wurde nichts geändert.",
+    "helloflexClaimAbsent": "Dieser Datensatz hat keine HelloFlex-Reservierung zum Freigeben. Es wurde nichts geändert.",
+    "helloflexClaimNotReleasable": "Die HelloFlex-Verknüpfung dieses Datensatzes ist bereits verknüpft oder abgeschlossen und kann nicht freigegeben werden. Es wurde nichts geändert.",
+    "helloflexEnsureInFlight": "Für diesen Datensatz läuft noch eine HelloFlex-Prüfung, -Anlage oder -Freigabe. Versuchen Sie es gleich erneut. Es wurde nichts geändert.",
     "settingGuidInvalid": "Der Standard-Eigentümer muss eine HelloFlex-GUID (8-4-4-4-12 hexadezimale Zeichen) oder leer sein. Es wurde nichts gespeichert.",
     "settingJsonObjectRequired": "Diese HelloFlex-Aktivitätseinstellung muss ein JSON-Objekt sein. Es wurde nichts gespeichert.",
     "settingMapKeyNotDigits": "Eine HelloFlex-Aktivitätstyp-ID in der Typzuordnung darf nur Ziffern enthalten. Es wurde nichts gespeichert.",

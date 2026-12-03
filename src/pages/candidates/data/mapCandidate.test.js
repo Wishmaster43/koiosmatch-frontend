@@ -196,7 +196,7 @@ describe('mapCandidate — backoffice links (KOPPELINGEN-META-1)', () => {
     })
     expect(r.shiftmanagerLink).toEqual({
       status: 'linked', externalId: '428', lastError: null, lastSyncedAt: '2026-07-18T09:00:00Z',
-      linkedAt: '2026-07-10T08:00:00Z', linkedBy: { id: 7, name: 'Bente de Jong' },
+      linkedAt: '2026-07-10T08:00:00Z', linkedBy: { id: 7, name: 'Bente de Jong' }, openClaim: false,
     })
   })
 
@@ -213,7 +213,7 @@ describe('mapCandidate — backoffice links (KOPPELINGEN-META-1)', () => {
     expect(r.helloflexLink).toEqual({
       status: 'failed', externalId: null,
       lastError: 'HelloFlex-credentials ontbreken (Settings → Integraties)',
-      lastSyncedAt: null, linkedAt: null, linkedBy: null,
+      lastSyncedAt: null, linkedAt: null, linkedBy: null, openClaim: false,
     })
   })
 

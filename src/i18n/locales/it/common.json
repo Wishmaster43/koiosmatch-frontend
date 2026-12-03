@@ -592,7 +592,13 @@
       "name": "HelloFlex",
       "alt": "Logo HelloFlex",
       "notLinked": "Non collegato a HelloFlex",
-      "lastSynced": "Ultima sincronizzazione: {{date}}"
+      "lastSynced": "Ultima sincronizzazione: {{date}}",
+      "releaseClaim": "Rilascia la prenotazione",
+      "releaseClaimConfirm": "Sì, rilascia",
+      "releaseClaimTitle": "Rilascia la prenotazione HelloFlex",
+      "releaseClaimMessage": "Questo collegamento attende una risposta da HelloFlex che non è mai arrivata. Rilascia la prenotazione solo dopo aver verificato in HelloFlex che questo record non esiste lì. Il collegamento potrà poi essere creato di nuovo.",
+      "releaseClaimDone": "Prenotazione rilasciata. Il collegamento può essere creato di nuovo.",
+      "releaseClaimFailed": "Rilascio non riuscito. Non è stato modificato nulla."
     },
     "shiftmanager": {
       "name": "Shiftmanager",
@@ -891,6 +897,9 @@
     "appointmentTypeLastRow": "Questo è l’ultimo tipo appuntamento di questa agenzia e non può essere eliminato. Aggiungi prima un altro tipo. Non è stato modificato nulla.",
     "noteTypeLastRow": "Questo è l’ultimo tipo nota di questa agenzia e non può essere eliminato. Aggiungi prima un altro tipo. Non è stato modificato nulla.",
     "applicationStageLastRow": "Questa è l’ultima fase candidatura di questa agenzia e non può essere eliminata. Aggiungi prima un’altra fase. Non è stato modificato nulla.",
+    "helloflexClaimAbsent": "Questo record non ha alcuna prenotazione HelloFlex da rilasciare. Non è stato modificato nulla.",
+    "helloflexClaimNotReleasable": "Il collegamento HelloFlex di questo record è già collegato o concluso e non può essere rilasciato. Non è stato modificato nulla.",
+    "helloflexEnsureInFlight": "Per questo record è ancora in corso una verifica, creazione o rilascio HelloFlex. Riprova tra un momento. Non è stato modificato nulla.",
     "settingGuidInvalid": "Il proprietario predefinito deve essere un GUID HelloFlex (8-4-4-4-12 caratteri esadecimali) o vuoto. Non è stato salvato nulla.",
     "settingJsonObjectRequired": "Questa impostazione delle attività HelloFlex deve essere un oggetto JSON. Non è stato salvato nulla.",
     "settingMapKeyNotDigits": "Un identificativo di tipo di attività HelloFlex nell’associazione dei tipi può contenere solo cifre. Non è stato salvato nulla.",

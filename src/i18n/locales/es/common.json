@@ -592,7 +592,13 @@
       "name": "HelloFlex",
       "alt": "Logo de HelloFlex",
       "notLinked": "No vinculado a HelloFlex",
-      "lastSynced": "Última sincronización: {{date}}"
+      "lastSynced": "Última sincronización: {{date}}",
+      "releaseClaim": "Liberar la reserva",
+      "releaseClaimConfirm": "Sí, liberar",
+      "releaseClaimTitle": "Liberar la reserva de HelloFlex",
+      "releaseClaimMessage": "Este enlace espera una respuesta de HelloFlex que nunca llegó. Libera la reserva solo después de comprobar en HelloFlex que este registro no existe allí. Después se podrá crear el enlace de nuevo.",
+      "releaseClaimDone": "Reserva liberada. El enlace se puede crear de nuevo.",
+      "releaseClaimFailed": "No se pudo liberar. No se ha cambiado nada."
     },
     "shiftmanager": {
       "name": "Shiftmanager",
@@ -891,6 +897,9 @@
     "appointmentTypeLastRow": "Este es el último tipo de cita de esta agencia y no se puede eliminar. Añade primero otro tipo. No se ha cambiado nada.",
     "noteTypeLastRow": "Este es el último tipo de nota de esta agencia y no se puede eliminar. Añade primero otro tipo. No se ha cambiado nada.",
     "applicationStageLastRow": "Esta es la última fase de solicitud de esta agencia y no se puede eliminar. Añade primero otra fase. No se ha cambiado nada.",
+    "helloflexClaimAbsent": "Este registro no tiene ninguna reserva de HelloFlex que liberar. No se ha cambiado nada.",
+    "helloflexClaimNotReleasable": "El enlace de HelloFlex de este registro ya está vinculado o cerrado y no se puede liberar. No se ha cambiado nada.",
+    "helloflexEnsureInFlight": "Todavía hay una comprobación, creación o liberación de HelloFlex en curso para este registro. Inténtalo de nuevo en un momento. No se ha cambiado nada.",
     "settingGuidInvalid": "El propietario predeterminado debe ser un GUID de HelloFlex (8-4-4-4-12 caracteres hexadecimales) o estar vacío. No se ha guardado nada.",
     "settingJsonObjectRequired": "Este ajuste de actividad de HelloFlex debe ser un objeto JSON. No se ha guardado nada.",
     "settingMapKeyNotDigits": "Un identificador de tipo de actividad de HelloFlex en la asignación de tipos solo puede contener dígitos. No se ha guardado nada.",

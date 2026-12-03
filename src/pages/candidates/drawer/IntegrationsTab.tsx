@@ -113,7 +113,8 @@ export default function IntegrationsTab({ c, onUpdate }: {
     // on candidates.update exactly like the five other entities gate on their own
     // write permission — the extraction briefly left this one always-enabled, which
     // offered a link button to read-only users the backend would refuse anyway.
-    <BackofficeLinksTab entity="candidates" id={c.id} helloflexLink={c.helloflexLink} shiftmanagerLink={c.shiftmanagerLink} canLink={canUpdate}>
+    <BackofficeLinksTab entity="candidates" id={c.id} helloflexLink={c.helloflexLink} shiftmanagerLink={c.shiftmanagerLink} canLink={canUpdate}
+      claimReleaseUrl={`/candidates/${c.id}/helloflex-claim/release`}>
       {/* OpenCage — geocoding runs automatically on address change; "Bijwerken" (gated
           on candidates.update) queues a manual re-geocode via the same async
           workflow, then the tab polls briefly for the fresh coordinates. */}

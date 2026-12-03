@@ -592,7 +592,13 @@
       "name": "HelloFlex",
       "alt": "Logo HelloFlex",
       "notLinked": "Non connecté à HelloFlex",
-      "lastSynced": "Dernière synchronisation : {{date}}"
+      "lastSynced": "Dernière synchronisation : {{date}}",
+      "releaseClaim": "Libérer la réservation",
+      "releaseClaimConfirm": "Oui, libérer",
+      "releaseClaimTitle": "Libérer la réservation HelloFlex",
+      "releaseClaimMessage": "Ce lien attend une réponse de HelloFlex qui n’est jamais arrivée. Ne libérez la réservation qu’après avoir vérifié dans HelloFlex que cette fiche n’y existe pas. Le lien pourra ensuite être recréé.",
+      "releaseClaimDone": "Réservation libérée. Le lien peut être recréé.",
+      "releaseClaimFailed": "La libération a échoué. Rien n’a été modifié."
     },
     "shiftmanager": {
       "name": "Shiftmanager",
@@ -891,6 +897,9 @@
     "appointmentTypeLastRow": "Il s’agit du dernier type de rendez-vous de ce bureau, il ne peut pas être supprimé. Ajoutez d’abord un autre type. Rien n’a été modifié.",
     "noteTypeLastRow": "Il s’agit du dernier type de note de ce bureau, il ne peut pas être supprimé. Ajoutez d’abord un autre type. Rien n’a été modifié.",
     "applicationStageLastRow": "Il s’agit de la dernière étape de candidature de ce bureau, elle ne peut pas être supprimée. Ajoutez d’abord une autre étape. Rien n’a été modifié.",
+    "helloflexClaimAbsent": "Cette fiche n’a aucune réservation HelloFlex à libérer. Rien n’a été modifié.",
+    "helloflexClaimNotReleasable": "Le lien HelloFlex de cette fiche est déjà établi ou clôturé et ne peut pas être libéré. Rien n’a été modifié.",
+    "helloflexEnsureInFlight": "Une vérification, une création ou une libération HelloFlex est encore en cours pour cette fiche. Réessayez dans un instant. Rien n’a été modifié.",
     "settingGuidInvalid": "Le propriétaire par défaut doit être un GUID HelloFlex (8-4-4-4-12 caractères hexadécimaux) ou vide. Rien n’a été enregistré.",
     "settingJsonObjectRequired": "Ce paramètre d’activité HelloFlex doit être un objet JSON. Rien n’a été enregistré.",
     "settingMapKeyNotDigits": "Un identifiant de type d’activité HelloFlex dans l’association des types ne peut contenir que des chiffres. Rien n’a été enregistré.",

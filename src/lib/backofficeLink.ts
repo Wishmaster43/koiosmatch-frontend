@@ -18,6 +18,9 @@ export interface ApiBackofficeLink {
   last_synced_at?: string | null
   linked_at?: string | null
   linked_by?: { id?: Id; name?: string | null } | null
+  // HF-CLAIM-RELEASE-1 (BE ExternalIdMapping.php:143 toLink → isOpenHelloFlexClaim() :151): true ONLY for a HelloFlex
+  // row that is pending, carries claimed_at and holds no GUID (the row the release action applies to).
+  open_claim?: boolean
 }
 
 /** A resolved backoffice link for ONE system: current sync state plus who/when it was FIRST linked. */
@@ -28,6 +31,8 @@ export interface BackofficeLink {
   lastSyncedAt: string | null
   linkedAt: string | null
   linkedBy: { id: Id; name: string | null } | null
+  /** HF-CLAIM-RELEASE-1: the row is an open HelloFlex claim the release action applies to; absent reads as false. */
+  openClaim?: boolean
 }
 
 // Find the one entry matching `system` and normalise it to the flat UI shape; null when absent.
@@ -41,5 +46,6 @@ export function backofficeLinkOf(links: ApiBackofficeLink[] | undefined | null, 
     lastSyncedAt: l.last_synced_at ?? null,
     linkedAt:     l.linked_at ?? null,
     linkedBy:     l.linked_by ? { id: l.linked_by.id ?? '', name: l.linked_by.name ?? null } : null,
+    openClaim:    l.open_claim === true,
   }
 }

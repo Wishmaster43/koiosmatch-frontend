@@ -8,7 +8,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, Link2 } from 'lucide-react'
+import { RefreshCw, Link2, Unlink } from 'lucide-react'
 import SectionCard from '@/components/ui/SectionCard'
 import Spinner from '@/components/ui/Spinner'
 import SoftChip from '@/components/ui/SoftChip'
@@ -65,6 +65,10 @@ function LinkedByLine({ link }: { link: BackofficeLink | null }) {
 
 interface CardProps { status: string | null; link: BackofficeLink | null; canLink: boolean; busy: boolean; onLink: () => void }
 
+// HF-CLAIM-RELEASE-1: the open-claim release (HelloFlex only). `onReleaseClaim` is absent when the
+// caller has no release route for its entity, so no button renders at all (§3 no fake affordance).
+interface ClaimReleaseProps { onReleaseClaim?: () => void; releasing?: boolean }
+
 // The two backoffice systems this drawer couples to — every per-system i18n
 // key family (alt/name/notLinked/lastSynced/externalId) is built from this.
 type BackofficeSystem = 'helloflex' | 'shiftmanager'
@@ -84,10 +88,24 @@ function LastSyncedLine({ system, date }: { system: BackofficeSystem; date: stri
 // structure end to end, only the "not linked" i18n key family differs
 // (digest clone [2], widened: the pending branch and the failed/error lines
 // were ALSO byte-identical between the two cards, just outside jscpd's window).
-function NonLinkedBody({ system, status, link, canLink, busy, onLink }: CardProps & { system: BackofficeSystem }) {
+function NonLinkedBody({ system, status, link, canLink, busy, onLink, onReleaseClaim, releasing }: CardProps & ClaimReleaseProps & { system: BackofficeSystem }) {
   const { t } = useTranslation('common')
   if (status === 'pending') {
-    return <SoftChip label={t('backofficeLinks.common.statusPending')} color="var(--color-warning)" />
+    // HF-CLAIM-RELEASE-1: a pending row that the BE flags as an OPEN claim (claimed_at set, no GUID:
+    // a create whose answer was lost) offers the release button next to the chip; a plain queued
+    // sync does not. Disabled, never hidden, without the caller's write permission (§3).
+    const canRelease = !!onReleaseClaim && link?.openClaim === true
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <SoftChip label={t('backofficeLinks.common.statusPending')} color="var(--color-warning)" />
+        {canRelease && (
+          <Button variant="secondary" size="sm" onClick={onReleaseClaim} disabled={!!releasing || !canLink} style={{ flexShrink: 0 }}>
+            {releasing ? <Spinner size={11} /> : <Unlink size={11} />}
+            {t('backofficeLinks.helloflex.releaseClaim')}
+          </Button>
+        )}
+      </div>
+    )
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -106,7 +124,7 @@ function NonLinkedBody({ system, status, link, canLink, busy, onLink }: CardProp
 // generic sync POST (real endpoint today, even though it commonly fails clean
 // until Settings → Integraties holds HelloFlex credentials — that failure is a
 // real, surfaced state, not a placeholder).
-export function HelloflexCard({ status, link, canLink, busy, onLink }: CardProps) {
+export function HelloflexCard({ status, link, canLink, busy, onLink, onReleaseClaim, releasing }: CardProps & ClaimReleaseProps) {
   const { t } = useTranslation('common')
   const { formatDateTime } = useDateFormat()
   return (
@@ -129,7 +147,8 @@ export function HelloflexCard({ status, link, canLink, busy, onLink }: CardProps
           {link?.lastSyncedAt && <LastSyncedLine system="helloflex" date={formatDateTime(link.lastSyncedAt)} />}
         </div>
       ) : (
-        <NonLinkedBody system="helloflex" status={status} link={link} canLink={canLink} busy={busy} onLink={onLink} />
+        <NonLinkedBody system="helloflex" status={status} link={link} canLink={canLink} busy={busy} onLink={onLink}
+          onReleaseClaim={onReleaseClaim} releasing={releasing} />
       )}
     </SectionCard>
   )

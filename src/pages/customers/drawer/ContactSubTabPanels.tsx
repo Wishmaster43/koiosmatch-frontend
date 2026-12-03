@@ -101,7 +101,8 @@ export default function ContactSubTabPanels({ subTab, contact, customFieldsActiv
         <SubEntityTimelineTab endpoint={`/customers/${contact.customerId}/contacts/${contact.id}/activity`} />
       )}
       {subTab === 'links' && showKoppelingen && (
-        <BackofficeLinksTab entity="contacts" id={contact.id as Id} helloflexLink={contact.helloflexLink} shiftmanagerLink={contact.shiftmanagerLink} canLink={canLinkBackoffice} />
+        <BackofficeLinksTab entity="contacts" id={contact.id as Id} helloflexLink={contact.helloflexLink} shiftmanagerLink={contact.shiftmanagerLink} canLink={canLinkBackoffice}
+          claimReleaseUrl={contact.customerId != null ? `/customers/${contact.customerId}/contacts/${contact.id}/helloflex-claim/release` : undefined} />
       )}
     </>
   )

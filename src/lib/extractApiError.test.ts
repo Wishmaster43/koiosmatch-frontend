@@ -243,6 +243,20 @@ describe.each([
   })
 })
 
+// HF-CLAIM-RELEASE-1: the three release refusals (409, body {code, message}) render the FE's own sentence.
+describe.each([
+  ['helloflex_claim_absent', 'errors.helloflexClaimAbsent'],
+  ['helloflex_claim_not_releasable', 'errors.helloflexClaimNotReleasable'],
+  ['helloflex_ensure_in_flight', 'errors.helloflexEnsureInFlight'],
+])('%s (409, HF-CLAIM-RELEASE-1)', (code, key) => {
+  const err = { response: { status: 409, data: { code, message: 'server sentence' } } }
+  it('maps the code to its translated key and renders it, never the server text', () => {
+    expect(apiErrorKey(err)).toBe(key)
+    const t = (k: string, options?: { ns: string }) => `${options?.ns}|${k}`
+    expect(apiErrorMessage(err, t, 'fallback')).toBe(`common|${key}`)
+  })
+})
+
 // MODULE-403-DEEPLINK-1: module_not_enabled toasts deep-link to the super admin screen, only for a super admin.
 describe('apiErrorToast / notifyApiError · MODULE-403-DEEPLINK-1', () => {
   const t = (key: string) => key

@@ -592,7 +592,13 @@
       "name": "HelloFlex",
       "alt": "HelloFlex logo",
       "notLinked": "Not linked to HelloFlex",
-      "lastSynced": "Last synced: {{date}}"
+      "lastSynced": "Last synced: {{date}}",
+      "releaseClaim": "Release claim",
+      "releaseClaimConfirm": "Yes, release",
+      "releaseClaimTitle": "Release the HelloFlex claim",
+      "releaseClaimMessage": "This link is waiting for an answer from HelloFlex that never arrived. Release the claim only after you checked in HelloFlex that this record does not exist there. The link can then be created again.",
+      "releaseClaimDone": "Claim released. The link can be created again.",
+      "releaseClaimFailed": "Releasing failed. Nothing was changed."
     },
     "shiftmanager": {
       "name": "Shiftmanager",
@@ -891,6 +897,9 @@
     "appointmentTypeLastRow": "This is the last appointment type of this bureau and cannot be deleted. Add another type first. Nothing was changed.",
     "noteTypeLastRow": "This is the last note type of this bureau and cannot be deleted. Add another type first. Nothing was changed.",
     "applicationStageLastRow": "This is the last application stage of this bureau and cannot be deleted. Add another stage first. Nothing was changed.",
+    "helloflexClaimAbsent": "This record has no HelloFlex claim to release. Nothing was changed.",
+    "helloflexClaimNotReleasable": "The HelloFlex link of this record is already linked or settled and cannot be released. Nothing was changed.",
+    "helloflexEnsureInFlight": "A HelloFlex check, create or release for this record is still running. Try again in a moment. Nothing was changed.",
     "settingGuidInvalid": "The default owner must be a HelloFlex GUID (8-4-4-4-12 hexadecimal characters) or empty. Nothing was saved.",
     "settingJsonObjectRequired": "This HelloFlex activity setting must be a JSON object. Nothing was saved.",
     "settingMapKeyNotDigits": "A HelloFlex activity type id in the type map may contain digits only. Nothing was saved.",
