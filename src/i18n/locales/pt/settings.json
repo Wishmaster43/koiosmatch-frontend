@@ -4954,7 +4954,17 @@
       "saveError": "Não foi possível guardar.",
       "secretPendingClear": "Será limpo ao guardar",
       "undoClear": "Anular limpeza",
-      "testThrottled": "Demasiados testes seguidos. Aguarde um minuto e tente novamente."
+      "testThrottled": "Demasiados testes seguidos. Aguarde um minuto e tente novamente.",
+      "secret": {
+        "masked": "•••••••• {{last4}}",
+        "maskedPlain": "••••••••••••",
+        "reveal": "Mostrar chave",
+        "hide": "Ocultar chave",
+        "forbidden": "Não tem permissão para mostrar esta chave.",
+        "empty": "Não há nenhuma chave guardada.",
+        "throttled": "Demasiadas tentativas seguidas. Aguarde um minuto e tente novamente.",
+        "failed": "Não foi possível mostrar a chave."
+      }
     },
     "reason": {
       "limit_reached": "Esta ligação atingiu o limite configurado. Tente novamente mais tarde.",

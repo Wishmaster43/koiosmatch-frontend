@@ -4953,7 +4953,17 @@
       "saveError": "Saving failed.",
       "secretPendingClear": "Will be cleared on save",
       "undoClear": "Undo clear",
-      "testThrottled": "Too many tests in a row. Wait a minute and try again."
+      "testThrottled": "Too many tests in a row. Wait a minute and try again.",
+      "secret": {
+        "masked": "•••••••• {{last4}}",
+        "maskedPlain": "••••••••••••",
+        "reveal": "Show key",
+        "hide": "Hide key",
+        "forbidden": "You do not have permission to show this key.",
+        "empty": "No key is stored.",
+        "throttled": "Too many attempts in a row. Wait a minute and try again.",
+        "failed": "Showing the key failed."
+      }
     },
     "reason": {
       "limit_reached": "This connector has reached its configured limit. Try again later.",

@@ -4954,7 +4954,17 @@
       "saveError": "Salvataggio non riuscito.",
       "secretPendingClear": "Verrà cancellata al salvataggio",
       "undoClear": "Annulla cancellazione",
-      "testThrottled": "Troppi test di seguito. Attendi un minuto e riprova."
+      "testThrottled": "Troppi test di seguito. Attendi un minuto e riprova.",
+      "secret": {
+        "masked": "•••••••• {{last4}}",
+        "maskedPlain": "••••••••••••",
+        "reveal": "Mostra chiave",
+        "hide": "Nascondi chiave",
+        "forbidden": "Non hai i permessi per mostrare questa chiave.",
+        "empty": "Nessuna chiave salvata.",
+        "throttled": "Troppi tentativi di seguito. Attendi un minuto e riprova.",
+        "failed": "Impossibile mostrare la chiave."
+      }
     },
     "reason": {
       "limit_reached": "Questa connessione ha raggiunto il limite configurato. Riprova più tardi.",

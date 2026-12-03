@@ -4953,7 +4953,17 @@
       "saveError": "Opslaan mislukt.",
       "secretPendingClear": "Wordt gewist bij opslaan",
       "undoClear": "Wissen ongedaan maken",
-      "testThrottled": "Te veel tests achter elkaar. Wacht een minuut en probeer het opnieuw."
+      "testThrottled": "Te veel tests achter elkaar. Wacht een minuut en probeer het opnieuw.",
+      "secret": {
+        "masked": "•••••••• {{last4}}",
+        "maskedPlain": "••••••••••••",
+        "reveal": "Sleutel tonen",
+        "hide": "Sleutel verbergen",
+        "forbidden": "Je hebt geen rechten om deze sleutel te tonen.",
+        "empty": "Er is geen sleutel opgeslagen.",
+        "throttled": "Te veel pogingen achter elkaar. Wacht een minuut en probeer het opnieuw.",
+        "failed": "Sleutel tonen mislukt."
+      }
     },
     "reason": {
       "limit_reached": "Deze koppeling heeft de ingestelde limiet bereikt. Probeer het later opnieuw.",

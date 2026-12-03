@@ -4953,7 +4953,17 @@
       "saveError": "Speichern fehlgeschlagen.",
       "secretPendingClear": "Wird beim Speichern gelöscht",
       "undoClear": "Löschen rückgängig machen",
-      "testThrottled": "Zu viele Tests hintereinander. Warten Sie eine Minute und versuchen Sie es erneut."
+      "testThrottled": "Zu viele Tests hintereinander. Warten Sie eine Minute und versuchen Sie es erneut.",
+      "secret": {
+        "masked": "•••••••• {{last4}}",
+        "maskedPlain": "••••••••••••",
+        "reveal": "Schlüssel anzeigen",
+        "hide": "Schlüssel verbergen",
+        "forbidden": "Sie haben keine Berechtigung, diesen Schlüssel anzuzeigen.",
+        "empty": "Es ist kein Schlüssel gespeichert.",
+        "throttled": "Zu viele Versuche hintereinander. Warten Sie eine Minute und versuchen Sie es erneut.",
+        "failed": "Schlüssel anzeigen fehlgeschlagen."
+      }
     },
     "reason": {
       "limit_reached": "Diese Verbindung hat das eingestellte Limit erreicht. Versuchen Sie es später erneut.",

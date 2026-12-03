@@ -10,6 +10,7 @@ import {
   getIntegrationSettings,
   putIntegrationSettings,
   testIntegration,
+  revealIntegrationSecret,
   listMappings,
   createMapping,
   updateMapping,
@@ -115,6 +116,27 @@ describe('POST /integrations/{connector}/test', () => {
     const axiosError = { isAxiosError: true, response: { status: 429, data: { message: 'Too Many Attempts.' } } }
     mockPost.mockRejectedValue(axiosError)
     await expect(testIntegration('werkzoeken')).rejects.toBe(axiosError)
+  })
+})
+
+// SECRET-REVEAL-1: one GET on the audited reveal route per click; the three caller-rendered refusals stay quiet.
+describe('GET /integrations/{connector}/secrets/{field}', () => {
+  it.each([
+    ['shiftmanager', 'api_key'],
+    ['shiftmanager', 'auth_token'],
+    ['helloflex', 'client_secret'],
+    ['werkzoeken', 'api_key'],
+  ] as const)('GETs the reveal route of %s/%s with quiet 403/404/429 and returns the value', async (connector, field) => {
+    mockGet.mockResolvedValue({ data: { value: 'sk-0001' } })
+    await expect(revealIntegrationSecret(connector, field)).resolves.toBe('sk-0001')
+    expect(mockGet).toHaveBeenCalledTimes(1)
+    expect(mockGet).toHaveBeenCalledWith(`/integrations/${connector}/secrets/${field}`, { quietStatuses: [403, 404, 429] })
+  })
+
+  it('throws the axios error on 404 secret_not_found so the hook renders its own sentence', async () => {
+    const axiosError = { isAxiosError: true, response: { status: 404, data: { code: 'secret_not_found', message: 'x' } } }
+    mockGet.mockRejectedValue(axiosError)
+    await expect(revealIntegrationSecret('helloflex', 'client_secret')).rejects.toBe(axiosError)
   })
 })
 

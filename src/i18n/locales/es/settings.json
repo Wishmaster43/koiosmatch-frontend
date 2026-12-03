@@ -4953,7 +4953,17 @@
       "saveError": "No se pudo guardar.",
       "secretPendingClear": "Se borrará al guardar",
       "undoClear": "Deshacer el borrado",
-      "testThrottled": "Demasiadas pruebas seguidas. Espera un minuto e inténtalo de nuevo."
+      "testThrottled": "Demasiadas pruebas seguidas. Espera un minuto e inténtalo de nuevo.",
+      "secret": {
+        "masked": "•••••••• {{last4}}",
+        "maskedPlain": "••••••••••••",
+        "reveal": "Mostrar clave",
+        "hide": "Ocultar clave",
+        "forbidden": "No tienes permiso para mostrar esta clave.",
+        "empty": "No hay ninguna clave guardada.",
+        "throttled": "Demasiados intentos seguidos. Espera un minuto e inténtalo de nuevo.",
+        "failed": "No se pudo mostrar la clave."
+      }
     },
     "reason": {
       "limit_reached": "Esta conexión ha alcanzado el límite configurado. Inténtalo de nuevo más tarde.",

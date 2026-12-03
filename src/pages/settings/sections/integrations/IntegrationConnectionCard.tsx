@@ -6,10 +6,12 @@
  * so a new connector is a spec entry, never a forked screen.
  *
  * Secret fields (api_key / client_secret) are WRITE-ONLY on the wire: the GET
- * shape only ever reports `has_*` (booleans), never the stored value, and the
+ * shape only ever reports `has_*` (booleans) and, for a writer, the last four
+ * characters as `<key>_hint` (SM-CARD-VISIBLE-1), never the stored value; the
  * PUT body omits the field entirely unless the user actually typed a new value
  * or explicitly cleared it (contract: koiosmatch-api/docs/contract/
- * INTEGRATIONS-CONTRACT.md, "PUT same route").
+ * INTEGRATIONS-CONTRACT.md, "PUT same route"). SECRET-REVEAL-1: the full value
+ * is shown only on an explicit click, through its own audited route (useSecretReveal).
  *
  * Types below are hand-written: the spec carries request shapes only (routes are typed in
  * src/types/api-generated.ts, no 2xx schema).
@@ -25,11 +27,13 @@ import { PageTitle, Caption } from '@/components/ui/typography'
 import { useDateFormat } from '@/lib/datetime'
 import { notifyError } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
+import { useAuth } from '@/context/AuthContext'
 import IntegrationTestResults from './IntegrationTestResults'
 import { FIELD_SPEC } from './connectionFieldSpec'
 import IntegrationConnectionFields, { type WorkingSettings, type SecretState, type FieldGroupId } from './IntegrationConnectionFields'
 import ConnectionBlockTest from './ConnectionBlockTest'
 import { useConnectionTest } from './useConnectionTest'
+import { useSecretReveal } from './useSecretReveal'
 import IntegrationHealthBadge from './IntegrationHealthBadge'
 import IntegrationWebhookBlock from './IntegrationWebhookBlock'
 import HelloflexActivityCard from './HelloflexActivityCard'
@@ -39,6 +43,7 @@ import {
   getIntegrationSettings,
   putIntegrationSettings,
   type ConnectorId,
+  type SecretFieldKey,
 } from './integrationsApi'
 
 // The connection tab for one connector: load-once with alive guard, dirty check,
@@ -55,8 +60,26 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
   const [loadError, setLoadError] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  // SM-CARD-VISIBLE-1: the server persists each block's last test result; after a probe the card refetches the
+  // settings silently (no loading state) and patches `tests` into both copies, so the stamp is the server's and
+  // `dirty` stays what it was. The ref is written in an effect, never during render (REFS-IN-EFFECTS-1).
+  const connectorRef = useRef(connector)
+  useEffect(() => { connectorRef.current = connector }, [connector])
+  const refreshTests = () => {
+    if (connector !== 'shiftmanager') return
+    // Deferred into the chain so a client that throws synchronously lands in the catch, never in the probe's finally.
+    Promise.resolve().then(() => getIntegrationSettings('shiftmanager')).then((s) => {
+      if (connectorRef.current !== 'shiftmanager' || !s || !('tests' in s)) return
+      setSettings((prev) => (prev ? { ...prev, tests: s.tests } : prev))
+      setInitial((prev) => (prev ? { ...prev, tests: s.tests } : prev))
+    }).catch(() => { /* this session's outcome and its own stamp stay on the card; the next load shows the server's record */ })
+  }
   // SM-TEST-PER-BLOCK-1: the probe state (one outcome, or one per Shiftmanager block) lives in its own hook.
-  const test = useConnectionTest(connector, refreshHealth)
+  const test = useConnectionTest(connector, () => { refreshHealth(); refreshTests() })
+  // SECRET-REVEAL-1: the reveal route is a settings.update route; a reader gets no eye (§3 no fake affordance).
+  const auth = useAuth()
+  const canReveal = auth?.hasPermission('settings.update') ?? false
+  const secretReveal = useSecretReveal(connector)
   // Retry re-arms the ONE guarded load effect below — a separate unguarded
   // reload() let a stale connector's payload win after a fast switch (verify
   // finding, confirmed by test).
@@ -216,9 +239,15 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
         <IntegrationConnectionFields visibleSpec={visibleSpec} hasGroups={hasGroups} settings={settings} secrets={secrets}
           setField={setField} setSecret={(k, v) => setSecrets((prev) => ({ ...prev, [k]: v }))}
           clientIdInvalid={clientIdInvalid} t={t}
-          // SM-TEST-PER-BLOCK-1 (Danny 03-12): each Shiftmanager credential group carries its own test button + result line.
+          // SECRET-REVEAL-1: the eye only for a writer and only when this GET carries the field's hint key (an older BE shows none).
+          secretReveal={(key: SecretFieldKey) => canReveal && `${key}_hint` in settings
+            ? { ...secretReveal.stateOf(key), onReveal: () => secretReveal.reveal(key), onHide: () => secretReveal.hide(key) }
+            : undefined}
+          // SM-TEST-PER-BLOCK-1 (Danny 03-12): each Shiftmanager credential group carries its own test button + result line;
+          // SM-CARD-VISIBLE-1: the server's persisted result of the block's last test paints the line until this session runs one.
           groupFooter={hasGroups ? (groupId) => (
             <ConnectionBlockTest titleKey={groupTitleKey(groupId)} outcome={test.blockResults[groupId]}
+              persisted={settings.tests?.[groupId] ?? null}
               testing={test.testing === groupId} disabled={test.testing !== null || dirty}
               onTest={() => test.run(groupId)} t={t} />
           ) : undefined} />

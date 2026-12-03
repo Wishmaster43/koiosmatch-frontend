@@ -17,6 +17,16 @@ export type ConnectorId = 'shiftmanager' | 'helloflex' | 'werkzoeken'
 // SM-CREDS-2 (CONTRACT-CHANGELOG.md): Shiftmanager carries TWO credential sets —
 // the tenant API (subdomain + api_key, Bearer) and the open API (company +
 // auth_token). `subdomain`/`company`/`has_auth_token` stay optional in the type; the BE always sends them.
+// SM-CARD-VISIBLE-1 (BE b46c1697c, IntegrationSettingsStore::blockTest): the persisted result of the last test of ONE
+// Shiftmanager credential block, written by every probe and cleared by a credential save; null while never tested.
+// Hand-written: the spec carries no 2xx schema for the settings GET.
+export interface BlockTestRecord {
+  tested_at: string
+  ok: boolean
+  reason_code?: TestReasonCode | null
+  connected_as?: string | null
+}
+
 export interface ShiftmanagerSettings {
   two_way: boolean
   subdomain?: string | null
@@ -30,6 +40,12 @@ export interface ShiftmanagerSettings {
   // the spec carries no 2xx schema for this GET.
   active?: boolean
   last_synced_at?: string | null
+  // SM-CARD-VISIBLE-1 (SmCredentials.php:56-66): the last four characters of a stored secret (null when empty, shorter
+  // than twelve characters, or for a caller without settings.update) and the persisted per-block test results.
+  // Read-only: the PUT shape is unchanged and never carries them back.
+  api_key_hint?: string | null
+  auth_token_hint?: string | null
+  tests?: { token_api: BlockTestRecord | null; company_api: BlockTestRecord | null }
 }
 
 export interface HelloflexSettings {
@@ -38,13 +54,21 @@ export interface HelloflexSettings {
   client_id: string | null
   has_client_secret: boolean
   connected_as: string | null
+  // SM-CARD-VISIBLE-1 (IntegrationController::settingsFor): the client secret's last four characters, writers only.
+  client_secret_hint?: string | null
 }
 
 export interface WerkzoekenSettings {
   two_way: boolean
   has_api_key: boolean
   connected_as: string | null
+  // SM-CARD-VISIBLE-1: the API key's last four characters, writers only.
+  api_key_hint?: string | null
 }
+
+// SECRET-REVEAL-1: the secret fields a connector can reveal (BE IntegrationSecretReveal: api_key and auth_token for
+// Shiftmanager, client_secret for HelloFlex, api_key for Werkzoeken); the path parameter of the reveal route.
+export type SecretFieldKey = 'api_key' | 'auth_token' | 'client_secret'
 
 // Maps a connector id to its settings shape, so callers get the right type.
 export interface ConnectorSettingsMap {
@@ -188,6 +212,17 @@ export async function testIntegration(connector: ConnectorId, block?: SmTestBloc
   const body: TestBody | undefined = block ? { block } : undefined
   const res = await api.post(`/integrations/${connector}/test`, body, withIdempotencyKey({ quietStatuses: [429] }))
   return unwrap<TestResult>(res)
+}
+
+// SECRET-REVEAL-1 (BE b46c1697c, IntegrationController::revealSecret, routes/api/tenant/integrations.php:59): show ONE
+// stored secret on an explicit click. GET /integrations/{connector}/secrets/{field} (settings.update, ten a minute in its
+// own bucket, one audit row per call that never carries the value): 200 `{value}` once; 403 (permission or module), 404
+// `secret_not_found` (a field the connector lacks or that is empty) and 429 are rendered by the caller, so they stay quiet
+// for the dev guard. The route is typed in the spec (operations.getIntegrationsConnectorSecretsField, path params only);
+// the 200 body is hand-written (no 2xx schema). The value is returned to the caller and nowhere else: never logged.
+export async function revealIntegrationSecret(connector: ConnectorId, field: SecretFieldKey): Promise<string> {
+  const res = await api.get(`/integrations/${connector}/secrets/${field}`, { quietStatuses: [403, 404, 429] })
+  return unwrap<{ value: string }>(res).value
 }
 
 // List mappings for one connector + domain.

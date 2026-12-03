@@ -8,9 +8,12 @@ import Button from '@/components/ui/Button'
 import Toggle from '@/components/ui/Toggle'
 import SelectMenu from '@/components/ui/SelectMenu'
 import FieldNotice from '@/components/ui/FieldNotice'
+import SecretRevealField from '@/components/ui/SecretRevealField'
 import { Caption, BodyText, GroupLabel, captionStyle } from '@/components/ui/typography'
 import { fieldInputStyle } from '@/components/forms/fieldMetrics'
 import type { FieldSpecEntry } from './connectionFieldSpec'
+import type { SecretFieldKey, ShiftmanagerSettings } from './integrationsApi'
+import type { SecretRevealState } from './useSecretReveal'
 
 // A field's own dirty/value state for a secret: `undefined` = untouched (omit
 // from the PUT body), a string = typed a new value, `null` = explicitly cleared.
@@ -34,19 +37,32 @@ export interface WorkingSettings {
   // SM-SYNC-STAMP-1: Shiftmanager's read-only row state, shown by the card, never a field.
   active?: boolean
   last_synced_at?: string | null
+  // SM-CARD-VISIBLE-1: read-only faces of the stored secrets (the last four characters, writers only) and the
+  // persisted per-block test results; never fields, never sent back (the PUT body is built from the spec keys only).
+  api_key_hint?: string | null
+  auth_token_hint?: string | null
+  client_secret_hint?: string | null
+  tests?: ShiftmanagerSettings['tests']
 }
+
+// SECRET-REVEAL-1: what the card hands a secret field to show the value on request; undefined = no eye.
+export type SecretRevealProps = SecretRevealState & { onReveal: () => void; onHide: () => void }
 
 // Field-label identity from the typography atom (stijlfabriek clause) — layout only here.
 const labelStyle = { ...captionStyle, marginBottom: 4, display: 'block' as const }
 
-// The single secret-field UI (state line + password input + clear ghost button),
+// The single secret-field UI (state line, the masked face with the eye, password input + clear ghost button),
 // shared by every connector's api_key/client_secret row.
-function SecretField({ fieldKey, hasSecret, value, onChange, t }: {
+function SecretField({ fieldKey, hasSecret, hint, reveal, value, onChange, t }: {
   fieldKey: 'api_key' | 'client_id' | 'client_secret' | 'auth_token'
   hasSecret: boolean
+  // The last four characters the server exposes to a writer (SM-CARD-VISIBLE-1); null = none.
+  hint?: string | null
+  // The reveal state and actions (SECRET-REVEAL-1); undefined = no eye (no permission, or a GET without hints).
+  reveal?: SecretRevealProps
   value: SecretState
   onChange: (v: SecretState) => void
-  t: (k: string) => string
+  t: (k: string, o?: Record<string, unknown>) => string
 }) {
   const labelKey = fieldKey === 'client_secret' ? 'clientSecret' : fieldKey === 'auth_token' ? 'authToken' : 'apiKey'
   const inputId = `integration-secret-${fieldKey}`
@@ -60,6 +76,15 @@ function SecretField({ fieldKey, hasSecret, value, onChange, t }: {
         <Caption id={stateId} style={{ color: 'var(--color-danger-text)' }}>{t('integrations.connection.secretPendingClear')}</Caption>
       ) : (
         <Caption id={stateId}>{hasSecret ? t('integrations.connection.secretSet') : t('integrations.connection.secretNotSet')}</Caption>
+      )}
+      {/* SECRET-REVEAL-1: the masked face with the eye, only while a secret is stored, no clear is pending and the card allows a reveal. */}
+      {hasSecret && value !== null && reveal && (
+        <div style={{ marginTop: 4 }}>
+          <SecretRevealField
+            maskedText={hint ? t('integrations.connection.secret.masked', { last4: hint }) : t('integrations.connection.secret.maskedPlain')}
+            value={reveal.value} loading={reveal.loading} error={reveal.error} onReveal={reveal.onReveal} onHide={reveal.onHide}
+            revealLabel={t('integrations.connection.secret.reveal')} hideLabel={t('integrations.connection.secret.hide')} />
+        </div>
       )}
       <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
         <input id={inputId} aria-describedby={stateId} type="password" autoComplete="new-password"
@@ -115,7 +140,7 @@ function renderFieldsWithGroups(
 }
 
 // The whole field list for the visible spec; the card owns the state, this only renders.
-export default function IntegrationConnectionFields({ visibleSpec, hasGroups, settings, secrets, setField, setSecret, clientIdInvalid, t, groupFooter }: {
+export default function IntegrationConnectionFields({ visibleSpec, hasGroups, settings, secrets, setField, setSecret, clientIdInvalid, t, groupFooter, secretReveal }: {
   visibleSpec: FieldSpecEntry[]
   hasGroups: boolean
   settings: WorkingSettings
@@ -126,6 +151,8 @@ export default function IntegrationConnectionFields({ visibleSpec, hasGroups, se
   t: (k: string, o?: Record<string, unknown>) => string
   // Rendered once under each credential group (the group's own test action); undefined = no footer.
   groupFooter?: (groupId: FieldGroupId) => ReactNode
+  // SECRET-REVEAL-1: the eye of one secret field, decided by the card (permission + hint key present); undefined = none.
+  secretReveal?: (key: SecretFieldKey) => SecretRevealProps | undefined
 }) {
   return <>{renderFieldsWithGroups(visibleSpec, hasGroups, t, (field) => {
           if (field.kind === 'toggle') {
@@ -183,13 +210,16 @@ export default function IntegrationConnectionFields({ visibleSpec, hasGroups, se
               </div>
             )
           }
-          // Secret field (api_key / client_secret / auth_token).
+          // Secret field (api_key / client_secret / auth_token); its hint rides on the GET as `<key>_hint`.
+          const secretKey = field.key as SecretFieldKey
           const hasKey = field.key === 'client_secret' ? 'has_client_secret'
             : field.key === 'auth_token' ? 'has_auth_token' : 'has_api_key'
           return (
             <SecretField key={field.key}
-              fieldKey={field.key as 'api_key' | 'client_secret' | 'auth_token'}
+              fieldKey={secretKey}
               hasSecret={!!(settings as unknown as Record<string, unknown>)[hasKey]}
+              hint={(settings as unknown as Record<string, unknown>)[`${secretKey}_hint`] as string | null | undefined}
+              reveal={secretReveal?.(secretKey)}
               value={secrets[field.key]}
               onChange={(v) => setSecret(field.key, v)}
               t={t} />

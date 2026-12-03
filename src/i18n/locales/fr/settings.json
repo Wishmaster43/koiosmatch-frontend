@@ -4953,7 +4953,17 @@
       "saveError": "Échec de l’enregistrement.",
       "secretPendingClear": "Sera effacée à l’enregistrement",
       "undoClear": "Annuler l’effacement",
-      "testThrottled": "Trop de tests d’affilée. Attendez une minute et réessayez."
+      "testThrottled": "Trop de tests d’affilée. Attendez une minute et réessayez.",
+      "secret": {
+        "masked": "•••••••• {{last4}}",
+        "maskedPlain": "••••••••••••",
+        "reveal": "Afficher la clé",
+        "hide": "Masquer la clé",
+        "forbidden": "Vous n’avez pas l’autorisation d’afficher cette clé.",
+        "empty": "Aucune clé n’est enregistrée.",
+        "throttled": "Trop de tentatives d’affilée. Attendez une minute et réessayez.",
+        "failed": "L’affichage de la clé a échoué."
+      }
     },
     "reason": {
       "limit_reached": "Cette connexion a atteint la limite configurée. Réessayez plus tard.",
