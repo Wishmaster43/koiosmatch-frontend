@@ -171,13 +171,19 @@ export async function putIntegrationSettings<C extends ConnectorId>(
   return unwrap<ConnectorSettingsMap[C]>(res)
 }
 
+// SM-TEST-PER-BLOCK-1 (Danny 03-12): the Shiftmanager card tests each credential block behind its own button.
+export type SmTestBlock = 'token_api' | 'company_api'
+
 // Trigger a live connection test. On 422 the axios error is thrown as-is so
 // callers read error.response.data (TestFailure shape) themselves.
-export async function testIntegration(connector: ConnectorId): Promise<TestResult> {
+// `block` (Shiftmanager only) names the credential block the user asked to test. Hand-written body: the
+// generated spec carries none for this route. The BE probes both blocks and ignores an unknown body key
+// until it honours `block` (asked of CMBE 03-12); the caller reads its own block out of `results` either way.
+export async function testIntegration(connector: ConnectorId, block?: SmTestBlock): Promise<TestResult> {
   // quietStatuses: the 422 is a contract-expected, caller-rendered outcome —
   // the A-7 dev guard must not double it with a raw toast (house convention).
   // IDEMP-KEY-BODYLESS-1: a click-triggered connection test — a per-submit key.
-  const res = await api.post(`/integrations/${connector}/test`, undefined, withIdempotencyKey({ quietStatuses: [422] }))
+  const res = await api.post(`/integrations/${connector}/test`, block ? { block } : undefined, withIdempotencyKey({ quietStatuses: [422] }))
   return unwrap<TestResult>(res)
 }
 

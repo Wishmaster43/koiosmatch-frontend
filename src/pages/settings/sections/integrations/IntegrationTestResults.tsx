@@ -6,7 +6,7 @@
  * the wire, so this component branches on which one it received rather than
  * on the connector.
  */
-import { CheckCircle2, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
 import CalloutBox from '@/components/ui/CalloutBox'
 import { BodyText, Caption, SectionTitle } from '@/components/ui/typography'
 import type { TestFailure, TestSuccess, DualTestResult, DualTestOutcome, TestReasonCode } from './integrationsApi'
@@ -27,14 +27,17 @@ function failureText(t: Props['t'], outcome: DualTestOutcome): string {
 // One dual-result line: ok/failed icon (house lucide pair, colour via §4
 // success/danger tokens — never ad-hoc hex), the API's own title, and either
 // the connected-as name or the translated reason + server message.
-function ResultLine({ titleKey, outcome, t }: { titleKey: string; outcome: DualTestOutcome; t: Props['t'] }) {
-  const Icon = outcome.ok ? CheckCircle2 : XCircle
-  const color = outcome.ok ? 'var(--color-success-text)' : 'var(--color-danger-text)'
+// SM-TEST-PER-BLOCK-1: exported for the per-block footer, which sits under a group label that
+// already names the API and therefore passes showTitle={false}.
+export function ResultLine({ titleKey, outcome, t, showTitle = true }: { titleKey: string; outcome: DualTestOutcome; t: Props['t']; showTitle?: boolean }) {
+  // A cap hit is a calm warning (BE L-13: the probe could not run), every other failure stays danger.
+  const tone = outcome.ok ? 'success' : outcome.reason_code === 'limit_reached' ? 'warning' : 'danger'
+  const Icon = tone === 'success' ? CheckCircle2 : tone === 'warning' ? AlertTriangle : XCircle
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '4px 0' }}>
-      <Icon size={16} color={color} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+    <div data-tone={tone} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '4px 0' }}>
+      <Icon size={16} color={`var(--color-${tone}-text)`} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
       <div>
-        <SectionTitle as="div">{t(titleKey)}</SectionTitle>
+        {showTitle && <SectionTitle as="div">{t(titleKey)}</SectionTitle>}
         <Caption as="p">
           {outcome.ok
             ? (outcome.connected_as ? t('integrations.connection.testOk', { name: outcome.connected_as }) : t('integrations.connection.testOk', { name: '' }).trim())
@@ -46,7 +49,9 @@ function ResultLine({ titleKey, outcome, t }: { titleKey: string; outcome: DualT
 }
 
 // Dual shape ('results' present) → two ResultLines; legacy shape → the single
-// CalloutBox exactly as the card rendered before SM-CREDS-2.
+// CalloutBox exactly as the card rendered before SM-CREDS-2. Since SM-TEST-PER-BLOCK-1 a grouped
+// card renders ConnectionBlockTest per group instead, so the dual branch waits for the next
+// connector that answers with `results` without field groups (kept, covered by its own test).
 export default function IntegrationTestResults({ result, t }: Props) {
   if ('results' in result) {
     return (

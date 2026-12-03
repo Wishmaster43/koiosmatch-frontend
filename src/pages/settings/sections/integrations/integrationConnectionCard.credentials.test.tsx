@@ -31,6 +31,8 @@ const t = (key: string, opts?: Record<string, unknown>) => i18n.t(key, { ns: 'se
 const mockGet = getIntegrationSettings as unknown as ReturnType<typeof vi.fn>
 const mockPut = putIntegrationSettings as unknown as ReturnType<typeof vi.fn>
 const mockTest = testIntegration as unknown as ReturnType<typeof vi.fn>
+// SM-TEST-PER-BLOCK-1: one test button per credential group, named after the group.
+const groupTestLabel = (titleKey: string) => t('integrations.connection.testGroup', { group: t(titleKey) })
 
 afterEach(() => vi.clearAllMocks())
 
@@ -133,8 +135,42 @@ describe('SM-CREDS-2 dual credentials', () => {
     expect(screen.getByText(t('integrations.connection.companyApiTitle'))).toBeInTheDocument()
   })
 
-  // Test with dual results → two lines, one ok one failed with the translated reason.
-  it('renders two result lines for a dual test outcome', async () => {
+  // SM-TEST-PER-BLOCK-1: an unsaved edit disables BOTH group buttons and says "save first" once; nothing is posted.
+  it('disables both group buttons while dirty with one save-first caption', async () => {
+    mockGet.mockResolvedValue({
+      two_way: true, subdomain: 'yesway', base_url: null, has_api_key: true,
+      company: 'yesway-nl', has_auth_token: true, connected_as: null,
+    })
+    await renderCard('shiftmanager')
+    await userEvent.type(screen.getByDisplayValue('yesway'), 'x')
+    expect(screen.getByRole('button', { name: groupTestLabel('integrations.connection.tokenApiTitle') })).toBeDisabled()
+    expect(screen.getByRole('button', { name: groupTestLabel('integrations.connection.companyApiTitle') })).toBeDisabled()
+    expect(screen.getAllByText(t('integrations.connection.saveBeforeTest'))).toHaveLength(1)
+    expect(mockTest).not.toHaveBeenCalled()
+  })
+
+  // SM-TEST-PER-BLOCK-1: while one block runs, its button names the running block and the other button waits.
+  it('names the running block on its button and disables the other block until the probe settles', async () => {
+    mockGet.mockResolvedValue({
+      two_way: true, subdomain: 'yesway', base_url: null, has_api_key: true,
+      company: 'yesway-nl', has_auth_token: true, connected_as: null,
+    })
+    let settle: (body: unknown) => void = () => {}
+    mockTest.mockReturnValue(new Promise((resolve) => { settle = resolve }))
+    const user = userEvent.setup()
+    await renderCard('shiftmanager')
+    await user.click(screen.getByRole('button', { name: groupTestLabel('integrations.connection.tokenApiTitle') }))
+    const running = await screen.findByRole('button', { name: t('integrations.connection.testingGroup', { group: t('integrations.connection.tokenApiTitle') }) })
+    expect(running).toBeDisabled()
+    expect(screen.getByRole('button', { name: groupTestLabel('integrations.connection.companyApiTitle') })).toBeDisabled()
+    settle({ ok: true, results: { token_api: { ok: true, connected_as: 'Bureau X' }, company_api: { ok: true, connected_as: 'Bureau X' } }, correlation_id: 'corr-10' })
+    await screen.findByRole('button', { name: groupTestLabel('integrations.connection.tokenApiTitle') })
+    expect(screen.getByRole('button', { name: groupTestLabel('integrations.connection.companyApiTitle') })).toBeEnabled()
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  // SM-TEST-PER-BLOCK-1: each group's button tests ITS block; each line lands under its own group.
+  it('tests each credential block behind its own button and shows each block its own line', async () => {
     mockGet.mockResolvedValue({
       two_way: true, subdomain: 'yesway', base_url: null, has_api_key: true,
       company: 'yesway-nl', has_auth_token: true, connected_as: null,
@@ -149,13 +185,26 @@ describe('SM-CREDS-2 dual credentials', () => {
     })
     const user = userEvent.setup()
     await renderCard('shiftmanager')
-    await user.click(screen.getByRole('button', { name: t('integrations.connection.testBoth') }))
-    await screen.findByText(t('integrations.connection.testOk', { name: 'Bureau X' }))
-    expect(screen.getByText(new RegExp(t('integrations.reason.not_configured')))).toBeInTheDocument()
+    // No "test both" button any more: the two group buttons are the only test actions on the card.
+    expect(screen.queryByRole('button', { name: t('integrations.connection.test') })).toBeNull()
+    await user.click(screen.getByRole('button', { name: groupTestLabel('integrations.connection.tokenApiTitle') }))
+    // The name shows twice: on the block line AND in the header's connected-as line (a passed block feeds it).
+    expect((await screen.findAllByText(t('integrations.connection.testOk', { name: 'Bureau X' }))).length).toBeGreaterThan(0)
+    // REQUEST-ASSERT-1: the token button asked for the token block, and only that call was made so far.
+    expect(mockTest).toHaveBeenCalledTimes(1)
+    expect(mockTest).toHaveBeenCalledWith('shiftmanager', 'token_api')
+    // The company block has not been tested yet, so its line is absent.
+    expect(screen.queryByText(new RegExp(t('integrations.reason.not_configured')))).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: groupTestLabel('integrations.connection.companyApiTitle') }))
+    await screen.findByText(new RegExp(t('integrations.reason.not_configured')))
+    expect(mockTest).toHaveBeenLastCalledWith('shiftmanager', 'company_api')
+    // The token line survives the company test.
+    expect(screen.getAllByText(t('integrations.connection.testOk', { name: 'Bureau X' })).length).toBeGreaterThan(0)
   })
 
-  // Test with a legacy result (BE has not landed the dual shape) → single callout, unchanged.
-  it('renders the legacy single callout for a legacy test outcome', async () => {
+  // A legacy single-outcome answer (no `results`) still lands on the tested block's line.
+  it('renders a legacy single outcome on the tested block line', async () => {
     mockGet.mockResolvedValue({
       two_way: true, subdomain: 'yesway', base_url: null, has_api_key: true,
       company: 'yesway-nl', has_auth_token: true, connected_as: null,
@@ -163,9 +212,10 @@ describe('SM-CREDS-2 dual credentials', () => {
     mockTest.mockResolvedValue({ ok: true, connected_as: 'Bureau Z', details: {} })
     const user = userEvent.setup()
     await renderCard('shiftmanager')
-    await user.click(screen.getByRole('button', { name: t('integrations.connection.testBoth') }))
+    await user.click(screen.getByRole('button', { name: groupTestLabel('integrations.connection.companyApiTitle') }))
     const matches = await screen.findAllByText(t('integrations.connection.testOk', { name: 'Bureau Z' }))
     expect(matches.length).toBeGreaterThan(0)
+    expect(mockTest).toHaveBeenCalledWith('shiftmanager', 'company_api')
   })
 })
 

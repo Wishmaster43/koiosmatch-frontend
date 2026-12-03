@@ -43,6 +43,8 @@ const SM_GET = {
   company: 'acme', has_auth_token: false, active: true, last_synced_at: null,
 }
 const mockTest = testIntegration as unknown as ReturnType<typeof vi.fn>
+// SM-TEST-PER-BLOCK-1: the Shiftmanager card tests per credential block; the button carries the group's title.
+const tokenTestLabel = () => t('integrations.connection.testGroup', { group: t('integrations.connection.tokenApiTitle') })
 
 afterEach(() => { vi.clearAllMocks(); mockWebhook = null })
 
@@ -162,9 +164,11 @@ describe('test connection', () => {
     const user = userEvent.setup()
     await renderCard('shiftmanager')
 
-    await user.click(screen.getByRole('button', { name: t('integrations.connection.testBoth') }))
+    await user.click(screen.getByRole('button', { name: tokenTestLabel() }))
     const matches = await screen.findAllByText(t('integrations.connection.testOk', { name: 'Bureau Y' }))
     expect(matches.length).toBeGreaterThan(0)
+    // REQUEST-ASSERT-1: the token button asks the adapter for exactly that block.
+    expect(mockTest).toHaveBeenCalledWith('shiftmanager', 'token_api')
   })
 
   // 422: renders the reason-code label, the server message and the correlation id.
@@ -176,9 +180,9 @@ describe('test connection', () => {
     const user = userEvent.setup()
     await renderCard('shiftmanager')
 
-    await user.click(screen.getByRole('button', { name: t('integrations.connection.testBoth') }))
-    await screen.findByText(t('integrations.reason.auth_failed'))
-    expect(screen.getByText('Invalid API key.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: tokenTestLabel() }))
+    // The block line reads "<reason>: <server message>" through one ICU key, under the group it belongs to.
+    await screen.findByText(t('integrations.connection.testFailedDetail', { reason: t('integrations.reason.auth_failed'), message: 'Invalid API key.' }))
     expect(screen.getByText(t('integrations.connection.correlation', { id: 'corr-123' }))).toBeInTheDocument()
   })
 })
@@ -234,7 +238,7 @@ describe('states', () => {
     mockTest.mockResolvedValue({ ok: true, connected_as: 'Bureau Y', details: {} })
     const user = userEvent.setup()
     await renderCard('shiftmanager')
-    await user.click(screen.getByRole('button', { name: t('integrations.connection.testBoth') }))
+    await user.click(screen.getByRole('button', { name: tokenTestLabel() }))
     await screen.findAllByText(t('integrations.connection.testOk', { name: 'Bureau Y' }))
     expect(screen.getByRole('button', { name: t('common.save') })).toBeDisabled()
   })

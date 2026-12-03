@@ -94,6 +94,16 @@ describe('POST /integrations/{connector}/test', () => {
     expect(result).toEqual({ ok: true, connected_as: 'Bureau X', details: {} })
   })
 
+  // SM-TEST-PER-BLOCK-1: a block test carries { block } as the body; the idempotency key and quiet 422 stay.
+  it('POSTs { block } when one Shiftmanager credential block is tested', async () => {
+    mockPost.mockResolvedValue({ data: { data: { ok: true, connected_as: 'company acme', results: { token_api: { ok: false, reason_code: 'not_configured' }, company_api: { ok: true, connected_as: 'company acme' } } } } })
+    await testIntegration('shiftmanager', 'company_api')
+    expect(mockPost).toHaveBeenCalledWith('/integrations/shiftmanager/test', { block: 'company_api' }, expect.objectContaining({
+      quietStatuses: [422],
+      headers: expect.objectContaining({ 'Idempotency-Key': expect.any(String) }),
+    }))
+  })
+
   // 422 failure: the axios error is thrown as-is so callers read error.response.data.
   it('throws the axios error on 422 so callers read error.response.data', async () => {
     const axiosError = {

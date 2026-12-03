@@ -25,9 +25,11 @@ import { PageTitle, Caption } from '@/components/ui/typography'
 import { useDateFormat } from '@/lib/datetime'
 import { notifyError } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
-import IntegrationTestResults, { type TestOutcome } from './IntegrationTestResults'
+import IntegrationTestResults from './IntegrationTestResults'
 import { FIELD_SPEC } from './connectionFieldSpec'
-import IntegrationConnectionFields, { type WorkingSettings, type SecretState } from './IntegrationConnectionFields'
+import IntegrationConnectionFields, { type WorkingSettings, type SecretState, type FieldGroupId } from './IntegrationConnectionFields'
+import ConnectionBlockTest from './ConnectionBlockTest'
+import { useConnectionTest } from './useConnectionTest'
 import IntegrationHealthBadge from './IntegrationHealthBadge'
 import IntegrationWebhookBlock from './IntegrationWebhookBlock'
 import HelloflexActivityCard from './HelloflexActivityCard'
@@ -36,9 +38,7 @@ import { isUuid } from '@/lib/uuid'
 import {
   getIntegrationSettings,
   putIntegrationSettings,
-  testIntegration,
   type ConnectorId,
-  type TestFailure,
 } from './integrationsApi'
 
 // The connection tab for one connector: load-once with alive guard, dirty check,
@@ -55,8 +55,8 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
   const [loadError, setLoadError] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [testing, setTesting] = useState(false)
-  const [testResult, setTestResult] = useState<TestOutcome | null>(null)
+  // SM-TEST-PER-BLOCK-1: the probe state (one outcome, or one per Shiftmanager block) lives in its own hook.
+  const test = useConnectionTest(connector, refreshHealth)
   // Retry re-arms the ONE guarded load effect below — a separate unguarded
   // reload() let a stale connector's payload win after a fast switch (verify
   // finding, confirmed by test).
@@ -70,7 +70,6 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
     let alive = true
     setLoading(true)
     setLoadError(false)
-    setTestResult(null)
     setSecrets({})
     getIntegrationSettings(connector).then((s) => {
       if (!alive) return
@@ -145,24 +144,9 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
     }
   }
 
-  // Live "test connection" — success updates the connected-as line; a 422
-  // carries a reason code + server message + correlation id for support.
-  const runTest = async () => {
-    setTesting(true)
-    setTestResult(null)
-    try {
-      const result = await testIntegration(connector)
-      // Held in testResult only: writing it into settings made `dirty` true and
-      // the next PUT ship a server-derived field (verify finding).
-      setTestResult(result)
-    } catch (err) {
-      const body = (err as { response?: { data?: TestFailure } })?.response?.data
-      setTestResult(body ?? { ok: false, reason_code: 'unreachable', message: t('integrations.connection.testFailed'), correlation_id: '' })
-    } finally {
-      setTesting(false)
-      refreshHealth()
-    }
-  }
+  // The group titles double as the per-block button names (the FIELD_SPEC carries the keys).
+  const groupTitleKey = (groupId: FieldGroupId) =>
+    spec.find((f) => f.group?.id === groupId)?.group?.titleKey ?? 'integrations.connection.title'
 
   // Loading state.
   if (loading) return <Caption as="p">{t('common.loadingShort')}</Caption>
@@ -191,11 +175,12 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
       <IntegrationHealthBadge health={health} unavailable={healthUnavailable} onRetry={refreshHealth} />
       {/* HF-WEBHOOK-1: hidden until the BE row carries a webhook object. */}
       <IntegrationWebhookBlock webhook={webhook} connector={connector} onChanged={refreshHealth} />
-      {/* The freshest identity wins: a passed test's connected_as over the loaded one. */}
+      {/* A passed test's connected_as (hook order: whole probe, token, company) over the loaded one. Held in the
+          test hook only: writing it into settings made `dirty` true and the next PUT ship a
+          server-derived field (verify finding). */}
       <Caption>
         {(() => {
-          const legacyOk = testResult && 'connected_as' in testResult && testResult.ok === true
-          const name = (legacyOk ? testResult.connected_as : null) ?? settings.connected_as
+          const name = test.freshConnectedAs ?? settings.connected_as
           return name ? t('integrations.connection.connectedAs', { name }) : t('integrations.connection.notConnected')
         })()}
       </Caption>
@@ -214,19 +199,30 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, margin: '16px 0 20px' }}>
         <IntegrationConnectionFields visibleSpec={visibleSpec} hasGroups={hasGroups} settings={settings} secrets={secrets}
           setField={setField} setSecret={(k, v) => setSecrets((prev) => ({ ...prev, [k]: v }))}
-          clientIdInvalid={clientIdInvalid} t={t} />
+          clientIdInvalid={clientIdInvalid} t={t}
+          // SM-TEST-PER-BLOCK-1 (Danny 03-12): each Shiftmanager credential group carries its own test button + result line.
+          groupFooter={hasGroups ? (groupId) => (
+            <ConnectionBlockTest titleKey={groupTitleKey(groupId)} outcome={test.blockResults[groupId]}
+              testing={test.testing === groupId} disabled={test.testing !== null || dirty}
+              onTest={() => test.run(groupId)} t={t} />
+          ) : undefined} />
       </div>
 
-      {/* Test-connection action: success updates the connected-as line above; failure shows the reason/message/correlation id. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <Button variant="secondary" onClick={runTest} disabled={testing || dirty}>
-          {testing && <Spinner size={12} />}
-          {testing ? t('integrations.connection.testing') : t(hasGroups ? 'integrations.connection.testBoth' : 'integrations.connection.test')}
-        </Button>
-        {dirty && <Caption>{t('integrations.connection.saveBeforeTest')}</Caption>}
-      </div>
+      {/* The probes read the SAVED credentials, so an unsaved edit disables every test button; said once. */}
+      {hasGroups && dirty && <Caption as="p" style={{ marginBottom: 12 }}>{t('integrations.connection.saveBeforeTest')}</Caption>}
 
-      {testResult && <IntegrationTestResults result={testResult} t={t} />}
+      {/* Single-probe connectors: one test action; success updates the connected-as line above, failure shows reason/message/correlation id. */}
+      {!hasGroups && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <Button variant="secondary" onClick={() => test.run()} disabled={test.testing !== null || dirty}>
+            {test.testing !== null && <Spinner size={12} />}
+            {test.testing !== null ? t('integrations.connection.testing') : t('integrations.connection.test')}
+          </Button>
+          {dirty && <Caption>{t('integrations.connection.saveBeforeTest')}</Caption>}
+        </div>
+      )}
+
+      {!hasGroups && test.result && <IntegrationTestResults result={test.result} t={t} />}
 
       <div style={{ marginTop: 16 }}>
         <SaveButton onClick={save} saved={saved} disabled={saving || !dirty || clientIdInvalid}>

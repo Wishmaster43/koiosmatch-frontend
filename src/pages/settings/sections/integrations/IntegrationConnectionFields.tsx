@@ -81,15 +81,19 @@ function SecretField({ fieldKey, hasSecret, value, onChange, t }: {
 // before a group's first field — but ONLY once SM-CREDS-2 has landed
 // (`hasGroups`); before that, a grouped field (api_key today) renders plain,
 // exactly as it always has, so the old-shape face never shifts by a pixel.
+// SM-TEST-PER-BLOCK-1: `groupFooter` renders once after a group's LAST field (the group's own test button).
+export type FieldGroupId = NonNullable<FieldSpecEntry['group']>['id']
+
 function renderFieldsWithGroups(
   fields: FieldSpecEntry[],
   hasGroups: boolean,
   t: (k: string) => string,
   renderField: (f: FieldSpecEntry) => ReactNode,
+  groupFooter?: (groupId: FieldGroupId) => ReactNode,
 ) {
   let lastGroupId: string | undefined
   const nodes: ReactNode[] = []
-  fields.forEach((field) => {
+  fields.forEach((field, i) => {
     const groupId = hasGroups ? field.group?.id : undefined
     if (groupId && groupId !== lastGroupId) {
       nodes.push(
@@ -101,12 +105,17 @@ function renderFieldsWithGroups(
     }
     lastGroupId = groupId
     nodes.push(renderField(field))
+    // The footer closes the group: after this field when the next one belongs to another group (or is the last).
+    const nextGroupId = hasGroups ? fields[i + 1]?.group?.id : undefined
+    if (groupId && groupFooter && nextGroupId !== groupId) {
+      nodes.push(<div key={`footer-${groupId}`}>{groupFooter(groupId)}</div>)
+    }
   })
   return nodes
 }
 
 // The whole field list for the visible spec; the card owns the state, this only renders.
-export default function IntegrationConnectionFields({ visibleSpec, hasGroups, settings, secrets, setField, setSecret, clientIdInvalid, t }: {
+export default function IntegrationConnectionFields({ visibleSpec, hasGroups, settings, secrets, setField, setSecret, clientIdInvalid, t, groupFooter }: {
   visibleSpec: FieldSpecEntry[]
   hasGroups: boolean
   settings: WorkingSettings
@@ -115,6 +124,8 @@ export default function IntegrationConnectionFields({ visibleSpec, hasGroups, se
   setSecret: (key: string, v: SecretState) => void
   clientIdInvalid: boolean
   t: (k: string, o?: Record<string, unknown>) => string
+  // Rendered once under each credential group (the group's own test action); undefined = no footer.
+  groupFooter?: (groupId: FieldGroupId) => ReactNode
 }) {
   return <>{renderFieldsWithGroups(visibleSpec, hasGroups, t, (field) => {
           if (field.kind === 'toggle') {
@@ -183,5 +194,5 @@ export default function IntegrationConnectionFields({ visibleSpec, hasGroups, se
               onChange={(v) => setSecret(field.key, v)}
               t={t} />
           )
-        })}</>
+        }, groupFooter)}</>
 }

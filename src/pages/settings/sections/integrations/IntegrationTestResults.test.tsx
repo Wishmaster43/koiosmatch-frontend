@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import i18n from '@/i18n'
 import { sectionTitleStyle } from '@/components/ui/typography'
-import IntegrationTestResults from './IntegrationTestResults'
+import IntegrationTestResults, { ResultLine } from './IntegrationTestResults'
 
 const t = (key: string | string[], opts?: Record<string, unknown>) => i18n.t(key, { ns: 'settings', ...opts }) as string
 
@@ -92,6 +92,20 @@ describe('IntegrationTestResults', () => {
     unmount()
     render(<IntegrationTestResults t={t} result={{ ok: false, reason_code: 'unreachable', message: 'down', correlation_id: 'corr-5' }} />)
     expect(screen.getByRole('alert')).toHaveAttribute('data-variant', 'danger')
+  })
+
+  // SM-TEST-PER-BLOCK-1: the per-block line keeps the cap hit calm (warning, not danger) and can drop its title.
+  it('paints a limit_reached block line as a warning and hides the title when asked', () => {
+    const { container, unmount } = render(
+      <ResultLine titleKey="integrations.connection.tokenApiTitle" outcome={{ ok: false, reason_code: 'limit_reached', message: 'Cap hit' }} t={t} showTitle={false} />,
+    )
+    expect(container.querySelector('[data-tone]')).toHaveAttribute('data-tone', 'warning')
+    expect(screen.queryByText(t('integrations.connection.tokenApiTitle'))).not.toBeInTheDocument()
+    expect(screen.getByText(t('integrations.connection.testFailedDetail', { reason: t('integrations.reason.limit_reached'), message: 'Cap hit' }))).toBeInTheDocument()
+    unmount()
+    render(<ResultLine titleKey="integrations.connection.tokenApiTitle" outcome={{ ok: false, reason_code: 'unreachable', message: 'down' }} t={t} />)
+    expect(document.querySelector('[data-tone]')).toHaveAttribute('data-tone', 'danger')
+    expect(screen.getByText(t('integrations.connection.tokenApiTitle'))).toBeInTheDocument()
   })
 
   // An empty correlation id renders no reference line; a real id still does.
