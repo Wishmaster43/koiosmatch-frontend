@@ -16,6 +16,7 @@ import { naadContract } from './flows/naad-contract.mjs'
 import { workflowEditorGraph } from './flows/workflow-editor.mjs'
 import { reportDeeplinkDrill } from './flows/report-deeplink.mjs'
 import { minWidth } from './flows/min-width.mjs'
+import { windowScroll } from './flows/window-scroll.mjs'
 
 const FLOWS = [
   ['pages-render', pagesRender],
@@ -31,6 +32,7 @@ const FLOWS = [
   ['workflow-editor', workflowEditorGraph],
   ['report-deeplink', reportDeeplinkDrill],
   ['min-width', minWidth],
+  ['window-scroll', windowScroll],
   ['archive-and-find-back', archiveAndFindBack], // last: it mutates the list
 ]
 

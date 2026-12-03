@@ -114,9 +114,12 @@ export default function BarChartCard({ title, data = [], colors = [], showPercen
         </BarChart>
       </ResponsiveContainer>
       {/* Keyboard path for the SVG bars (§6): hidden until focused, one real
-          button per bar, firing the exact same click payload. */}
+          button per bar, firing the exact same click payload. `relative` keeps the
+          sr-only (position: absolute) buttons inside this card wherever it mounts
+          (SCROLL-CONTAIN-1: without a positioned ancestor they sat in document
+          coordinates and made the window scrollable on every chart page). */}
       {onBarClick && (
-        <div>
+        <div className="relative">
           {data.map(d => (
             <button key={d.key ?? d.name} type="button"
               className="sr-only focus:not-sr-only"

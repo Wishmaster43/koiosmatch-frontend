@@ -56,3 +56,17 @@ describe('BarChartCard · optional datum sub line', () => {
     expect(again.queryByText('5 / 10')).toBeNull()
   })
 })
+
+// SCROLL-CONTAIN-1: the keyboard buttons are sr-only (position: absolute); their wrapper is positioned so they
+// stay inside the card wherever it mounts instead of stretching the document (measured 03-12 on Yesway).
+describe('BarChartCard · keyboard buttons stay inside the card (SCROLL-CONTAIN-1)', () => {
+  it('wraps the sr-only bar buttons in a positioned container', () => {
+    const { getAllByRole } = render(<BarChartCard data={data} onBarClick={() => {}} />)
+    const buttons = getAllByRole('button')
+    expect(buttons).toHaveLength(data.length)
+    for (const b of buttons) {
+      expect(b).toHaveClass('sr-only')
+      expect(b.parentElement).toHaveClass('relative')
+    }
+  })
+})

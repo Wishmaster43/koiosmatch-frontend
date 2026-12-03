@@ -108,3 +108,14 @@ describe('DashboardLayout · skip link keeps the hash route (N-014)', () => {
     window.location.hash = ''
   })
 })
+
+// SCROLL-CONTAIN-1: main is the containing block of every absolutely positioned descendant without its own
+// positioned ancestor (Tailwind sr-only buttons), so such boxes scroll with main and never stretch the window.
+describe('DashboardLayout · main contains absolute descendants (SCROLL-CONTAIN-1)', () => {
+  it('renders main as a positioned scroll container', () => {
+    render(<DashboardLayout />)
+    const main = document.getElementById('main-content')
+    expect(main).toHaveClass('relative')
+    expect(main).toHaveClass('overflow-auto')
+  })
+})

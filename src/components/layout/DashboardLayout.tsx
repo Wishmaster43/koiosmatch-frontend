@@ -295,8 +295,13 @@ export default function DashboardLayout() {
 
         {/* Content row: page + optional right filter panel side by side */}
         <div className="flex flex-1 overflow-hidden">
-          {/* key on tenant id: switching bureau remounts the page so its data reloads */}
-          <main id="main-content" tabIndex={-1} key={activeTenant?.id ?? 'none'} className="flex-1 overflow-auto" style={{ outline: 'none' }}>
+          {/* key on tenant id: switching bureau remounts the page so its data reloads.
+              SCROLL-CONTAIN-1 (Danny 03-12, Kandidaten-SM: "gaat niet goed scrollen … en dan terug omhoog"):
+              `relative` makes main the containing block of every absolutely positioned descendant without
+              its own positioned ancestor (Tailwind's sr-only keyboard buttons under the bar charts, measured:
+              document 1822px on a 900px viewport), so those boxes scroll and clip with main instead of
+              stretching the window; e2e/flows/window-scroll.mjs guards it on the real pages. */}
+          <main id="main-content" tabIndex={-1} key={activeTenant?.id ?? 'none'} className="relative flex-1 overflow-auto" style={{ outline: 'none' }}>
             <Suspense fallback={<PageLoader />}>
               <NavigationProvider goTo={goTo}>
                 {canAccessPage(activePage, auth) ? renderPage(activePage, { navIntent, goTo, dashView }) : <NoAccessPage />}
