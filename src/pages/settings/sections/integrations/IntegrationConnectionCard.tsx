@@ -16,7 +16,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import SaveButton from '@/components/ui/SaveButton'
 import CalloutBox from '@/components/ui/CalloutBox'
@@ -189,10 +189,26 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
           column the dashboard reads too); only an ACTIVE row shows it, as the dashboard lists
           active rows only, so an inactive row keeps "not active yet". */}
       {connector === 'shiftmanager' && (settings.connected_as || settings.has_api_key || settings.has_auth_token) && (
-        <Caption as="p" style={{ marginTop: 2 }}>
-          {settings.active && settings.last_synced_at
-            ? t('integrations.connection.lastSyncedAt', { date: formatDateTime(settings.last_synced_at) })
-            : t('integrations.connection.notActiveYet')}
+        <Caption as="p" data-testid="connection-state" style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
+          {settings.active ? (
+            <>
+              <CheckCircle2 size={14} color="var(--color-success-text)" style={{ flexShrink: 0 }} aria-hidden="true" />
+              <span>{t('integrations.connection.activeState')}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {settings.last_synced_at
+                  ? t('integrations.connection.lastSyncedAt', { date: formatDateTime(settings.last_synced_at) })
+                  : t('integrations.connection.noSyncYet')}
+              </span>
+            </>
+          ) : (
+            <>
+              <XCircle size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} aria-hidden="true" />
+              <span>{t('integrations.connection.inactiveState')}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t('integrations.connection.notActiveYet')}</span>
+            </>
+          )}
         </Caption>
       )}
 
@@ -223,6 +239,10 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
       )}
 
       {!hasGroups && test.result && <IntegrationTestResults result={test.result} t={t} />}
+      {/* In-session stamp of the whole-connector run; the server's persistent stamps replace it when the GET carries them. */}
+      {!hasGroups && test.result && test.legacyTestedAt && (
+        <Caption as="p" style={{ marginBottom: 12 }}>{t('integrations.connection.testedAt', { date: formatDateTime(test.legacyTestedAt) })}</Caption>
+      )}
 
       <div style={{ marginTop: 16 }}>
         <SaveButton onClick={save} saved={saved} disabled={saving || !dirty || clientIdInvalid}>

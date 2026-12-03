@@ -7,6 +7,7 @@
 import Button from '@/components/ui/Button'
 import Spinner from '@/components/ui/Spinner'
 import { Caption } from '@/components/ui/typography'
+import { useDateFormat } from '@/lib/datetime'
 import { ResultLine } from './IntegrationTestResults'
 import type { BlockOutcome } from './useConnectionTest'
 
@@ -24,6 +25,7 @@ interface Props {
 
 // One group footer: the test button, then the block's own ok/failed line and correlation id.
 export default function ConnectionBlockTest({ titleKey, outcome, testing, disabled, onTest, t }: Props) {
+  const { formatDateTime } = useDateFormat()
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div>
@@ -35,6 +37,7 @@ export default function ConnectionBlockTest({ titleKey, outcome, testing, disabl
       {outcome && (
         <div>
           <ResultLine titleKey={titleKey} outcome={outcome} t={t} showTitle={false} />
+          {outcome.tested_at && <Caption as="p">{t('integrations.connection.testedAt', { date: formatDateTime(outcome.tested_at) })}</Caption>}
           {outcome.correlation_id && <Caption>{t('integrations.connection.correlation', { id: outcome.correlation_id })}</Caption>}
         </div>
       )}

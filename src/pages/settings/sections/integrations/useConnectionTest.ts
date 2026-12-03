@@ -11,7 +11,9 @@ import type { TestOutcome } from './IntegrationTestResults'
 import { testIntegration, type ConnectorId, type DualTestOutcome, type SmTestBlock, type TestFailure } from './integrationsApi'
 
 // One block's outcome plus the correlation id of the answer it came from (the support reference).
-export type BlockOutcome = DualTestOutcome & { correlation_id?: string }
+// `tested_at` is the client-side ISO stamp of the run: in-session only, the server's persistent
+// `tests` stamps (batch Y, SM-CARD-VISIBLE-1) replace it once the GET carries them.
+export type BlockOutcome = DualTestOutcome & { correlation_id?: string; tested_at?: string }
 
 // Which probe is running: one block, the whole connector ('all'), or nothing.
 export type TestTarget = SmTestBlock | 'all'
@@ -30,15 +32,17 @@ export function useConnectionTest(connector: ConnectorId, onSettled: () => void)
   const [testing, setTesting] = useState<TestTarget | null>(null)
   const [result, setResult] = useState<TestOutcome | null>(null)
   const [blockResults, setBlockResults] = useState<Partial<Record<SmTestBlock, BlockOutcome>>>({})
+  // When the whole-connector run settled (client clock, in-session only).
+  const [legacyTestedAt, setLegacyTestedAt] = useState<string | null>(null)
 
   // A connector switch drops the previous connector's outcomes.
-  useEffect(() => { setResult(null); setBlockResults({}) }, [connector])
+  useEffect(() => { setResult(null); setBlockResults({}); setLegacyTestedAt(null) }, [connector])
 
   // Run one probe; a thrown 422 carries the outcome body, any other failure reads as unreachable.
   const run = async (block?: SmTestBlock) => {
     setTesting(block ?? 'all')
     if (block) setBlockResults((prev) => { const next = { ...prev }; delete next[block]; return next })
-    else setResult(null)
+    else { setResult(null); setLegacyTestedAt(null) }
     let outcome: TestOutcome
     try {
       outcome = block ? await testIntegration(connector, block) : await testIntegration(connector)
@@ -49,8 +53,9 @@ export function useConnectionTest(connector: ConnectorId, onSettled: () => void)
       setTesting(null)
       onSettled()
     }
-    if (block) setBlockResults((prev) => ({ ...prev, [block]: pickBlock(outcome, block) }))
-    else setResult(outcome)
+    const testedAt = new Date().toISOString()
+    if (block) setBlockResults((prev) => ({ ...prev, [block]: { ...pickBlock(outcome, block), tested_at: testedAt } }))
+    else { setResult(outcome); setLegacyTestedAt(testedAt) }
   }
 
   // A passed probe's identity, in a fixed order: the whole-connector probe, then the token block, then the company block.
@@ -59,5 +64,5 @@ export function useConnectionTest(connector: ConnectorId, onSettled: () => void)
   const companyName: string | null = blockResults.company_api?.ok ? blockResults.company_api.connected_as ?? null : null
   const freshConnectedAs = legacyName ?? tokenName ?? companyName
 
-  return { testing, result, blockResults, run, freshConnectedAs }
+  return { testing, result, legacyTestedAt, blockResults, run, freshConnectedAs }
 }

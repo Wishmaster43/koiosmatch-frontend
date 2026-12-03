@@ -43,7 +43,9 @@ describe('useConnectionTest', () => {
     const { result } = renderHook(() => useConnectionTest('shiftmanager', onSettled))
     await act(() => result.current.run('company_api'))
     expect(mockTest).toHaveBeenCalledWith('shiftmanager', 'company_api')
-    expect(result.current.blockResults).toEqual({ company_api: { ...DUAL.results.company_api, correlation_id: 'corr-7' } })
+    expect(result.current.blockResults).toEqual({ company_api: { ...DUAL.results.company_api, correlation_id: 'corr-7', tested_at: expect.any(String) } })
+    // The stamp is an ISO string of the settle time.
+    expect(new Date(result.current.blockResults.company_api!.tested_at!).toISOString()).toBe(result.current.blockResults.company_api!.tested_at)
     expect(result.current.result).toBeNull()
     expect(result.current.testing).toBeNull()
     expect(onSettled).toHaveBeenCalledTimes(1)
@@ -55,11 +57,11 @@ describe('useConnectionTest', () => {
     mockTest.mockRejectedValueOnce({ response: { data: { ok: false, reason_code: 'auth_failed', message: 'Rejected.', correlation_id: 'c-2' } } })
     const { result } = renderHook(() => useConnectionTest('shiftmanager', () => {}))
     await act(() => result.current.run('token_api'))
-    expect(result.current.blockResults.token_api).toEqual({ ok: false, reason_code: 'auth_failed', message: 'Rejected.', correlation_id: 'c-2' })
+    expect(result.current.blockResults.token_api).toEqual({ ok: false, reason_code: 'auth_failed', message: 'Rejected.', correlation_id: 'c-2', tested_at: expect.any(String) })
 
     mockTest.mockResolvedValueOnce({ ok: true, connected_as: 'company acme', details: {} })
     await act(() => result.current.run('company_api'))
-    expect(result.current.blockResults.company_api).toEqual({ ok: true, connected_as: 'company acme' })
+    expect(result.current.blockResults.company_api).toEqual({ ok: true, connected_as: 'company acme', tested_at: expect.any(String) })
     expect(result.current.freshConnectedAs).toBe('company acme')
   })
 
@@ -67,7 +69,7 @@ describe('useConnectionTest', () => {
     mockTest.mockRejectedValueOnce(new Error('network'))
     const { result } = renderHook(() => useConnectionTest('shiftmanager', () => {}))
     await act(() => result.current.run('token_api'))
-    expect(result.current.blockResults.token_api).toEqual({ ok: false, reason_code: 'unreachable', message: i18n.t('settings:integrations.connection.testFailed') })
+    expect(result.current.blockResults.token_api).toEqual({ ok: false, reason_code: 'unreachable', message: i18n.t('settings:integrations.connection.testFailed'), tested_at: expect.any(String) })
   })
 
   it('a whole-connector run stores the outcome and feeds freshConnectedAs; a connector switch resets', async () => {
@@ -77,8 +79,10 @@ describe('useConnectionTest', () => {
     expect(mockTest).toHaveBeenCalledWith('helloflex')
     expect(result.current.result).toEqual({ ok: true, connected_as: 'Bureau Y', details: {} })
     expect(result.current.freshConnectedAs).toBe('Bureau Y')
+    expect(result.current.legacyTestedAt).toEqual(expect.any(String))
     rerender({ connector: 'werkzoeken' })
     expect(result.current.result).toBeNull()
     expect(result.current.blockResults).toEqual({})
+    expect(result.current.legacyTestedAt).toBeNull()
   })
 })

@@ -169,6 +169,44 @@ describe('SM-CREDS-2 dual credentials', () => {
     expect(mockRefresh).toHaveBeenCalledTimes(1)
   })
 
+  // SM-CARD-STATE-1: an active row always states its state, with the sync stamp or "no sync yet".
+  it('renders the active state line with noSyncYet when active but never synced, and the inactive line otherwise', async () => {
+    mockGet.mockResolvedValue({
+      two_way: true, subdomain: 'yesway', base_url: null, has_api_key: true,
+      company: null, has_auth_token: false, connected_as: null, active: true, last_synced_at: null,
+    })
+    await renderCard('shiftmanager')
+    expect(screen.getByText(t('integrations.connection.activeState'))).toBeInTheDocument()
+    expect(screen.getByText(t('integrations.connection.noSyncYet'))).toBeInTheDocument()
+    expect(screen.queryByText(t('integrations.connection.notActiveYet'))).not.toBeInTheDocument()
+  })
+
+  it('renders the inactive state line when the row is not active', async () => {
+    mockGet.mockResolvedValue({
+      two_way: true, subdomain: 'yesway', base_url: null, has_api_key: true,
+      company: null, has_auth_token: false, connected_as: null, active: false, last_synced_at: null,
+    })
+    await renderCard('shiftmanager')
+    expect(screen.getByText(t('integrations.connection.inactiveState'))).toBeInTheDocument()
+    expect(screen.getByText(t('integrations.connection.notActiveYet'))).toBeInTheDocument()
+    expect(screen.queryByText(t('integrations.connection.activeState'))).not.toBeInTheDocument()
+  })
+
+  // SM-CARD-STATE-1: a settled block test shows when it ran (client stamp, DD-MM-YYYY HH:mm).
+  it('shows the tested-at caption under the block result after a test', async () => {
+    mockGet.mockResolvedValue({
+      two_way: true, subdomain: 'yesway', base_url: null, has_api_key: true,
+      company: 'yesway-nl', has_auth_token: true, connected_as: null,
+    })
+    mockTest.mockResolvedValue({ ok: true, connected_as: 'Bureau X', details: {} })
+    const user = userEvent.setup()
+    await renderCard('shiftmanager')
+    const re = new RegExp(t('integrations.connection.testedAt', { date: 'X' }).replace('X', '\\d{2}-\\d{2}-\\d{4} \\d{2}:\\d{2}'))
+    expect(screen.queryByText(re)).toBeNull()
+    await user.click(screen.getByRole('button', { name: groupTestLabel('integrations.connection.tokenApiTitle') }))
+    expect(await screen.findByText(re)).toBeInTheDocument()
+  })
+
   // SM-TEST-PER-BLOCK-1: each group's button tests ITS block; each line lands under its own group.
   it('tests each credential block behind its own button and shows each block its own line', async () => {
     mockGet.mockResolvedValue({
