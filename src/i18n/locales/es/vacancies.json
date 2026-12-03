@@ -379,7 +379,8 @@
     "rematchBudget": "El paquete de flujos de trabajo está agotado. El recálculo no se ha iniciado.",
     "aiAdvised": "Recomendado por Koios",
     "koiosChoosesLeads": "Koios elige los leads",
-    "koiosChoosesLeadsHelp": "Activado: solo los candidatos recomendados por Koios dentro de los criterios de matching cuentan como lead. Desactivado: todos los candidatos dentro de los criterios de matching."
+    "koiosChoosesLeadsHelp": "Activado: solo los candidatos recomendados por Koios dentro de los criterios de matching cuentan como lead. Desactivado: todos los candidatos dentro de los criterios de matching.",
+    "koiosChoosesLeadsActive": "La lista muestra solo los candidatos recomendados por Koios dentro de los criterios de matching. Solo ellos cuentan como lead."
   },
   "statistics": {
     "title": "Conversión",

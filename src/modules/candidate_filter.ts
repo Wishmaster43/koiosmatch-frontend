@@ -29,17 +29,17 @@ export default {
       help: 'Leave empty for all pools' },
     { key: 'positions', label: 'Functions', type: 'multiselect',
       help: 'Leave empty for all functions' },
-    // default 'actief' mirrors CandidateFilterModule::configSchema; since DEFAULT-PERSIST-1
-    // a schema default is SEEDED into the node config (and the engine merges its own),
-    // so the card shows exactly what the engine filters on. Like pools/positions above,
-    // this filters the SHIFTMANAGER mirror's raw `status` string column, not the native
-    // candidate's tenant-CRUD deployability lookup (a different table/vocabulary
-    // entirely — /settings/candidate-lookups/statuses) — so a `source` here would
-    // validate the picker against the wrong lookup and submit values the SM query
-    // (`where('status', $config['status'])`) does not recognise. Measured: every other
-    // Shiftmanager/HelloFlex mirror module (sm_candidates, hf_candidates, hf_customers,
-    // hf_shifts) hardcodes its status options for the same reason.
-    { key: 'status', label: 'Status', type: 'select', options: ['actief', 'nietactief'], default: 'actief' },
+    // WORKFLOW-STORED-DUTCH-VALUES-1 (batch V): English contract values; the BE reads them through
+    // StepOptionValues::mirrorStatus + SmStatus::sqlNormalised (CandidateFilterModule.php:51-54), so a
+    // stored legacy 'actief' keeps matching until the one-time command ran. Default 'active' mirrors
+    // CandidateFilterModule::configSchema; since DEFAULT-PERSIST-1 a schema default is SEEDED into the
+    // node config, so the card shows exactly what the engine filters on. Like pools/positions above,
+    // this filters the SHIFTMANAGER mirror's raw `status` column, not the native candidate's deployability
+    // lookup (/settings/candidate-lookups/statuses, a different vocabulary), so a `source` here would
+    // validate the picker against the wrong lookup. Measured: every other Shiftmanager/HelloFlex mirror
+    // module hardcodes its status options for the same reason.
+    { key: 'status', label: 'Status', type: 'select', default: 'active',
+      options: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] },
     { key: 'last_contact_days', label: 'Not contacted in (days)', type: 'number' },
     { key: 'last_worked_days',  label: 'Last shift at least X days ago', type: 'number', placeholder: '30' },
     { key: 'no_show_max',       label: 'Maximum number of no-shows', type: 'number', placeholder: '3' },

@@ -29,8 +29,9 @@ import { Trash2, Pencil } from 'lucide-react'
 import Spinner from '@/components/ui/Spinner'
 import api, { unwrap } from '@/lib/api'
 import { notifyError } from '@/lib/notify'
-import { extractApiError } from '@/lib/extractApiError'
+import { extractApiError, apiErrorMessage } from '@/lib/extractApiError'
 import { useConfirm } from '@/hooks/useConfirm'
+import { deleteLookupRow } from '../lib/deleteLookupRow'
 import { DragList, DefaultToggle } from '../components/SettingsControls'
 import LookupValueMark from './LookupValueMark'
 import { GENERIC_LOOKUP_ICON_NAMES, resolveGenericLookupIcon } from './lookupIcons'
@@ -187,19 +188,16 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
   // An item is protected when the backend marks it as referenced by existing data.
   const inUse = (i: LookupItem) => Boolean(i.in_use ?? i.is_used ?? i.locked ?? ((i.usage_count ?? i.candidates_count ?? 0) > 0))
 
-  // Confirms then deletes a lookup row; an in-use item is never sent (guarded above by
-  // the caller's disabled state too) and a 409 from the backend flags it in_use instead
-  // of silently failing.
+  // Confirms then deletes a lookup row through the shared helper (the same flow as StatusListEditor):
+  // an in-use item is never sent (the disabled state guards it too), a code-less 409 flags the row
+  // in_use, a coded 409 (LOOKUP-LAST-ROW-SIBLINGS-1: candidate_status_last_row, candidate_phase_last_row,
+  // application_stage_last_row) toasts its translated sentence and keeps the row deletable, and any
+  // other failure toasts deleteFailed (§3: never a silent catch).
   const remove = (it: LookupItem) => {
     if (inUse(it)) return
-    confirm(t('lookups.confirmDelete', { name: it.label }), async () => {
-      setDeleting(it.id)
-      // 409 = backend rejects deletion of an in-use item; keep the row and flag it.
-      try { await api.delete(`${BASE}/${slug}/${it.id}`); setItems(p => p.filter(x => x.id !== it.id)) }
-      catch (e) {
-        if ((e as { response?: { status?: number } })?.response?.status === 409) setItems(p => p.map(x => x.id === it.id ? { ...x, in_use: true } : x))
-      } finally { setDeleting(null) }
-    }, { danger: true })
+    confirm(t('lookups.confirmDelete', { name: it.label }), () =>
+      deleteLookupRow(`${BASE}/${slug}`, it, setItems, setDeleting, e => notifyError(apiErrorMessage(e, t, t('statusList.deleteFailed')))),
+    { danger: true })
   }
 
   // Drag-reorder: applies the new order optimistically, reverts + notifies on failure.

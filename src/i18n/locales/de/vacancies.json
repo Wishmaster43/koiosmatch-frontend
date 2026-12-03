@@ -379,7 +379,8 @@
     "rematchBudget": "Das Workflow-Kontingent ist aufgebraucht. Die Neuberechnung wurde nicht gestartet.",
     "aiAdvised": "Von Koios empfohlen",
     "koiosChoosesLeads": "Koios wählt die Leads",
-    "koiosChoosesLeadsHelp": "An: nur die von Koios empfohlenen Kandidaten innerhalb der Matchkriterien zählen als Lead. Aus: alle Kandidaten innerhalb der Matchkriterien."
+    "koiosChoosesLeadsHelp": "An: nur die von Koios empfohlenen Kandidaten innerhalb der Matchkriterien zählen als Lead. Aus: alle Kandidaten innerhalb der Matchkriterien.",
+    "koiosChoosesLeadsActive": "Die Liste zeigt nur die von Koios empfohlenen Kandidaten innerhalb der Matchkriterien. Nur sie zählen als Lead."
   },
   "statistics": {
     "title": "Konversion",

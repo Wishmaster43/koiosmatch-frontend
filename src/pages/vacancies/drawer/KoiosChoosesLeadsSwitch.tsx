@@ -2,6 +2,8 @@
  * KoiosChoosesLeadsSwitch, LEADS-AI-1: the per-vacancy switch "Koios chooses the leads".
  * Renders nothing until the BE emits the boolean (§3 no fake affordance); the checked
  * state is the record's own value, flipped optimistically (and reverted) by the hook.
+ * LEADS-AI-DRAWER-1 (batch V): with the switch on the candidates tab's list is narrowed
+ * server-side to the Koios-advised set, so the one help caption says so in that state.
  */
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,7 +38,8 @@ export default function KoiosChoosesLeadsSwitch({ vacancy, onUpdate }: Props) {
           describedBy={helpId} disabled={!onUpdate || saving} />
         <BodyText as="span">{t('candidateSearch.koiosChoosesLeads')}</BodyText>
       </div>
-      <Caption as="div" id={helpId}>{t('candidateSearch.koiosChoosesLeadsHelp')}</Caption>
+      {/* One caption, state-dependent: on = the list is narrowed to the advised set, off = the rule itself. */}
+      <Caption as="div" id={helpId}>{t(value ? 'candidateSearch.koiosChoosesLeadsActive' : 'candidateSearch.koiosChoosesLeadsHelp')}</Caption>
     </div>
   )
 }

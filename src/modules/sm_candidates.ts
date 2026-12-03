@@ -17,10 +17,14 @@ export default {
     // Which Shiftmanager link to sync from (tenant-scoped options from the API).
     SM_CONNECTION_FIELD,
     { key: 'search',   label: 'Search',           type: 'text',   placeholder: 'name or e-mail' },
-    // Vocabulary measured against the BE sync module (CMBE c90a69ed): the raw SM
-    // status column knows actief/nietactief — 'inactief'/'beschikbaar' never matched.
-    { key: 'status',   label: 'Status',           type: 'select', options: ['alle', 'actief', 'nietactief'], default: 'alle' },
+    // WORKFLOW-STORED-DUTCH-VALUES-1 (batch V): the option VALUES are the BE's English contract words
+    // (App\Support\Workflow\StepOptionValues); a stored legacy Dutch spelling keeps working on the BE until
+    // `workflows:migrate-step-option-values --fix` ran, and the panel shows it through the stored-value row
+    // of fields.tsx. The LABELS translate through workflows:fieldOptions keyed by the label text.
+    { key: 'status',   label: 'Status',           type: 'select', default: 'all',
+      options: [{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] },
     smLimitField(500),
-    { key: 'order_by', label: 'Sorting',        type: 'select', options: ['naam', 'inschrijfdatum'], default: 'naam' },
+    { key: 'order_by', label: 'Sorting',          type: 'select', default: 'name',
+      options: [{ value: 'name', label: 'Name' }, { value: 'registration_date', label: 'Registration date' }] },
   ],
 }

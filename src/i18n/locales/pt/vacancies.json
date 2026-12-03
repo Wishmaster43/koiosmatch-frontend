@@ -379,7 +379,8 @@
     "rematchBudget": "O plano de workflows está esgotado. O recálculo não foi iniciado.",
     "aiAdvised": "Aconselhado pelo Koios",
     "koiosChoosesLeads": "Koios escolhe os leads",
-    "koiosChoosesLeadsHelp": "Ligado: apenas os candidatos recomendados pelo Koios dentro dos critérios de matching contam como lead. Desligado: todos os candidatos dentro dos critérios de matching."
+    "koiosChoosesLeadsHelp": "Ligado: apenas os candidatos recomendados pelo Koios dentro dos critérios de matching contam como lead. Desligado: todos os candidatos dentro dos critérios de matching.",
+    "koiosChoosesLeadsActive": "A lista mostra apenas os candidatos recomendados pelo Koios dentro dos critérios de matching. Apenas eles contam como lead."
   },
   "statistics": {
     "title": "Conversão",

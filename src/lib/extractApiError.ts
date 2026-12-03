@@ -108,6 +108,16 @@ const ERROR_CODE_KEYS: Record<string, string> = {
   // TASK-STATUS-LAST-ROW-FE-1 (BE TaskStatus `deleting` hook rendered on DELETE /task-statuses/{id}, batch R1, 409): the last
   // task status of a bureau cannot be deleted; the body is exactly {code, message}, without the in_use key of the in-use 409.
   task_status_last_row: 'errors.taskStatusLastRow',
+  // LOOKUP-LAST-ROW-SIBLINGS-1 (BE KeepsLastRow `deleting` hook, app/Models/Concerns/KeepsLastRow.php:20, adopted by TaskType,
+  // TaskPriority, CandidateStatus, CandidatePhase, AppointmentType, NoteType and ApplicationStage; batch V, 409): the last row
+  // of each lookup cannot be deleted; the body is exactly {code, message}, so a code-less 409 stays the in-use flag.
+  task_type_last_row: 'errors.taskTypeLastRow',
+  task_priority_last_row: 'errors.taskPriorityLastRow',
+  candidate_status_last_row: 'errors.candidateStatusLastRow',
+  candidate_phase_last_row: 'errors.candidatePhaseLastRow',
+  appointment_type_last_row: 'errors.appointmentTypeLastRow',
+  note_type_last_row: 'errors.noteTypeLastRow',
+  application_stage_last_row: 'errors.applicationStageLastRow',
   // HF-ACTIVITY-ROWS-CARD-FE-1 (BE HelloFlexActivityRules via SettingSchema, batch Q, 422 on POST /settings): the six coded refusals
   // of the three HelloFlex activity settings; the body is the shared settings envelope {message, code, errors: {<key>: [sentence]}}.
   setting_guid_invalid: 'errors.settingGuidInvalid',

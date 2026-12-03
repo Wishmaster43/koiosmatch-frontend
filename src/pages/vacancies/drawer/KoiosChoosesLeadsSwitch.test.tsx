@@ -22,6 +22,16 @@ describe('KoiosChoosesLeadsSwitch', () => {
     expect(help?.textContent).toBe(i18n.t('vacancies:candidateSearch.koiosChoosesLeadsHelp'))
   })
 
+  // LEADS-AI-DRAWER-1: while on, the same caption names the narrowed list (one element, aria-describedby unchanged).
+  it('describes the narrowed list in the help caption while the switch is on', () => {
+    render(<KoiosChoosesLeadsSwitch vacancy={vac(true)} onUpdate={vi.fn()} />)
+    const sw = screen.getByRole('switch', { name: label() })
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    const help = document.getElementById(sw.getAttribute('aria-describedby') as string)
+    expect(help?.textContent).toBe(i18n.t('vacancies:candidateSearch.koiosChoosesLeadsActive'))
+    expect(help?.textContent).not.toBe(i18n.t('vacancies:candidateSearch.koiosChoosesLeadsHelp'))
+  })
+
   it('calls onUpdate once with the flipped value', () => {
     const onUpdate = vi.fn().mockResolvedValue(true)
     render(<KoiosChoosesLeadsSwitch vacancy={vac(false)} onUpdate={onUpdate} />)

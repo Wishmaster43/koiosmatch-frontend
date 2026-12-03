@@ -379,7 +379,8 @@
     "rematchBudget": "De workflow-staffel is vol. De herberekening is niet gestart.",
     "aiAdvised": "Door Koios geadviseerd",
     "koiosChoosesLeads": "Koios kiest de leads",
-    "koiosChoosesLeadsHelp": "Aan: alleen de door Koios geadviseerde kandidaten binnen de matchcriteria tellen als lead. Uit: alle kandidaten binnen de matchcriteria."
+    "koiosChoosesLeadsHelp": "Aan: alleen de door Koios geadviseerde kandidaten binnen de matchcriteria tellen als lead. Uit: alle kandidaten binnen de matchcriteria.",
+    "koiosChoosesLeadsActive": "De lijst toont alleen de door Koios geadviseerde kandidaten binnen de matchcriteria. Alleen zij tellen als lead."
   },
   "statistics": {
     "title": "Conversie",

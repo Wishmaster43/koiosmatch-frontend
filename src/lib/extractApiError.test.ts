@@ -223,6 +223,26 @@ describe('task_status_last_row (409)', () => {
   })
 })
 
+// LOOKUP-LAST-ROW-SIBLINGS-1: the seven sibling codes map exactly like task_status_last_row (body {code, message}).
+describe.each([
+  ['task_type_last_row', 'errors.taskTypeLastRow'],
+  ['task_priority_last_row', 'errors.taskPriorityLastRow'],
+  ['candidate_status_last_row', 'errors.candidateStatusLastRow'],
+  ['candidate_phase_last_row', 'errors.candidatePhaseLastRow'],
+  ['appointment_type_last_row', 'errors.appointmentTypeLastRow'],
+  ['note_type_last_row', 'errors.noteTypeLastRow'],
+  ['application_stage_last_row', 'errors.applicationStageLastRow'],
+])('%s (409, LOOKUP-LAST-ROW-SIBLINGS-1)', (code, key) => {
+  const err = { response: { status: 409, data: { code, message: 'server sentence' } } }
+  it('maps the code to its translated key', () => {
+    expect(apiErrorKey(err)).toBe(key)
+  })
+  it('renders the translated sentence, never the server text', () => {
+    const t = (k: string, options?: { ns: string }) => `${options?.ns}|${k}`
+    expect(apiErrorMessage(err, t, 'fallback')).toBe(`common|${key}`)
+  })
+})
+
 // MODULE-403-DEEPLINK-1: module_not_enabled toasts deep-link to the super admin screen, only for a super admin.
 describe('apiErrorToast / notifyApiError · MODULE-403-DEEPLINK-1', () => {
   const t = (key: string) => key

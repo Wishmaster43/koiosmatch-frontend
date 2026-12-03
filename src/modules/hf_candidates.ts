@@ -16,6 +16,8 @@ export default {
     // real HelloFlex vocabulary is unmeasured; awaiting BE truth before changing values.
     { key: 'status',   label: 'Status',           type: 'select', options: ['alle', 'actief', 'inactief', 'beschikbaar'] },
     { key: 'limit',    label: 'Max. candidates',  type: 'number', placeholder: '100' },
-    { key: 'order_by', label: 'Sorting',        type: 'select', options: ['naam', 'inschrijfdatum', 'laatste_dienst'] },
+    // English sort values (WORKFLOW-STORED-DUTCH-VALUES-1 sweep, FE-only: no BE reader of hf order_by, measured 03-12).
+    { key: 'order_by', label: 'Sorting',          type: 'select',
+      options: [{ value: 'name', label: 'Name' }, { value: 'registration_date', label: 'Registration date' }, { value: 'last_shift', label: 'Last shift' }] },
   ],
 }

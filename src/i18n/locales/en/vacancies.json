@@ -379,7 +379,8 @@
     "rematchBudget": "The workflow tier is used up. The recalculation did not start.",
     "aiAdvised": "Advised by Koios",
     "koiosChoosesLeads": "Koios chooses the leads",
-    "koiosChoosesLeadsHelp": "On: only the candidates Koios advised within the match criteria count as leads. Off: every candidate within the match criteria."
+    "koiosChoosesLeadsHelp": "On: only the candidates Koios advised within the match criteria count as leads. Off: every candidate within the match criteria.",
+    "koiosChoosesLeadsActive": "The list shows only the candidates Koios advised within the match criteria. Only they count as leads."
   },
   "statistics": {
     "title": "Conversion",

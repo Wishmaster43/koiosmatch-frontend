@@ -128,9 +128,16 @@ export function FieldInput({ field, value, onChange, variables, config, instruct
       const lbl = typeof o === 'object' ? o.label : o
       return { value: String(val), label: optionLabel(t, i18n, lbl as string) }
     })
-    const withPlaceholder = field.default == null
-      ? [{ value: '', label: t('fields.selectPlaceholder') }, ...options]
+    // A stored value outside the schema's current option set (a legacy Dutch spelling the BE still
+    // reads, WORKFLOW-STORED-DUTCH-VALUES-1) stays visible and selectable under its own fieldOptions
+    // label instead of a raw token; picking any other option replaces it with the contract value.
+    const stored = typeof value === 'string' && value !== '' ? value : null
+    const withStored = stored !== null && !options.some(o => o.value === stored)
+      ? [...options, { value: stored, label: optionLabel(t, i18n, stored) }]
       : options
+    const withPlaceholder = field.default == null
+      ? [{ value: '', label: t('fields.selectPlaceholder') }, ...withStored]
+      : withStored
     return (
       <>
         <span id={selectLabelId} className="sr-only">{fieldLabel(t, i18n, field.label)}</span>
