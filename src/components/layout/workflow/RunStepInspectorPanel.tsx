@@ -144,6 +144,9 @@ export default function RunStepInspectorPanel({ runId, stepId, moduleLabel, onCl
   const operationCount = logNewestFirst.length || 1
   const titleText = `${moduleLabel} · ${t('inspector.operation', { n: operationCount })}`
   const size = jsonByteSize(step?.output) + logNewestFirst.reduce((n, r) => n + jsonByteSize(r.input) + jsonByteSize(r.output), 0)
+  // SM-STATUS-LOOKUP-1: the engine filtered on a stored status word that is no longer in the Shiftmanager list (it filters
+  // as itself, zero rows, never a widened filter) and flagged the step output; the panel says so above the trees.
+  const statusFilterUnknown = (step?.output as Record<string, unknown> | null | undefined)?.status_filter_unknown === true
 
   return (
     <FloatingPanel open onClose={onClose} ariaLabel={titleText} title={titleText} width={960} maxWidth="96vw"
@@ -169,6 +172,7 @@ export default function RunStepInspectorPanel({ runId, stepId, moduleLabel, onCl
             <Caption>{t('inspector.summary', { count: operationCount, size: formatFileSize(size) })}</Caption>
             {step.started_at && <Mono style={{ fontSize: 11 }}>{formatDateTimeStr(step.started_at)}</Mono>}
             {step.duration_ms != null && <Caption>{formatDuration(step.duration_ms)}</Caption>}
+            {statusFilterUnknown && <Caption style={{ color: 'var(--color-warning-text)', flexBasis: '100%' }}>{t('inspector.statusFilterUnknown')}</Caption>}
           </div>
 
           {/* Attempt switcher (execution log) — newest first */}

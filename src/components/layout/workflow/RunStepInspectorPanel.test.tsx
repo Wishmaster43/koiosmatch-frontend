@@ -196,3 +196,21 @@ describe('RunStepInspectorPanel load-more retry', () => {
     await waitFor(() => expect(screen.queryByText('inspector.loadMoreFailed')).toBeNull())
   })
 })
+
+// SM-STATUS-LOOKUP-1 (batch Y): a run step whose stored status word is no longer in the Shiftmanager list carries
+// `status_filter_unknown: true` in its output; the panel warns above the trees, and says nothing otherwise.
+describe('RunStepInspectorPanel · status_filter_unknown warning', () => {
+  it('shows the translated warning when the step output flags an unknown status filter', async () => {
+    const flagged = { ...envelope, data: { ...envelope.data, module_type: 'sm_candidates', output: { candidates: [], candidates_total: 0, status_filter_unknown: true }, list_keys: [] } }
+    vi.mocked(api.get).mockResolvedValue({ data: flagged } as never)
+    render(<RunStepInspectorPanel runId="run-1" stepId="step-1" moduleLabel="Shiftmanager" onClose={() => {}} />, { wrapper })
+    expect(await screen.findByText('inspector.statusFilterUnknown')).toBeInTheDocument()
+  })
+
+  it('shows no warning for a step without the flag', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: envelope } as never)
+    render(<RunStepInspectorPanel runId="run-1" stepId="step-1" moduleLabel="Kandidaten ophalen" onClose={() => {}} />, { wrapper })
+    await screen.findByText('inspector.output')
+    expect(screen.queryByText('inspector.statusFilterUnknown')).toBeNull()
+  })
+})

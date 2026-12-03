@@ -142,6 +142,8 @@ export default function ConfigPanel({ node, onUpdate, onDelete, onTabChange, var
   const schema = MODULE_SCHEMAS[type] || []
   const Icon   = meta?.Icon as unknown as LucideIcon | undefined
   const output = node.data.output
+  // SM-LIMIT-DEFAULT-1: the test route's own word about its preview cap (set by useWorkflowGraph.handleNodeRun).
+  const outputMeta = node.data.outputMeta
   // The execution tab's own count suffix — never append "(0)" for a truthy-but-empty
   // output array (D8: a counter badge must never render "0"). Not routed through
   // useNumberFormat: that hook's import chain (lib/formatters -> lib/datetime ->
@@ -422,6 +424,10 @@ export default function ConfigPanel({ node, onUpdate, onDelete, onTabChange, var
         <ExecutionOutputPane output={output} fanout={fanout} noOutputLabel={t('config.noOutput')}>
           {waQueued != null && <Caption style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>{t('fields.whatsappQueued', { count: waQueued })}</Caption>}
           {Array.isArray(output) && <Caption style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>{t('config.itemsCount', { count: output.length })}</Caption>}
+          {/* SM-LIMIT-DEFAULT-1: a clamped Shiftmanager preview says so, or 25 rows would read as the real run's count. */}
+          {outputMeta?.sampleCapped && outputMeta.sampleCap != null && (
+            <Caption style={{ display: 'block', marginBottom: 8 }}>{t('config.testSampleCapped', { cap: outputMeta.sampleCap })}</Caption>
+          )}
         </ExecutionOutputPane>
       )}
     </div>

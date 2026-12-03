@@ -15,7 +15,7 @@ import { defaultConfigFor } from './moduleDefaults'
 import { mkEdgePreservingData, buildVarFields } from './workflowEditorUtils'
 import { apiErrorMessage } from '@/lib/extractApiError'
 import { notifyError } from '@/lib/notify'
-import type { Workflow, FlowNode, FlowEdge, FlowNodeData, EdgeFilters, FilterConditionGroup, WorkflowVarGroup } from '@/types/workflow'
+import type { Workflow, FlowNode, FlowEdge, FlowNodeData, FlowNodeOutputMeta, EdgeFilters, FilterConditionGroup, WorkflowVarGroup } from '@/types/workflow'
 
 // Owns the graph (nodes/edges) for one workflow and every mutation on it.
 // `onNodeRunOutput` lets the composer route a node test-run's result to the
@@ -63,6 +63,7 @@ export function useWorkflowGraph({ workflow, onNodeRunOutput }: {
     try {
       const { default: api } = await import('@/lib/api')
       let output: unknown = null
+      let outputMeta: FlowNodeOutputMeta | undefined
 
       try {
         // Generic module test-run — backend POST /workflows/test-module (G-9): previews the
@@ -74,12 +75,16 @@ export function useWorkflowGraph({ workflow, onNodeRunOutput }: {
         // linked or disconnected) answers 200 with top-level `no_recipients`/`reason`/
         // `message` beside a zero-count output — keep the sentence on the node, or the
         // panel would show bare zeros for a step that honestly did nothing.
-        const body = res.data as { output?: unknown; no_recipients?: boolean; reason?: string; message?: string } | undefined
+        const body = res.data as { output?: unknown; no_recipients?: boolean; reason?: string; message?: string; sample_capped?: boolean; sample_cap?: number | null } | undefined
         const preview = body?.output ?? body
         const previewObj = preview && typeof preview === 'object' && !Array.isArray(preview) ? preview as Record<string, unknown> : {}
         output = body?.no_recipients === true
           ? { ...previewObj, no_recipients: true, reason: body.reason, message: body.message }
           : preview
+        // SM-LIMIT-DEFAULT-1 (batch Y): a Shiftmanager sync PREVIEW is clamped to `sample_cap` rows by the test route (a preview
+        // makes real requests); the answer says so with `sample_capped`, and the panel labels the output, so 25 rows never read
+        // as what a real run would fetch. Every other module answers false/null and the node carries no meta.
+        outputMeta = body?.sample_capped === true ? { sampleCapped: true, sampleCap: typeof body.sample_cap === 'number' ? body.sample_cap : null } : undefined
       } catch (err) {
         // WORKFLOW-422: same extraction for the panel line and the toast, so the
         // two never disagree (e.g. "no active WhatsApp number").
@@ -88,7 +93,7 @@ export function useWorkflowGraph({ workflow, onNodeRunOutput }: {
         notifyError(reason)
       }
 
-      setNodes(nds => nds.map(n => n.id === nodeId ? { ...n, data: { ...n.data, output } } : n))
+      setNodes(nds => nds.map(n => n.id === nodeId ? { ...n, data: { ...n.data, output, outputMeta } } : n))
       onNodeRunOutput?.(nodeId, output)
     } finally {
       nodeRunInFlight.current.delete(nodeId)

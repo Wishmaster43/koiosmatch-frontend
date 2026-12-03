@@ -909,6 +909,9 @@
     "workflowStepUnknownAudience": "Un paso de agente de IA indica un público desconocido. Valores permitidos: {{allowed}}. No se ha guardado nada.",
     "workflowStepUnknownAudienceStep": "El paso {{step}}: el público '{{value}}' es desconocido. Valores permitidos: {{allowed}}. No se ha guardado nada.",
     "workflowStepUnknownAudienceStepLabel": "El paso {{step}} ({{label}}): el público '{{value}}' es desconocido. Valores permitidos: {{allowed}}. No se ha guardado nada.",
+    "workflowStepUnknownSmStatus": "Un paso de candidatos de Shiftmanager indica un estado desconocido. Valores permitidos: {{allowed}}. No se ha guardado nada.",
+    "workflowStepUnknownSmStatusStep": "El paso {{step}}: el estado '{{value}}' es desconocido. Valores permitidos: {{allowed}}. No se ha guardado nada.",
+    "workflowStepUnknownSmStatusStepLabel": "El paso {{step}} ({{label}}): el estado '{{value}}' es desconocido. Valores permitidos: {{allowed}}. No se ha guardado nada.",
     "aiDisclosureMissing": "Falta la mención obligatoria de IA en la introducción de la entrevista; modifica la plantilla antes de activarlo.",
     "fieldRequired": "{{field}} es obligatorio."
   },

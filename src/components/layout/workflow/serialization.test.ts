@@ -200,8 +200,9 @@ describe('flowToSteps', () => {
       { id: 'b', type: 'module', position: { x: 220, y: 0 }, data: { type: 'sm_candidates', config: { limit: 25, connection_id: 'c-1' } } },
     ]
     const steps = flowToSteps(nodes, [mkEdge('a', 'b')])
-    expect(steps.find(s => s.id === 'a')?.config).toEqual({ status: 'all', limit: 500, order_by: 'name' })
-    expect(steps.find(s => s.id === 'b')?.config).toEqual({ status: 'all', limit: 25, order_by: 'name', connection_id: 'c-1' })
+    // SM-STATUS-LOOKUP-1: `status` carries no default (empty = all statuses), so only limit and order_by are seeded.
+    expect(steps.find(s => s.id === 'a')?.config).toEqual({ limit: 500, order_by: 'name' })
+    expect(steps.find(s => s.id === 'b')?.config).toEqual({ limit: 25, order_by: 'name', connection_id: 'c-1' })
   })
 
   // A type unknown to the registry (no schema, so no defaults) persists its config verbatim.

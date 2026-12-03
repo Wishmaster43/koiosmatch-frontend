@@ -909,6 +909,9 @@
     "workflowStepUnknownAudience": "Un passaggio dell’agente IA indica un destinatario sconosciuto. Valori consentiti: {{allowed}}. Non è stato salvato nulla.",
     "workflowStepUnknownAudienceStep": "Il passaggio {{step}}: il destinatario '{{value}}' è sconosciuto. Valori consentiti: {{allowed}}. Non è stato salvato nulla.",
     "workflowStepUnknownAudienceStepLabel": "Il passaggio {{step}} ({{label}}): il destinatario '{{value}}' è sconosciuto. Valori consentiti: {{allowed}}. Non è stato salvato nulla.",
+    "workflowStepUnknownSmStatus": "Un passaggio candidati Shiftmanager indica uno stato sconosciuto. Valori consentiti: {{allowed}}. Non è stato salvato nulla.",
+    "workflowStepUnknownSmStatusStep": "Il passaggio {{step}}: lo stato '{{value}}' è sconosciuto. Valori consentiti: {{allowed}}. Non è stato salvato nulla.",
+    "workflowStepUnknownSmStatusStepLabel": "Il passaggio {{step}} ({{label}}): lo stato '{{value}}' è sconosciuto. Valori consentiti: {{allowed}}. Non è stato salvato nulla.",
     "aiDisclosureMissing": "Nell’introduzione del colloquio manca l’informativa obbligatoria sull’IA; modifica il modello prima di attivarlo.",
     "fieldRequired": "{{field}} è obbligatorio."
   },

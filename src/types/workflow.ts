@@ -122,7 +122,9 @@ export interface RawWorkflow {
 }
 
 // ── ReactFlow graph shapes (canvas editor) ───────────────────────────────────
-export interface FlowNodeData { type?: string; config?: Record<string, unknown>; isFirst?: boolean; [k: string]: unknown }
+// SM-LIMIT-DEFAULT-1: what POST /workflows/test-module said about its own preview (a Shiftmanager sync preview is clamped).
+export interface FlowNodeOutputMeta { sampleCapped: boolean; sampleCap: number | null }
+export interface FlowNodeData { type?: string; config?: Record<string, unknown>; isFirst?: boolean; output?: unknown; outputMeta?: FlowNodeOutputMeta; [k: string]: unknown }
 export interface FlowNode {
   id: string
   type?: string

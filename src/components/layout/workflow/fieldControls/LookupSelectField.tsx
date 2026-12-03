@@ -11,7 +11,7 @@ import type { OnChange } from './types'
 import { useLookupOptions } from './useLookupOptions'
 
 // ── Lookup-backed select ────────────────────────────────────────────────────────
-export function LookupSelectField({ value, onChange, fieldKey, endpoint, valueKey, responseKey, emptyLabel }: {
+export function LookupSelectField({ value, onChange, fieldKey, endpoint, valueKey, responseKey, emptyLabel, legacyValues }: {
   // valueKey: which row property becomes the STORED value. Roles resolve server-side
   // by roles.name (NotificationSendModule::resolveRecipients), so the role field
   // stores the name — a numeric Spatie id would silently match nobody (§3)
@@ -21,7 +21,12 @@ export function LookupSelectField({ value, onChange, fieldKey, endpoint, valueKe
   // emptyLabel: schema-driven override for the blank/clear option's copy (VAC-CLEAR-1) —
   // e.g. interview_start's "default from the vacancy/application" — falls back to the
   // generic select placeholder when the schema doesn't specify one.
+  // legacyValues: stored alias → the current lookup value it means (SM-STATUS-LOOKUP-1: the batch V words all/active/
+  // inactive of the Shiftmanager status field, which the BE still reads). Display only: the config keeps the stored
+  // word until the user picks, so nothing is rewritten behind their back; without the map a stored value outside the
+  // list shows as its raw token (CreatableSelect's own fallback).
   value?: unknown; onChange: OnChange; fieldKey: string; endpoint: string; valueKey?: string; responseKey?: string; emptyLabel?: string
+  legacyValues?: Record<string, string>
 }) {
   const { t } = useTranslation('workflows')
   // CreatableSelect's trigger is a <button>, which a plain aria-label cannot
@@ -54,6 +59,10 @@ export function LookupSelectField({ value, onChange, fieldKey, endpoint, valueKe
     if (fieldKey === 'agent_id') onChange('agent', opts.find(o => o.value === v)?.label ?? '')
   }
 
+  // The value the picker SHOWS: a known legacy alias reads as its current word, anything else as stored.
+  const stored = (value as string) ?? ''
+  const shown = legacyValues && Object.prototype.hasOwnProperty.call(legacyValues, stored) ? legacyValues[stored] : stored
+
   return (
     <>
       {/* No visible label wraps this field (schema-driven, key is the only name
@@ -62,7 +71,7 @@ export function LookupSelectField({ value, onChange, fieldKey, endpoint, valueKe
       {/* The search input's accessible NAME stays the neutral select-copy —
           emptyLabel only labels the ''-option (naming the input after one
           option was a §6 regression, verify r2). */}
-      <CreatableSelect value={(value as string) ?? ''} onChange={handleChange}
+      <CreatableSelect value={shown} onChange={handleChange}
         aria-labelledby={lookupLabelId} allowCreate={false}
         placeholder={t('fields.selectPlaceholder')}
         options={[{ value: '', label: emptyLabel ?? t('fields.selectPlaceholder') }, ...opts]}

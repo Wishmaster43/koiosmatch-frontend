@@ -909,6 +909,9 @@
     "workflowStepUnknownAudience": "Een AI-agentstap noemt een onbekende doelgroep. Toegestane waarden: {{allowed}}. Er is niets opgeslagen.",
     "workflowStepUnknownAudienceStep": "Stap {{step}}: doelgroep '{{value}}' is onbekend. Toegestane waarden: {{allowed}}. Er is niets opgeslagen.",
     "workflowStepUnknownAudienceStepLabel": "Stap {{step}} ({{label}}): doelgroep '{{value}}' is onbekend. Toegestane waarden: {{allowed}}. Er is niets opgeslagen.",
+    "workflowStepUnknownSmStatus": "Een Shiftmanager-kandidatenstap noemt een onbekende status. Toegestane waarden: {{allowed}}. Er is niets opgeslagen.",
+    "workflowStepUnknownSmStatusStep": "Stap {{step}}: status '{{value}}' is onbekend. Toegestane waarden: {{allowed}}. Er is niets opgeslagen.",
+    "workflowStepUnknownSmStatusStepLabel": "Stap {{step}} ({{label}}): status '{{value}}' is onbekend. Toegestane waarden: {{allowed}}. Er is niets opgeslagen.",
     "aiDisclosureMissing": "De interview-intro mist de verplichte AI-vermelding; pas de template aan voordat je dit activeert.",
     "fieldRequired": "{{field}} is verplicht."
   },

@@ -909,6 +909,9 @@
     "workflowStepUnknownAudience": "An AI agent step names an unknown audience. Allowed values: {{allowed}}. Nothing was saved.",
     "workflowStepUnknownAudienceStep": "Step {{step}}: audience '{{value}}' is unknown. Allowed values: {{allowed}}. Nothing was saved.",
     "workflowStepUnknownAudienceStepLabel": "Step {{step}} ({{label}}): audience '{{value}}' is unknown. Allowed values: {{allowed}}. Nothing was saved.",
+    "workflowStepUnknownSmStatus": "A Shiftmanager candidates step names an unknown status. Allowed values: {{allowed}}. Nothing was saved.",
+    "workflowStepUnknownSmStatusStep": "Step {{step}}: status '{{value}}' is unknown. Allowed values: {{allowed}}. Nothing was saved.",
+    "workflowStepUnknownSmStatusStepLabel": "Step {{step}} ({{label}}): status '{{value}}' is unknown. Allowed values: {{allowed}}. Nothing was saved.",
     "aiDisclosureMissing": "The interview intro is missing the mandatory AI disclosure; adjust the template before you activate this.",
     "fieldRequired": "{{field}} is required."
   },

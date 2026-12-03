@@ -162,3 +162,31 @@ describe('workflow_step_filter_group_not_supported (422)', () => {
     expect(apiErrorMessage({ response: { status: 422, data: { code: 'workflow_step_filter_group_not_supported', message: 'server sentence', field: 'filters' } } }, t, 'fallback')).toBe('common|errors.workflowStepFilterGroupNotSupported')
   })
 })
+
+// SM-STATUS-LOOKUP-1 (batch Y): the workflow save refuses a Shiftmanager candidates step whose status is outside the
+// lookup list and not a legacy alias (422, BE StepConfigChecks via refuseStep; the body carries step, label, field 'status', value, allowed).
+describe('workflow_step_unknown_sm_status (422)', () => {
+  it('maps the code to its translated key', () => {
+    expect(apiErrorKey({ response: { status: 422, data: { code: 'workflow_step_unknown_sm_status', message: 'x', allowed: ['actief', 'nietactief'] } } })).toBe('errors.workflowStepUnknownSmStatus')
+  })
+
+  // A key-echo t that prints the interpolation values it received, in a fixed order.
+  const t = (key: string, options?: { ns: string; step?: number; label?: string; field?: string; value?: string; allowed?: string }) =>
+    [options?.ns, key, options?.step, options?.label, options?.field, options?.value, options?.allowed].filter((v) => v !== undefined).join('|')
+  const allowed = ['actief', 'nietactief', 'intake']
+
+  it('names the step, its label, the offending value and the allowed Shiftmanager words (field stays out of the sentence)', () => {
+    const err = { response: { status: 422, data: { code: 'workflow_step_unknown_sm_status', message: 'x', step: 1, label: 'Kandidaten', field: 'status', value: 'archived', allowed } } }
+    expect(apiErrorMessage(err, t, 'fallback')).toBe('common|errors.workflowStepUnknownSmStatusStepLabel|1|Kandidaten|archived|actief, nietactief, intake')
+  })
+
+  it('names the step alone when the step has no label (label null)', () => {
+    const err = { response: { status: 422, data: { code: 'workflow_step_unknown_sm_status', message: 'x', step: 1, label: null, field: 'status', value: 'archived', allowed } } }
+    expect(apiErrorMessage(err, t, 'fallback')).toBe('common|errors.workflowStepUnknownSmStatusStep|1|archived|actief, nietactief, intake')
+  })
+
+  it('renders the bare translated sentence, never the server text, when the step is missing', () => {
+    const err = { response: { status: 422, data: { code: 'workflow_step_unknown_sm_status', message: 'server sentence', allowed } } }
+    expect(apiErrorMessage(err, t, 'fallback')).toBe('common|errors.workflowStepUnknownSmStatus|actief, nietactief, intake')
+  })
+})

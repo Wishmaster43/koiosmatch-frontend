@@ -102,6 +102,9 @@ const ERROR_CODE_KEYS: Record<string, string> = {
   // AI-AGENT-STEP-LANGUAGE-FE-1 (BE StepConfigChecks::aiAgentAudience via refuseStep, batch R1, 422): an AI agent step names an
   // audience outside InterviewLanguage::AUDIENCE_OPTIONS; the body carries step, label, field ('audience'), value and allowed.
   workflow_step_unknown_audience: 'errors.workflowStepUnknownAudience',
+  // SM-STATUS-LOOKUP-1 (BE StepConfigChecks via refuseStep, batch Y, 422): a Shiftmanager candidates step was saved with a
+  // status outside the lookup list and not a legacy alias; the body carries step, label, field ('status'), value and allowed.
+  workflow_step_unknown_sm_status: 'errors.workflowStepUnknownSmStatus',
   // TASK-STATUS-LOOKUP-EMPTY-422-FE-1 (BE bootstrap/app.php renderer for TaskStatusLookupEmptyException, batch N, 422): a task
   // create arrived while the bureau's task-status lookup is empty and no status_id was sent; the body is exactly {code, message}.
   task_status_lookup_empty: 'errors.taskStatusLookupEmpty',
@@ -243,6 +246,10 @@ export function apiErrorMessage(
   if (key === ERROR_CODE_KEYS.workflow_step_unknown_audience) {
     // AI-AGENT-STEP-LANGUAGE-FE-1: the field is 'audience' by contract, so the sentence names only the step, the value and the two allowed audiences.
     return stepValueRefusalMessage(err, t, fallback, { bare: 'errors.workflowStepUnknownAudience', step: 'errors.workflowStepUnknownAudienceStep', stepLabel: 'errors.workflowStepUnknownAudienceStepLabel' })
+  }
+  if (key === ERROR_CODE_KEYS.workflow_step_unknown_sm_status) {
+    // SM-STATUS-LOOKUP-1: the field is 'status' by contract, so the sentence names the step, the value and the allowed Shiftmanager words.
+    return stepValueRefusalMessage(err, t, fallback, { bare: 'errors.workflowStepUnknownSmStatus', step: 'errors.workflowStepUnknownSmStatusStep', stepLabel: 'errors.workflowStepUnknownSmStatusStepLabel' })
   }
   if (key === ERROR_CODE_KEYS.workflow_step_appointment_lookup_unknown) {
     // The refusal names the field (type | location), the offending value and the bureau's allowed list; without the list the server sentence is more honest.

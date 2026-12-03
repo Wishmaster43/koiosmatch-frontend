@@ -85,7 +85,8 @@ export function FieldInput({ field, value, onChange, variables, config, instruct
   if (field.type === 'lookup_select') {
     // field.placeholder overrides the generic "select…" copy for the clear/empty
     // option (VAC-CLEAR-1) — e.g. interview_start's "default from vacancy/application".
-    return <LookupSelectField value={value} onChange={onChange} fieldKey={field.key} endpoint={String(field.endpoint ?? '')} valueKey={typeof field.valueKey === 'string' ? field.valueKey : undefined} responseKey={typeof field.responseKey === 'string' ? field.responseKey : undefined} emptyLabel={field.placeholder ? fieldPlaceholder(t, i18n, field.placeholder) : undefined} />
+    return <LookupSelectField value={value} onChange={onChange} fieldKey={field.key} endpoint={String(field.endpoint ?? '')} valueKey={typeof field.valueKey === 'string' ? field.valueKey : undefined} responseKey={typeof field.responseKey === 'string' ? field.responseKey : undefined} emptyLabel={field.placeholder ? fieldPlaceholder(t, i18n, field.placeholder) : undefined}
+      legacyValues={field.legacyValues && typeof field.legacyValues === 'object' ? field.legacyValues as Record<string, string> : undefined} />
   }
   if (field.type === 'whatsapp_phone_number') {
     // Reads the sibling `channel` field from the full node config to filter to

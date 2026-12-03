@@ -909,6 +909,9 @@
     "workflowStepUnknownAudience": "Une étape d’agent IA nomme un public inconnu. Valeurs autorisées : {{allowed}}. Rien n’a été enregistré.",
     "workflowStepUnknownAudienceStep": "L’étape {{step}} : le public '{{value}}' est inconnu. Valeurs autorisées : {{allowed}}. Rien n’a été enregistré.",
     "workflowStepUnknownAudienceStepLabel": "L’étape {{step}} ({{label}}) : le public '{{value}}' est inconnu. Valeurs autorisées : {{allowed}}. Rien n’a été enregistré.",
+    "workflowStepUnknownSmStatus": "Une étape de candidats Shiftmanager nomme un statut inconnu. Valeurs autorisées : {{allowed}}. Rien n’a été enregistré.",
+    "workflowStepUnknownSmStatusStep": "L’étape {{step}} : le statut '{{value}}' est inconnu. Valeurs autorisées : {{allowed}}. Rien n’a été enregistré.",
+    "workflowStepUnknownSmStatusStepLabel": "L’étape {{step}} ({{label}}) : le statut '{{value}}' est inconnu. Valeurs autorisées : {{allowed}}. Rien n’a été enregistré.",
     "aiDisclosureMissing": "L’introduction de l’entretien ne contient pas la mention IA obligatoire ; modifiez le modèle avant de l’activer.",
     "fieldRequired": "{{field}} est obligatoire."
   },

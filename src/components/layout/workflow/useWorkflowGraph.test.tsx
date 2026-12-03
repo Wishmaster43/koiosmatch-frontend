@@ -176,6 +176,19 @@ describe('useWorkflowGraph · handleNodeRun surfaces a 422 reason', () => {
     await act(async () => { await result.current.handleNodeRun('n1', { type: 'candidates', config: {} }) })
     expect(result.current.nodes.find(n => n.id === 'n1')?.data.output).toEqual([{ id: 1 }])
   })
+
+  // SM-LIMIT-DEFAULT-1 (batch Y): the test route says when it clamped a Shiftmanager preview (sample_capped + sample_cap);
+  // the node keeps that beside its output, and an uncapped answer (false / null, every other module) leaves no meta.
+  it('keeps sample_capped and sample_cap on the node as outputMeta, and clears it on an uncapped answer', async () => {
+    mockedPost.mockResolvedValueOnce({ data: { output: [{ id: 1 }, { id: 2 }], sample_capped: true, sample_cap: 25 } })
+    const { result } = renderHook(() => useWorkflowGraph({ workflow: wf([{ id: 'n1', type: 'sm_candidates', config: {}, position: { x: 0, y: 0 } }]) }))
+    await act(async () => { await result.current.handleNodeRun('n1', { type: 'sm_candidates', config: {} }) })
+    expect(result.current.nodes.find(n => n.id === 'n1')?.data.output).toEqual([{ id: 1 }, { id: 2 }])
+    expect(result.current.nodes.find(n => n.id === 'n1')?.data.outputMeta).toEqual({ sampleCapped: true, sampleCap: 25 })
+    mockedPost.mockResolvedValueOnce({ data: { output: [{ id: 1 }], sample_capped: false, sample_cap: null } })
+    await act(async () => { await result.current.handleNodeRun('n1', { type: 'sm_candidates', config: {} }) })
+    expect(result.current.nodes.find(n => n.id === 'n1')?.data.outputMeta).toBeUndefined()
+  })
 })
 
 // WORKFLOW-CONNECT-SPLICE-1 (smoke 21-11): the FAB append already draws A→B, so the editor's edge drag between the
