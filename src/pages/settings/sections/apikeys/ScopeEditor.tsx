@@ -4,6 +4,13 @@
  * controlled: it renders `value` (an { entity: level } map) and reports edits via
  * onChange — the parent decides when/how to persist. Off = entity absent = no access.
  *
+ * X-25 (03-12): the ROWS follow the backend's scope-entity list (the keys of the
+ * `levelsByEntity` hint that GET /api-keys/scope-entities fills, in server order), so an
+ * entity the partner API does not gate can no longer appear as a toggle that does nothing
+ * and an entity the FE seed lacks can no longer stay ungrantable; the SCOPE_ENTITIES seed is
+ * only the face while the hint is loading or failed, and a stored grant on an entity the
+ * list no longer carries stays visible so it can be revoked.
+ *
  * The permission-level picker uses the shared SearchSelect (audit finding, §4/§11 —
  * was a bare native <select>): single-select via closeOnToggle + searchable={false},
  * with `disabled` forwarded to SearchSelect's own default trigger face (no custom
@@ -25,7 +32,18 @@ interface ScopeEditorProps {
 // SCOPE-LEVEL-READONLY-1: `levelsByEntity` ({ entity: level[] }) is the backend's hint of the
 // levels it offers per entity (useScopeEntityLevels); absent or empty = every level, as before.
 export default function ScopeEditor({ value = {}, onChange, levelsByEntity = {} }: ScopeEditorProps) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
+
+  // Row order: the backend list when loaded (its order), else the seed; a stored grant on an
+  // entity neither carries is appended so it stays revocable (a scope is never hidden).
+  const listed = Object.keys(levelsByEntity)
+  const base: string[] = listed.length ? listed : SCOPE_ENTITIES
+  const rows = [...base, ...Object.keys(value).filter((entity) => !base.includes(entity))]
+
+  // The row label: the translated scope name, or the bare entity id for a backend entity
+  // whose label has not shipped yet (never the i18n key path on screen).
+  const labelFor = (entity: string): string =>
+    i18n.exists(`settings:apiKeys.scopes.${entity}`) ? t(`apiKeys.scopes.${entity}`) : entity
 
   // The levels offered for one entity: the hint filtered to known levels, else all of them.
   // SCOPE-LEVEL-READONLY-2: a hint KEY present with an EMPTY array means "no level offered
@@ -59,7 +77,7 @@ export default function ScopeEditor({ value = {}, onChange, levelsByEntity = {} 
 
   return (
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-      {SCOPE_ENTITIES.map((entity: string, i: number) => {
+      {rows.map((entity, i) => {
         const level = value[entity]
         const on = Boolean(level)
         // Disabled only blocks turning ON; an existing grant (`on`) stays toggleable so it
@@ -73,7 +91,7 @@ export default function ScopeEditor({ value = {}, onChange, levelsByEntity = {} 
             {/* SCOPE-LEVEL-READONLY-2: an entity with no offered level can't be turned ON — an honest title explains why; a stored grant stays revocable. */}
             <Toggle checked={on} onChange={() => toggle(entity)} disabled={disabled} title={disabled ? t('apiKeys.scopes.noLevelOffered') : undefined} />
             <span style={{ flex: 1, fontSize: 13, color: on ? 'var(--text)' : 'var(--text-muted)', fontWeight: on ? 500 : 400 }}>
-              {t(`apiKeys.scopes.${entity}`)}
+              {labelFor(entity)}
             </span>
             {/* Herhaal-audit r4 finding 5: SearchSelect's own default single-pick
                 trigger face (closeOnToggle, no renderTrigger) — never a hand-painted
@@ -82,12 +100,12 @@ export default function ScopeEditor({ value = {}, onChange, levelsByEntity = {} 
                 the picked LEVEL ("Read"). */}
             {options.length === 0 ? (
               // No level offered at all (SCOPE-LEVEL-READONLY-2): an honest muted notice, never a picker.
-              <BodyText as="span" style={{ color: 'var(--text-muted)' }} aria-label={t(`apiKeys.scopes.${entity}`)}>
+              <BodyText as="span" style={{ color: 'var(--text-muted)' }} aria-label={labelFor(entity)}>
                 {t('apiKeys.scopes.noLevelOffered')}
               </BodyText>
             ) : options.length === 1 ? (
               // One offered level = nothing to pick (§3 no fake affordance): the level reads as text.
-              <BodyText as="span" style={{ color: on ? 'var(--text)' : 'var(--text-muted)' }} aria-label={t(`apiKeys.scopes.${entity}`)}>
+              <BodyText as="span" style={{ color: on ? 'var(--text)' : 'var(--text-muted)' }} aria-label={labelFor(entity)}>
                 {t(`apiKeys.level.${options[0]}`)}
               </BodyText>
             ) : (
@@ -99,7 +117,7 @@ export default function ScopeEditor({ value = {}, onChange, levelsByEntity = {} 
                 searchable={false}
                 disabled={!on}
                 triggerLabel={t(`apiKeys.level.${level ?? options[0]}`)}
-                triggerAriaLabel={t(`apiKeys.scopes.${entity}`)}
+                triggerAriaLabel={labelFor(entity)}
               />
             )}
           </div>

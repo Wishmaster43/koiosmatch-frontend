@@ -9,6 +9,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import ScopeEditor from './ScopeEditor'
+import { SCOPE_ENTITIES } from './constants'
 
 const st = (key: string, opts?: object) => i18n.t(key, { ns: 'settings', ...opts })
 
@@ -73,10 +74,10 @@ describe('ScopeEditor', () => {
 // offered level renders as text (no dead picker), the default level follows the hint.
 describe('ScopeEditor · offered levels (SCOPE-LEVEL-READONLY-1)', () => {
   it('renders a read-only entity as plain text instead of a picker', () => {
-    render(<ScopeEditor value={{ company: 'read' }} onChange={() => {}} levelsByEntity={{ company: ['read'] }} />)
+    render(<ScopeEditor value={{ company: 'read' }} onChange={() => {}} levelsByEntity={{ company: ['read'], candidates: ['read', 'read_write'] }} />)
     expect(screen.queryByRole('button', { name: st('apiKeys.scopes.company') })).toBeNull()
     expect(screen.getByLabelText(st('apiKeys.scopes.company'))).toHaveTextContent(st('apiKeys.level.read'))
-    // Other rows keep their picker.
+    // Other LISTED rows keep their picker (X-25: the rows are the hint's keys).
     expect(screen.getByRole('button', { name: st('apiKeys.scopes.candidates') })).toBeInTheDocument()
   })
 
@@ -105,7 +106,7 @@ describe('ScopeEditor · empty hint disables the row (SCOPE-LEVEL-READONLY-2)', 
   it('disables the toggle and never posts the entity when the hint is []', async () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
-    render(<ScopeEditor value={{}} onChange={onChange} levelsByEntity={{ documents: [] }} />)
+    render(<ScopeEditor value={{}} onChange={onChange} levelsByEntity={{ documents: [], candidates: ['read', 'read_write'] }} />)
 
     const switches = screen.getAllByRole('switch')
     const documentsSwitch = switches.find((s) => s.closest('div')?.textContent?.includes(st('apiKeys.scopes.documents')))
@@ -114,7 +115,7 @@ describe('ScopeEditor · empty hint disables the row (SCOPE-LEVEL-READONLY-2)', 
     await user.click(documentsSwitch!)
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByLabelText(st('apiKeys.scopes.documents'))).toHaveTextContent(st('apiKeys.scopes.noLevelOffered'))
-    // Other rows keep their picker.
+    // Other LISTED rows keep their picker (X-25: the rows are the hint's keys).
     expect(screen.getByRole('button', { name: st('apiKeys.scopes.candidates') })).toBeInTheDocument()
   })
 
@@ -131,5 +132,41 @@ describe('ScopeEditor · empty hint disables the row (SCOPE-LEVEL-READONLY-2)', 
 
     await user.click(documentsSwitch!)
     expect(onChange).toHaveBeenCalledWith(expect.not.objectContaining({ documents: expect.anything() }))
+  })
+})
+
+// X-25: the rows follow the backend's scope-entity list once the level hint is loaded.
+describe('ScopeEditor rows follow the backend scope list (X-25)', () => {
+  it('renders exactly the entities the hint lists, in server order', () => {
+    const { container } = render(
+      <ScopeEditor value={{}} onChange={() => {}} levelsByEntity={{ vacancies: ['read'], candidates: ['read', 'read_write'] }} />,
+    )
+    expect(screen.getAllByRole('switch')).toHaveLength(2)
+    const text = container.textContent ?? ''
+    expect(text.indexOf(st('apiKeys.scopes.vacancies'))).toBeGreaterThanOrEqual(0)
+    expect(text.indexOf(st('apiKeys.scopes.vacancies'))).toBeLessThan(text.indexOf(st('apiKeys.scopes.candidates')))
+    expect(screen.queryByText(st('apiKeys.scopes.orders'))).toBeNull()
+  })
+
+  it('keeps a stored grant on an entity the backend no longer lists, so it can be revoked', async () => {
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<ScopeEditor value={{ orders: 'read' }} onChange={onChange} levelsByEntity={{ candidates: ['read', 'read_write'] }} />)
+    expect(screen.getAllByRole('switch')).toHaveLength(2)
+    expect(screen.getByText(st('apiKeys.scopes.orders'))).toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('switch')[1])
+    expect(onChange).toHaveBeenCalledWith({})
+  })
+
+  it('falls back to the seed list while the hint is empty (loading or failed)', () => {
+    render(<ScopeEditor value={{}} onChange={() => {}} />)
+    expect(screen.getAllByRole('switch')).toHaveLength(SCOPE_ENTITIES.length)
+  })
+
+  it('shows the bare entity id for a backend entity whose label has not shipped', () => {
+    render(<ScopeEditor value={{}} onChange={() => {}} levelsByEntity={{ brand_new_scope: ['read'] }} />)
+    expect(screen.getByText('brand_new_scope')).toBeInTheDocument()
+    expect(screen.queryByText('apiKeys.scopes.brand_new_scope')).toBeNull()
   })
 })

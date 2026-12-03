@@ -6,7 +6,10 @@
  * the toggles here are UX only. Labels are translated via apiKeys.scopes.<entity>.
  */
 
-// Domain entities shown as rows in the Access tab (order = display order).
+// Seed of the Access-tab rows: ExternalApiKey::ENTITIES (backend App\Models\ExternalApiKey) in its
+// order, 39 entries measured 03-12. X-25: the rendered rows come from GET /api-keys/scope-entities
+// (useScopeEntityLevels); this list is only the face while that hint is loading or failed, so it
+// mirrors the backend list exactly and the grid does not reorder once the hint lands.
 export const SCOPE_ENTITIES = [
   'candidates',
   'customers',
@@ -18,6 +21,12 @@ export const SCOPE_ENTITIES = [
   'orders',
   'shifts',
   'shift_schedulings',
+  // Candidate dossier content scopes.
+  'candidate_notes',
+  'candidate_documents',
+  'candidate_conversations',
+  'candidate_educations',
+  'candidate_references',
   'contracts',
   'documents',
   'reporting',
@@ -30,12 +39,22 @@ export const SCOPE_ENTITIES = [
   // company profile + locations (`company`) and its users (`users`).
   'company',
   'users',
-  // Dossier content scopes — see ExternalApiKey::ENTITIES (backend App\Models\ExternalApiKey).
-  'candidate_notes',
-  'candidate_documents',
-  'candidate_conversations',
-  'candidate_educations',
-  'candidate_references',
+  // Dossier content scopes of the other entities (BE ENTITIES tail; all fifteen absent on the FE until 03-12).
+  'customer_documents',
+  'customer_notes',
+  'vacancy_documents',
+  'vacancy_notes',
+  'match_documents',
+  'match_notes',
+  'application_documents',
+  'application_notes',
+  'opportunity_documents',
+  'opportunity_notes',
+  'task_documents',
+  'task_notes',
+  'contact_documents',
+  'contact_conversations',
+  'call_list_documents',
 ]
 
 // Permission level per scope. 'none' = the entity toggle is off (no access).
