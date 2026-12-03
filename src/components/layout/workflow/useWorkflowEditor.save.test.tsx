@@ -43,7 +43,8 @@ describe('useWorkflowEditor · handleSave payload (denormalized per trigger)', (
     expect(closeAfter).toBe(false)
     expect(payload.trigger_config).toBeUndefined()
     expect(payload.status).toBe('draft')
-    expect(payload.steps).toEqual([{ id: 'n1', type: 'candidates', config: {}, position: { x: 0, y: 0 }, next: [] }])
+    // DEFAULT-PERSIST-2: the saved config carries the schema defaults the panel showed (the candidates module's action selector).
+    expect(payload.steps).toEqual([{ id: 'n1', type: 'candidates', config: { action: 'Ophalen' }, position: { x: 0, y: 0 }, next: [] }])
   })
 
   it('Webhook trigger: handleSave(true) passes closeAfter through and sets trigger_config.webhook_id', async () => {

@@ -8,6 +8,7 @@
 
 import type { WorkflowStep, FlowNode, FlowEdge, FilterCondition, FilterConditionGroup, EdgeFilters } from '@/types/workflow'
 import { normalizeLegacyConfigValues } from './constants'
+import { defaultConfigFor } from './moduleDefaults'
 
 // Stable id for a freshly created node. A REAL uuid: the backend honours the
 // editor's step id on create but validates it as uuid (steps.*.id) — a non-uuid
@@ -100,7 +101,11 @@ export function flowToSteps(nodes: FlowNode[], edges: FlowEdge[]): WorkflowStep[
   return ordered.map(n => ({
     id:       n.id,
     type:     n.data.type,
-    config:   n.data.config,
+    // DEFAULT-PERSIST-2: a node saved before its schema carried a default (or seeded with an empty
+    // config) persists what the panel SHOWS: the schema defaults under the stored values. The engine
+    // never merges schema defaults itself (Yesway 03-12: the panel showed Max. items 500, the engine
+    // synced 25). Explicit values always win; only the missing keys are filled.
+    config:   { ...defaultConfigFor(n.data.type ?? ''), ...n.data.config },
     ...(typeof n.data.label === 'string' && n.data.label ? { label: n.data.label } : {}),
     position: n.position,
     next:     edges.filter(e => e.source === n.id && validIds.has(e.target)).map(e => ({

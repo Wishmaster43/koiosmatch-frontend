@@ -193,6 +193,23 @@ describe('stepsToFlow', () => {
 
 // ── flowToSteps ──────────────────────────────────────────────────────────────
 describe('flowToSteps', () => {
+  // DEFAULT-PERSIST-2: a saved node with an empty config persists its schema defaults (what the panel shows).
+  it('fills the missing schema defaults of an existing node on save and keeps explicit values', () => {
+    const nodes: FlowNode[] = [
+      { id: 'a', type: 'module', position: { x: 0, y: 0 }, data: { type: 'sm_candidates', config: {} } },
+      { id: 'b', type: 'module', position: { x: 220, y: 0 }, data: { type: 'sm_candidates', config: { limit: 25, connection_id: 'c-1' } } },
+    ]
+    const steps = flowToSteps(nodes, [mkEdge('a', 'b')])
+    expect(steps.find(s => s.id === 'a')?.config).toEqual({ status: 'alle', limit: 500, order_by: 'naam' })
+    expect(steps.find(s => s.id === 'b')?.config).toEqual({ status: 'alle', limit: 25, order_by: 'naam', connection_id: 'c-1' })
+  })
+
+  // A type unknown to the registry (no schema, so no defaults) persists its config verbatim.
+  it('leaves the config of a type without a schema untouched', () => {
+    const nodes: FlowNode[] = [{ id: 'a', type: 'module', position: { x: 0, y: 0 }, data: { type: 'not_in_registry', config: { search: 'x' } } }]
+    expect(flowToSteps(nodes, [])[0].config).toEqual({ search: 'x' })
+  })
+
   const node = (id: string, x: number): FlowNode =>
     ({ id, type: 'module', position: { x, y: 0 }, data: { type: 'candidates', config: {} } })
 
@@ -394,7 +411,8 @@ describe('stepsToFlow → flowToSteps keeps hidden config keys', () => {
   it('keeps mail_category on an email step', () => {
     const steps = [{ id: 's1', type: 'email_send', config: { subject: 'x', mail_category: 'rejection' } }] as unknown as WorkflowStep[]
     const { nodes, edges } = stepsToFlow(steps)
-    expect(flowToSteps(nodes, edges)[0].config).toEqual({ subject: 'x', mail_category: 'rejection' })
+    // DEFAULT-PERSIST-2 adds the schema defaults beside them; the hidden key itself must survive.
+    expect(flowToSteps(nodes, edges)[0].config).toMatchObject({ subject: 'x', mail_category: 'rejection' })
   })
 })
 
