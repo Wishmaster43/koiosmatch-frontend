@@ -9,7 +9,7 @@
  * onChange contract) so tests can drive it without pointer-drag geometry.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
 import type { TFunction } from 'i18next'
@@ -125,9 +125,17 @@ describe('MatchingTab · template pick → weights preview + PATCH payload', () 
     render(<Harness />)
     await waitFor(() => screen.getByText('matching.profile'))
     expect(screen.getByText(/matching.basedOn/)).toBeInTheDocument()
+    // MATCHINGTAB-FLAKE-1 (CI 03-12, red once on a saturated runner, green on rerun): the detail
+    // arrives from a promise outside act, so MatchingTab's mount effect (MatchingTab.tsx:37,
+    // setWeights from v.matchWeights) can still be pending when the profile text is already in
+    // the DOM; a slider change made in that window is overwritten by the late effect and the
+    // PATCH carried the template weights (location 1). Flush the passive effects first, and
+    // pin the slider value before saving so a repeat fails at the drag, not at the request.
+    await act(async () => {})
 
     // Manual override — drag the location slider away from the template's preset value.
     fireEvent.change(screen.getByLabelText('matching.dim.location'), { target: { value: '3' } })
+    expect(screen.getByLabelText('matching.dim.location')).toHaveValue('3')
 
     // A manual weight edit is no longer a template snapshot — the server clears provenance.
     mockPatch.mockResolvedValue({ data: { data: rawDetail({
