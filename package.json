@@ -20,6 +20,7 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "smoke": "node e2e/run.mjs",
     "smoke:career": "node e2e/careersite.mjs",
+    "smoke:docker": "bash scripts/docker-smoke.sh",
     "dev:career": "vite --config careersite/vite.config.ts",
     "build:career": "vite build --config careersite/vite.config.ts",
     "test:career": "vitest run --config careersite/vite.config.ts",

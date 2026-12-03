@@ -1,0 +1,28 @@
+# DOCKER-FE-1: keep the build context small and free of env files and build output. Tests, the e2e suite and the repo
+# tooling never reach `vite build`; docker/ stays IN the context because the Dockerfile copies the nginx files from it.
+.git
+.github
+.githooks
+.claude
+.vscode
+.idea
+node_modules
+dist
+dist-ssr
+dist-careersite
+coverage
+test-results
+e2e
+scripts
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+careersite/.env
+careersite/.env.*
+!careersite/.env.example
+**/*.test.*
+**/*.testKit.*
+src/test
+careersite/src/test
