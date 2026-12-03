@@ -14,6 +14,9 @@ import i18n from '@/i18n'
 
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(key, { ns: 'reports', ...opts })
 
+// SM-REPORT-LASTSYNC-1: the header row's far-right stamp reads the connection's last sync through this hook.
+vi.mock('@/components/shiftmanager/useSmLastSync', () => ({ useSmLastSync: () => '2026-12-03T15:32:11.000Z' }))
+
 vi.mock('@/context/RightPanelContext', () => ({
   useRightPanel: () => ({ registerFilters: vi.fn(), unregisterFilters: vi.fn() }),
 }))
@@ -60,5 +63,17 @@ describe('CandidatesReport · header pills (SM-STATS-2, one population)', () => 
     // char), a false positive here since 40 is a plain candidate count, not a colour.
     expect(screen.getByText([40, t('report.deregisteredWord')].join(' '))).toBeInTheDocument()
     expect(screen.getByText(`250 ${t('report.totalWord')}`)).toBeInTheDocument()
+  })
+
+  it('shows the last Shiftmanager sync moment at the far right of the same header row (SM-REPORT-LASTSYNC-1)', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><CandidatesReport /></QueryClientProvider>)
+    await waitFor(() => expect(screen.getByText(`180 ${t('report.activeWord')}`)).toBeInTheDocument())
+    const stamp = screen.getByTestId('sm-last-sync')
+    const template = i18n.t('reportHeader.lastSync', { ns: 'shiftmanager', date: '__DATE__' })
+    const pattern = new RegExp('^' + template.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('__DATE__', '\\d{2}-\\d{2}-\\d{4} \\d{2}:\\d{2}') + '$')
+    expect(stamp.textContent ?? '').toMatch(pattern)
+    expect(stamp).toHaveStyle({ marginLeft: 'auto' })
+    expect(stamp.parentElement).toBe(screen.getByText(t('report.title')).parentElement)
   })
 })

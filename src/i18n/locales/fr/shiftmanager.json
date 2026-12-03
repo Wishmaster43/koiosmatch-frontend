@@ -200,6 +200,9 @@
     },
     "empty": "Aucun poste dans cette sélection"
   },
+  "reportHeader": {
+    "lastSync": "Dernière synchronisation Shiftmanager {{date}}"
+  },
   "customersReport": {
     "title": "Rapport clients",
     "activeWord": "actifs",

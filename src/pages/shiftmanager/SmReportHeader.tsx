@@ -9,12 +9,13 @@
  */
 import type { CSSProperties, ReactNode } from 'react'
 import Spinner from '@/components/ui/Spinner'
+import SmLastSyncStamp from '@/components/shiftmanager/SmLastSyncStamp'
 
 // Measured huisstijl exemption (20/700, not the 15/600 PageTitle pattern the
 // lint selectors watch for) — moved verbatim, not converted, per this lane's brief.
 const REPORT_TITLE_STYLE: CSSProperties = { fontSize: 20, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.3px', flexShrink: 0 }
 
-// Title + a vertical divider + caller-supplied meta content, or a loading spinner while the underlying data has not arrived yet.
+// Title + a vertical divider + caller-supplied meta content, or a loading spinner while the underlying data has not arrived yet; the last-sync stamp sits at the far right in both states.
 export function SmReportHeader({ title, loading, children }: { title: string; loading: boolean; children: ReactNode }) {
   return (
     <div className="flex items-center gap-4 mb-6">
@@ -26,6 +27,7 @@ export function SmReportHeader({ title, loading, children }: { title: string; lo
         </>
       )}
       {loading && <span style={{ color: 'var(--border)' }}><Spinner size={14} /></span>}
+      <SmLastSyncStamp />
     </div>
   )
 }

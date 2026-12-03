@@ -200,6 +200,9 @@
     },
     "empty": "No hay turnos en esta selección"
   },
+  "reportHeader": {
+    "lastSync": "Última sincronización de Shiftmanager {{date}}"
+  },
   "customersReport": {
     "title": "Informe de clientes",
     "activeWord": "activos",

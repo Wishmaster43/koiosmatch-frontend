@@ -18,6 +18,7 @@ import Spinner from '@/components/ui/Spinner'
 import { PageTitle } from '@/components/ui/typography'
 import type { SmDrillItem } from '@/types/shiftmanager'
 import SmReportStatusBadge from '@/components/shiftmanager/SmReportStatusBadge'
+import SmLastSyncStamp from '@/components/shiftmanager/SmLastSyncStamp'
 import { distinctSortedValues } from '@/components/reports/distinctSortedValues'
 
 // Renders the KPI blocks and shifts chart, registers filters into the right panel, and opens a drill-down drawer on KPI click.
@@ -147,6 +148,7 @@ export default function CustomersReport() {
           </>
         )}
         {loading && <span style={{ color: 'var(--border)' }}><Spinner size={14} /></span>}
+        <SmLastSyncStamp />
       </div>
 
       <SmTreeNotices error={error} truncated={truncated} onRetry={reload} />

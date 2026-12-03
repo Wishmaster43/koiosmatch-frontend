@@ -200,6 +200,9 @@
     },
     "empty": "Geen diensten in deze selectie"
   },
+  "reportHeader": {
+    "lastSync": "Laatste Shiftmanager-sync {{date}}"
+  },
   "customersReport": {
     "title": "Klanten rapport",
     "activeWord": "actief",

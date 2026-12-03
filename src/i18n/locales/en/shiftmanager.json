@@ -200,6 +200,9 @@
     },
     "empty": "No shifts in this selection"
   },
+  "reportHeader": {
+    "lastSync": "Last Shiftmanager sync {{date}}"
+  },
   "customersReport": {
     "title": "Customers report",
     "activeWord": "active",

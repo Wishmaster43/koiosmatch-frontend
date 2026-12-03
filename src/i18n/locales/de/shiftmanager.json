@@ -200,6 +200,9 @@
     },
     "empty": "Keine Schichten in dieser Auswahl"
   },
+  "reportHeader": {
+    "lastSync": "Letzte Shiftmanager-Synchronisation {{date}}"
+  },
   "customersReport": {
     "title": "Kundenbericht",
     "activeWord": "aktiv",

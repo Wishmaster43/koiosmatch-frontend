@@ -14,6 +14,8 @@ const reload = vi.fn()
 const tree = vi.hoisted(() => ({ value: { customers: [], loading: false, error: false, truncated: false } as Record<string, unknown> }))
 vi.mock('@/hooks/useSmCustomerTree', () => ({ useSmCustomerTree: () => ({ ...tree.value, reload }) }))
 vi.mock('@/components/shiftmanager/ShiftsChartsBlock', () => ({ default: () => null }))
+// The header's last-sync stamp is a react-query hook; these renders carry no QueryClient (SM-REPORT-LASTSYNC-1).
+vi.mock('@/components/shiftmanager/useSmLastSync', () => ({ useSmLastSync: () => null }))
 vi.mock('@/components/settings/ModuleView', () => ({ default: () => null }))
 vi.mock('@/context/RightPanelContext', () => ({
   useRightPanel: () => ({ registerFilters: vi.fn(), unregisterFilters: vi.fn() }),

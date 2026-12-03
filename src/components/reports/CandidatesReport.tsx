@@ -21,6 +21,7 @@ import DrillDownDrawer     from './DrillDownDrawer'
 import { useRightPanel }   from '@/context/RightPanelContext'
 import { SM_STATUS, statusOf, normalizeSmStatus } from '@/lib/smStatus'
 import SmReportStatusBadge from '@/components/shiftmanager/SmReportStatusBadge'
+import SmLastSyncStamp from '@/components/shiftmanager/SmLastSyncStamp'
 
 // Fixed deregistered-status filter for the "end of employment" charts — never
 // changes via a setter, so it lives as a module-scope constant, not state.
@@ -280,6 +281,7 @@ export default function CandidatesReport() {
             </div>
           </>
         )}
+        <SmLastSyncStamp />
       </div>
 
       {/* ── KPI row ────────────────────────────────────────────────────────────── */}
