@@ -4952,7 +4952,8 @@
       "loadError": "Instellingen laden mislukt.",
       "saveError": "Opslaan mislukt.",
       "secretPendingClear": "Wordt gewist bij opslaan",
-      "undoClear": "Wissen ongedaan maken"
+      "undoClear": "Wissen ongedaan maken",
+      "testThrottled": "Te veel tests achter elkaar. Wacht een minuut en probeer het opnieuw."
     },
     "reason": {
       "limit_reached": "Deze koppeling heeft de ingestelde limiet bereikt. Probeer het later opnieuw.",

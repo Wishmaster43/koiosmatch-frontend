@@ -4953,7 +4953,8 @@
       "loadError": "Caricamento delle impostazioni non riuscito.",
       "saveError": "Salvataggio non riuscito.",
       "secretPendingClear": "Verrà cancellata al salvataggio",
-      "undoClear": "Annulla cancellazione"
+      "undoClear": "Annulla cancellazione",
+      "testThrottled": "Troppi test di seguito. Attendi un minuto e riprova."
     },
     "reason": {
       "limit_reached": "Questa connessione ha raggiunto il limite configurato. Riprova più tardi.",

@@ -1,7 +1,7 @@
 /**
  * IntegrationConnectionCard.test — proves the PUT/POST REQUEST shapes per
  * CLAUDE.md §13 (secret write/leave/clear, two_way round-trip), the per-
- * connector field spec, the 422 test-failure render and the success render.
+ * connector field spec, the ok:false test-failure render (TEST-200-1) and the success render.
  * './integrationsApi' is mocked (not axios) — the component talks to that
  * module directly.
  */
@@ -171,12 +171,10 @@ describe('test connection', () => {
     expect(mockTest).toHaveBeenCalledWith('shiftmanager', 'token_api')
   })
 
-  // 422: renders the reason-code label, the server message and the correlation id.
-  it('shows the reason, message and correlation id on a 422', async () => {
+  // TEST-200-1: a failed probe is a 200 whose body says ok:false; the block line reads reason, message and correlation id.
+  it('shows the reason, message and correlation id on a 200 ok:false answer', async () => {
     mockGet.mockResolvedValue({ ...SM_GET, base_url: null, has_api_key: false, connected_as: null })
-    mockTest.mockRejectedValue({
-      response: { data: { ok: false, reason_code: 'auth_failed', message: 'Invalid API key.', correlation_id: 'corr-123' } },
-    })
+    mockTest.mockResolvedValue({ ok: false, reason_code: 'auth_failed', message: 'Invalid API key.', correlation_id: 'corr-123' })
     const user = userEvent.setup()
     await renderCard('shiftmanager')
 

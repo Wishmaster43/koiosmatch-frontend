@@ -86,30 +86,33 @@ describe('POST /integrations/{connector}/test', () => {
   it('POSTs the test route and returns the success body', async () => {
     mockPost.mockResolvedValue({ data: { data: { ok: true, connected_as: 'Bureau X', details: {} } } })
     const result = await testIntegration('helloflex')
-    // IDEMP-KEY-BODYLESS-1: a per-click key alongside the existing quietStatuses config.
+    // IDEMP-KEY-BODYLESS-1: a per-click key alongside the quiet 429 (TEST-200-1: the throttle is the only quiet refusal).
     expect(mockPost).toHaveBeenCalledWith('/integrations/helloflex/test', undefined, expect.objectContaining({
-      quietStatuses: [422],
+      quietStatuses: [429],
       headers: expect.objectContaining({ 'Idempotency-Key': expect.any(String) }),
     }))
     expect(result).toEqual({ ok: true, connected_as: 'Bureau X', details: {} })
   })
 
-  // SM-TEST-PER-BLOCK-1: a block test carries { block } as the body; the idempotency key and quiet 422 stay.
+  // SM-TEST-PER-BLOCK-1: a block test carries { block } as the body; the idempotency key and the quiet 429 stay.
   it('POSTs { block } when one Shiftmanager credential block is tested', async () => {
     mockPost.mockResolvedValue({ data: { data: { ok: true, connected_as: 'company acme', results: { token_api: { ok: false, reason_code: 'not_configured' }, company_api: { ok: true, connected_as: 'company acme' } } } } })
     await testIntegration('shiftmanager', 'company_api')
     expect(mockPost).toHaveBeenCalledWith('/integrations/shiftmanager/test', { block: 'company_api' }, expect.objectContaining({
-      quietStatuses: [422],
+      quietStatuses: [429],
       headers: expect.objectContaining({ 'Idempotency-Key': expect.any(String) }),
     }))
   })
 
-  // 422 failure: the axios error is thrown as-is so callers read error.response.data.
-  it('throws the axios error on 422 so callers read error.response.data', async () => {
-    const axiosError = {
-      isAxiosError: true,
-      response: { status: 422, data: { ok: false, reason_code: 'auth_failed', message: 'Auth failed.', correlation_id: 'corr-1' } },
-    }
+  // TEST-200-1: a failed probe is a 200 whose body says ok:false (reason, message, correlation id); it resolves as the result.
+  it('resolves the ok:false body of a 200 failure answer as the result, never thrown', async () => {
+    mockPost.mockResolvedValue({ data: { ok: false, reason_code: 'auth_failed', message: 'Auth failed.', correlation_id: 'corr-1' } })
+    await expect(testIntegration('werkzoeken')).resolves.toEqual({ ok: false, reason_code: 'auth_failed', message: 'Auth failed.', correlation_id: 'corr-1' })
+  })
+
+  // A request-level refusal (the route's own 10-a-minute throttle) still throws as-is so the hook reads error.response.status.
+  it('throws the axios error on a 429 throttle so callers read error.response.status', async () => {
+    const axiosError = { isAxiosError: true, response: { status: 429, data: { message: 'Too Many Attempts.' } } }
     mockPost.mockRejectedValue(axiosError)
     await expect(testIntegration('werkzoeken')).rejects.toBe(axiosError)
   })

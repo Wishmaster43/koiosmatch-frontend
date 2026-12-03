@@ -4952,7 +4952,8 @@
       "loadError": "Failed to load settings.",
       "saveError": "Saving failed.",
       "secretPendingClear": "Will be cleared on save",
-      "undoClear": "Undo clear"
+      "undoClear": "Undo clear",
+      "testThrottled": "Too many tests in a row. Wait a minute and try again."
     },
     "reason": {
       "limit_reached": "This connector has reached its configured limit. Try again later.",

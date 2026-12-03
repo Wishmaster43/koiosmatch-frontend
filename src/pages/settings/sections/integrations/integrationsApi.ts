@@ -8,6 +8,7 @@
  */
 import api, { unwrap, unwrapList } from '@/lib/api'
 import { withIdempotencyKey } from '@/lib/idempotency'
+import type { operations } from '@/types/api-generated'
 
 // The three supported connectors (contract §1).
 export type ConnectorId = 'shiftmanager' | 'helloflex' | 'werkzoeken'
@@ -102,9 +103,10 @@ export interface DualTestResult {
   correlation_id?: string
 }
 
-// The OLD single-outcome shape stays valid until the BE lands SM-CREDS-2's
-// dual `results` shape on this route (contract: both are accepted).
-export type TestResult = TestSuccess | DualTestResult
+// TEST-200-1 (BE b46c1697c, IntegrationController::test): EVERY probe outcome is a 200 whose body says
+// ok true (TestSuccess) or ok false (TestFailure, as `limit_reached` always did); Shiftmanager answers the
+// dual `results` shape next to it. A 422 is request validation only (a foreign or invalid `block`).
+export type TestResult = TestSuccess | TestFailure | DualTestResult
 
 // A single tenant mapping row (contract "Mappings").
 export interface MappingRow {
@@ -172,18 +174,19 @@ export async function putIntegrationSettings<C extends ConnectorId>(
 }
 
 // SM-TEST-PER-BLOCK-1 (Danny 03-12): the Shiftmanager card tests each credential block behind its own button.
-export type SmTestBlock = 'token_api' | 'company_api'
+// The body is the spec's own shape (operations.postIntegrationsConnectorTest, §10): `block` names the one
+// credential block to probe, absent = the whole card (BE IntegrationTestRequest.php, Shiftmanager only).
+type TestBody = NonNullable<operations['postIntegrationsConnectorTest']['requestBody']>['content']['application/json']
+export type SmTestBlock = NonNullable<TestBody['block']>
 
-// Trigger a live connection test. On 422 the axios error is thrown as-is so
-// callers read error.response.data (TestFailure shape) themselves.
-// `block` (Shiftmanager only) names the credential block the user asked to test. Hand-written body: the
-// generated spec carries none for this route. The BE probes both blocks and ignores an unknown body key
-// until it honours `block` (asked of CMBE 03-12); the caller reads its own block out of `results` either way.
+// Trigger a live connection test. TEST-200-1: the answer is always a 200 whose `ok` tells the outcome, so the
+// resolved body IS the result for every probe outcome; only a request-level refusal still throws (403 module or
+// permission, 404 connector, 422 block validation, 429: the route has its own 10-a-minute throttle bucket).
+// quietStatuses: the throttle is a caller-rendered outcome, so the A-7 dev guard must not double it with a toast.
+// IDEMP-KEY-BODYLESS-1: a click-triggered connection test gets a per-submit key.
 export async function testIntegration(connector: ConnectorId, block?: SmTestBlock): Promise<TestResult> {
-  // quietStatuses: the 422 is a contract-expected, caller-rendered outcome —
-  // the A-7 dev guard must not double it with a raw toast (house convention).
-  // IDEMP-KEY-BODYLESS-1: a click-triggered connection test — a per-submit key.
-  const res = await api.post(`/integrations/${connector}/test`, block ? { block } : undefined, withIdempotencyKey({ quietStatuses: [422] }))
+  const body: TestBody | undefined = block ? { block } : undefined
+  const res = await api.post(`/integrations/${connector}/test`, body, withIdempotencyKey({ quietStatuses: [429] }))
   return unwrap<TestResult>(res)
 }
 

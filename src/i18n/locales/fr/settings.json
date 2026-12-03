@@ -4952,7 +4952,8 @@
       "loadError": "Échec du chargement des paramètres.",
       "saveError": "Échec de l’enregistrement.",
       "secretPendingClear": "Sera effacée à l’enregistrement",
-      "undoClear": "Annuler l’effacement"
+      "undoClear": "Annuler l’effacement",
+      "testThrottled": "Trop de tests d’affilée. Attendez une minute et réessayez."
     },
     "reason": {
       "limit_reached": "Cette connexion a atteint la limite configurée. Réessayez plus tard.",

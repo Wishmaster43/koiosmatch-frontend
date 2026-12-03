@@ -4952,7 +4952,8 @@
       "loadError": "Einstellungen konnten nicht geladen werden.",
       "saveError": "Speichern fehlgeschlagen.",
       "secretPendingClear": "Wird beim Speichern gelöscht",
-      "undoClear": "Löschen rückgängig machen"
+      "undoClear": "Löschen rückgängig machen",
+      "testThrottled": "Zu viele Tests hintereinander. Warten Sie eine Minute und versuchen Sie es erneut."
     },
     "reason": {
       "limit_reached": "Diese Verbindung hat das eingestellte Limit erreicht. Versuchen Sie es später erneut.",

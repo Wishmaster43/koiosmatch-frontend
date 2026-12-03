@@ -4953,7 +4953,8 @@
       "loadError": "Não foi possível carregar as definições.",
       "saveError": "Não foi possível guardar.",
       "secretPendingClear": "Será limpo ao guardar",
-      "undoClear": "Anular limpeza"
+      "undoClear": "Anular limpeza",
+      "testThrottled": "Demasiados testes seguidos. Aguarde um minuto e tente novamente."
     },
     "reason": {
       "limit_reached": "Esta ligação atingiu o limite configurado. Tente novamente mais tarde.",

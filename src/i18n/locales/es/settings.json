@@ -4952,7 +4952,8 @@
       "loadError": "No se pudieron cargar los ajustes.",
       "saveError": "No se pudo guardar.",
       "secretPendingClear": "Se borrará al guardar",
-      "undoClear": "Deshacer el borrado"
+      "undoClear": "Deshacer el borrado",
+      "testThrottled": "Demasiadas pruebas seguidas. Espera un minuto e inténtalo de nuevo."
     },
     "reason": {
       "limit_reached": "Esta conexión ha alcanzado el límite configurado. Inténtalo de nuevo más tarde.",
