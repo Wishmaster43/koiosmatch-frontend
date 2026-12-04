@@ -1582,6 +1582,7 @@
     "Empty = all cities": "Vuoto = tutte le città.",
     "Empty = all statuses": "Vuoto = tutti gli stati.",
     "Empty = safety ceiling (10,000)": "Vuoto = limite di sicurezza (10.000).",
+    "Total over all pages Empty = fetch everything": "Totale su tutte le pagine. Vuoto = recupera tutto.",
     "Only relevant when the linked entity is a customer": "Rilevante solo quando l’entità collegata è un cliente.",
     "Skip records that already have a link with this system Recommended for bulk": "Salta i record che hanno già un collegamento con questo sistema. Consigliato per operazioni massive.",
     "Empty = no contact filter (all candidates are included)": "Vuoto = nessun filtro di contatto (tutti i candidati sono inclusi).",

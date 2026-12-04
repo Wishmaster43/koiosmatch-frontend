@@ -1582,6 +1582,7 @@
     "Empty = all cities": "Vazio = todas as cidades.",
     "Empty = all statuses": "Vazio = todos os estados.",
     "Empty = safety ceiling (10,000)": "Vazio = limite de segurança (10.000).",
+    "Total over all pages Empty = fetch everything": "Total em todas as páginas. Vazio = buscar tudo.",
     "Only relevant when the linked entity is a customer": "Apenas relevante quando a entidade associada é um cliente.",
     "Skip records that already have a link with this system Recommended for bulk": "Ignora registos que já têm uma ligação com este sistema. Recomendado em massa.",
     "Empty = no contact filter (all candidates are included)": "Vazio = sem filtro de contacto (todos os candidatos são incluídos).",

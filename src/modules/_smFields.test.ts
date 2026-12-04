@@ -20,4 +20,11 @@ describe('_smFields', () => {
       key: 'limit', label: 'Max. items', type: 'number', default: 10000, placeholder: '10000',
     })
   })
+
+  // SM-LIMIT-EMPTY-1: without a default the field starts empty (nothing is seeded) and the hint says what empty means.
+  it('builds a default-less limit field with the "empty = everything" hint and no placeholder', () => {
+    expect(smLimitField()).toEqual({
+      key: 'limit', label: 'Max. items', type: 'number', hint: 'Total over all pages. Empty = fetch everything.',
+    })
+  })
 })

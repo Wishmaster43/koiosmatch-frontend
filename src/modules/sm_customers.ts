@@ -14,6 +14,7 @@ export default {
   // Only fields the sync actually reads (search/status were dead leftovers).
   schema: [
     SM_CONNECTION_FIELD,
-    smLimitField(500),
+    // SM-LIMIT-EMPTY-1: no default cap; empty = every page (CMBE 04-12: the job pages to the end on null).
+    smLimitField(),
   ],
 }

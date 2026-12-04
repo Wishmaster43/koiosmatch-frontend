@@ -18,6 +18,7 @@ export default {
     { key: 'date_to',   label: 'Date to',  type: 'date' },
     { key: 'offset_from_days', label: 'Window from (days)', type: 'number', placeholder: '-30', hint: 'Relative window measured from today, negative means back in time. Only used when no dates are filled in.' },
     { key: 'offset_to_days', label: 'Window to (days)', type: 'number', placeholder: '180', hint: 'Relative window measured from today. Only used when no dates are filled in.' },
-    smLimitField(500),
+    // SM-LIMIT-EMPTY-1: no default cap; empty = every order (and its shifts) in the date range.
+    smLimitField(),
   ],
 }

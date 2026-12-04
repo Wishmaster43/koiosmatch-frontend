@@ -213,11 +213,15 @@ export function FieldInput({ field, value, onChange, variables, config, instruct
   if ((field.type === 'text' || field.type == null) && variables?.length) {
     return <TextFieldWithVars field={field} value={value} onChange={onChange} variables={variables} insertMode={field.insertMode} />
   }
+  // NUMBER-BLANK-1: a cleared number field stores '' (blank), never Number('') = 0. The engine reads
+  // blank as "unset" (BaseModule::limit: blank → null = no cap) but clamps 0 to 1, so a cleared
+  // "Max. items" used to sync exactly one record. Dates and text pass through as typed.
+  const coerce = (raw: string) => field.type === 'number' ? (raw === '' ? '' : Number(raw)) : raw
   return (
     <input type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
       value={(value ?? field.default ?? '') as string}
       placeholder={fieldPlaceholder(t, i18n, field.placeholder)} aria-label={fieldLabel(t, i18n, field.label)}
-      onChange={e => onChange(field.key, field.type === 'number' ? Number(e.target.value) : e.target.value)}
+      onChange={e => onChange(field.key, coerce(e.target.value))}
       style={PANEL_INPUT_STYLE}
       onFocus={e => (e.target.style.borderColor = 'var(--color-primary)')}
       onBlur={e  => (e.target.style.borderColor = 'var(--border)')} />

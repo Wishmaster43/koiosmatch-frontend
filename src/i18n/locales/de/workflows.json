@@ -1582,6 +1582,7 @@
     "Empty = all cities": "Leer = alle Orte.",
     "Empty = all statuses": "Leer = alle Status.",
     "Empty = safety ceiling (10,000)": "Leer = Sicherheitsobergrenze (10.000).",
+    "Total over all pages Empty = fetch everything": "Gesamt über alle Seiten. Leer = alles abrufen.",
     "Only relevant when the linked entity is a customer": "Nur relevant, wenn die verknüpfte Entität ein Kunde ist.",
     "Skip records that already have a link with this system Recommended for bulk": "Datensätze mit bestehender Verknüpfung zu diesem System überspringen. Bei Bulk empfohlen.",
     "Empty = no contact filter (all candidates are included)": "Leer = kein Kontaktfilter (alle Kandidaten kommen mit).",

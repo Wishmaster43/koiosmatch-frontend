@@ -1582,6 +1582,7 @@
     "Empty = all cities": "Vide = toutes les villes.",
     "Empty = all statuses": "Vide = tous les statuts.",
     "Empty = safety ceiling (10,000)": "Vide = plafond de sécurité (10 000).",
+    "Total over all pages Empty = fetch everything": "Total sur toutes les pages. Vide = tout récupérer.",
     "Only relevant when the linked entity is a customer": "Pertinent uniquement lorsque l’entité liée est un client.",
     "Skip records that already have a link with this system Recommended for bulk": "Ignorer les enregistrements déjà liés à ce système. Recommandé en bulk.",
     "Empty = no contact filter (all candidates are included)": "Vide = aucun filtre de contact (tous les candidats sont inclus).",

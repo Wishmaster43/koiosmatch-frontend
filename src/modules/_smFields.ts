@@ -12,7 +12,16 @@ export const SM_CONNECTION_FIELD: SchemaField = {
   endpoint: '/planning-connections',
 }
 
-// The "Max. items" number field — only the default (and optional placeholder) vary per module.
-export function smLimitField(defaultValue: number): SchemaField {
+// The "Max. items" number field. With a default, the panel shows and persists that cap
+// (DEFAULT-PERSIST-2). Without one (`smLimitField()`), the field starts EMPTY and its hint
+// says what empty means: the cap is a TOTAL over all pages (Danny read 500 as a page size),
+// and the engine reads a blank limit as "no cap" and pages through everything (SM-LIMIT-EMPTY-1,
+// Danny 04-12 "ik wil alle pagina's van deze datum"). Only the three sync steps whose jobs really
+// page to the end drop their default (shifts, candidates, customers; CMBE 04-12); the fetch and
+// write-back steps keep a VISIBLE default because their modules fall back to it on empty.
+export function smLimitField(defaultValue?: number): SchemaField {
+  if (defaultValue === undefined) {
+    return { key: 'limit', label: 'Max. items', type: 'number', hint: 'Total over all pages. Empty = fetch everything.' }
+  }
   return { key: 'limit', label: 'Max. items', type: 'number', default: defaultValue, placeholder: String(defaultValue) }
 }

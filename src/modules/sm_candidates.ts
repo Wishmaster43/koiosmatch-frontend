@@ -27,7 +27,8 @@ export default {
     { key: 'status',   label: 'Status',           type: 'lookup_select', endpoint: '/sm_lookups/employee-statuses',
       placeholder: 'All statuses', help: 'Empty = all statuses.',
       legacyValues: SM_STATUS_LEGACY_VALUES },
-    smLimitField(500),
+    // SM-LIMIT-EMPTY-1: no default cap; empty = every page (CMBE 04-12: the job pages to the end on null).
+    smLimitField(),
     { key: 'order_by', label: 'Sorting',          type: 'select', default: 'name',
       options: [{ value: 'name', label: 'Name' }, { value: 'registration_date', label: 'Registration date' }] },
   ],

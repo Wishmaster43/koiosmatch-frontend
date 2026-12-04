@@ -1582,6 +1582,7 @@
     "Empty = all cities": "Empty = all cities.",
     "Empty = all statuses": "Empty = all statuses.",
     "Empty = safety ceiling (10,000)": "Empty = safety ceiling (10,000).",
+    "Total over all pages Empty = fetch everything": "Total over all pages. Empty = fetch everything.",
     "Only relevant when the linked entity is a customer": "Only relevant when the linked entity is a customer.",
     "Skip records that already have a link with this system Recommended for bulk": "Skip records that already have a link with this system. Recommended for bulk.",
     "Empty = no contact filter (all candidates are included)": "Empty = no contact filter (all candidates are included).",

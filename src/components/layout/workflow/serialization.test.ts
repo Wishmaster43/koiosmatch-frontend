@@ -200,8 +200,9 @@ describe('flowToSteps', () => {
       { id: 'b', type: 'module', position: { x: 220, y: 0 }, data: { type: 'sm_candidates', config: { limit: 25, connection_id: 'c-1' } } },
     ]
     const steps = flowToSteps(nodes, [mkEdge('a', 'b')])
-    // SM-STATUS-LOOKUP-1: `status` carries no default (empty = all statuses), so only limit and order_by are seeded.
-    expect(steps.find(s => s.id === 'a')?.config).toEqual({ limit: 500, order_by: 'name' })
+    // SM-STATUS-LOOKUP-1: `status` carries no default (empty = all statuses); SM-LIMIT-EMPTY-1: neither does
+    // `limit` (empty = every page), so only order_by is seeded.
+    expect(steps.find(s => s.id === 'a')?.config).toEqual({ order_by: 'name' })
     expect(steps.find(s => s.id === 'b')?.config).toEqual({ limit: 25, order_by: 'name', connection_id: 'c-1' })
   })
 
