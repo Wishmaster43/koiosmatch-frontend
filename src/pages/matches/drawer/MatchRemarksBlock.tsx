@@ -34,7 +34,7 @@ import { notifySuccess, notifyError } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
 import { useNoteTypes } from '@/lib/useNoteTypes'
 import { tintBg, tintBorder } from '@/lib/tint'
-import type { MatchContract } from '../hooks/useMatchContract'
+import type { MatchContractPatch } from '../hooks/useMatchContract'
 import type { Id } from '@/types/common'
 
 type AnyProps = Record<string, unknown>
@@ -46,7 +46,7 @@ interface Props {
   loading: boolean
   // The shared useMatchContract save — used for exactly one thing here: clearing
   // the legacy field AFTER its content was safely copied into a note.
-  save: (patch: Partial<MatchContract>) => Promise<void>
+  save: (patch: MatchContractPatch) => Promise<unknown>
   // The match's own id — the notes route is per match; without it the move is
   // honestly disabled instead of silently doing nothing (§3).
   matchId?: Id

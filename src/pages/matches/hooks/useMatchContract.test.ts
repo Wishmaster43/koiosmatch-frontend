@@ -102,6 +102,22 @@ describe('useMatchContract', () => {
     expect(onUpdate).toHaveBeenCalledWith('m1', { approval_status: 'pending', approval_rejected_reason: '' })
   })
 
+  // MATCH-CONTRACTFORM-EDIT-1: the caller syncs the list row's Contractvorm chip from what save() returns.
+  it('returns the picked echo row from save, so the caller can sync the resolved contract_form chip', async () => {
+    mockedGet.mockResolvedValue({ data: { data: detailRow } })
+    const { result } = renderHook(() => useMatchContract('m1'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    const chip = { value: 'uzk', label: 'Uitzenden', color: 'teal' }
+    mockedPatch.mockResolvedValue({ data: { data: { ...detailRow, contract_form: chip } } })
+    let returned: Awaited<ReturnType<typeof result.current.save>>
+    await act(async () => { returned = await result.current.save({ contract_form: 'uzk' }) })
+
+    expect(mockedPatch).toHaveBeenCalledWith('/matches/m1', { contract_form: 'uzk' })
+    expect(returned!.contractForm).toEqual(chip)
+    expect(result.current.data.contractForm).toEqual(chip)
+  })
+
   it('flags matchTextPresent when the payload carries the description key, even when null (M17 OFFERED-IFF-READ)', async () => {
     mockedGet.mockResolvedValue({ data: { data: { ...detailRow, description: null } } })
     const { result } = renderHook(() => useMatchContract('m1'))

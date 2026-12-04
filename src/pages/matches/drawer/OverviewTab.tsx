@@ -76,8 +76,7 @@ import { useContractTypes } from '@/lib/useContractTypes'
 import { notifySuccess, notifyError } from '@/lib/notify'
 import ScorePill from '../ScorePill'
 import { useMatchStopReasons } from '@/hooks/useMatchStopReasons'
-import { useMatchContract } from '../hooks/useMatchContract'
-import type { MatchContract } from '../hooks/useMatchContract'
+import { useMatchContract, type MatchContractPatch } from '../hooks/useMatchContract'
 import { parseEmails, numOrNull } from './matchContractFieldUtils'
 import { buildMatchAdviceInsights } from './matchAiInsights'
 import MatchDurationBar from './MatchDurationBar'
@@ -87,7 +86,9 @@ import MatchRenewalsBlock from './MatchRenewalsBlock'
 import MatchClientRow from './MatchClientRow'
 import { Field } from './MatchFieldRow'
 import { dash } from '@/components/drawer/fieldRowCanon'
-import type { MatchRow } from '@/types/match'
+import type { MatchRow, MatchContractForm } from '@/types/match'
+import { useLookupsOptional } from '@/context/LookupsContext'
+import { useSeedLabel } from '@/lib/useSeedLabel'
 import { extractApiError } from '@/lib/extractApiError'
 
 // Render a plain text value, or an em dash when empty (never blank per §3 states).
@@ -152,7 +153,16 @@ export default function OverviewTab({ match, onUpdate, onOpenNotes }: OverviewTa
   // contract_type is optional → the real VAC-CLEAR-1 clear-cross via the table's
   // `clearable` passthrough (Opus round 22-08: the earlier injected "none" option
   // leaked its label into read mode where every sibling empty renders a dash).
+  // MATCH-CONTRACTFORM-EDIT-1 (Danny 04-12: "ik wijzig contractvorm maar zie het niet terug
+  // in de tabel"): the Contractvorm AXIS (candidateTypes lookup, the matches table column)
+  // is editable here next to the contract TYPE, so the two never get confused again; a seeded
+  // form renders in the user language, a tenant value as typed (same resolver as the chip).
+  const candidateTypes = useLookupsOptional()?.candidateTypes ?? []
+  const seedLabel = useSeedLabel()
   const contractFields: FieldRow[] = [
+    { key: 'contract_form', label: t('drawer.contract.contractForm'), type: 'select', clearable: true,
+      options: candidateTypes.map(ct => ({ value: ct.value, label: seedLabel('candidateTypes', { value: ct.value, label: ct.label }) })),
+      group: t('drawer.contract.groupContract') },
     { key: 'contract_type', label: t('drawer.contract.contractType'), type: 'select', clearable: true,
       options: contractTypes.map(c => ({ value: c, label: c })),
       group: t('drawer.contract.groupContract') },
@@ -167,6 +177,7 @@ export default function OverviewTab({ match, onUpdate, onOpenNotes }: OverviewTa
     { key: 'billing_emails_text', label: t('drawer.contract.billingEmails'), type: 'textarea', group: t('drawer.contract.groupFinancial') },
   ]
   const contractValues: Record<string, unknown> = {
+    contract_form: contract.contractForm?.value ?? '',
     contract_type: contract.contract_type ?? '',
     start_date: contract.start_date ?? '',
     end_date: contract.end_date ?? '',
@@ -179,7 +190,8 @@ export default function OverviewTab({ match, onUpdate, onOpenNotes }: OverviewTa
   // useMatchContract instance the Contract tab uses (measured: the only path
   // that reaches PATCH /matches/{id} for this layer) — never a second save route.
   const handleSaveContract = async (v: Record<string, unknown>) => {
-    const patch: Partial<MatchContract> = {
+    const patch: MatchContractPatch = {
+      contract_form:  (v.contract_form as string) || null,
       contract_type:  (v.contract_type as string) || null,
       start_date:     (v.start_date as string) || null,
       end_date:       (v.end_date as string) || null,
@@ -189,10 +201,15 @@ export default function OverviewTab({ match, onUpdate, onOpenNotes }: OverviewTa
       billing_emails: parseEmails(String(v.billing_emails_text ?? '')),
     }
     try {
-      await saveContract(patch)
+      const saved = await saveContract(patch)
       // Keep the list row in sync; MatchDurationBar below reads the contract
       // fetch DETAIL-FIRST (with match.* as fallback), so both stay fresh.
+      // The Contractvorm chip takes the server-resolved value, else the lookup row the user picked.
+      const picked = candidateTypes.find(ct => ct.value === patch.contract_form)
+      const contractForm: MatchContractForm | null = saved?.contractForm
+        ?? (picked ? { value: picked.value, label: picked.label, color: picked.color } : null)
       onUpdate?.(match.id, {
+        contractForm,
         contractType: patch.contract_type ?? null,
         startDate: patch.start_date ?? null,
         endDate: patch.end_date ?? null,

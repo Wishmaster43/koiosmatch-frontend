@@ -1069,6 +1069,33 @@ the code is worse than no rule, because the next reader builds on it. What is tr
   denormalizer word → type; whatever the editor does not show (conditions, source, label)
   rides along invisibly. A `toMatchObject` on a sub-field does not prove this —
   test `toEqual` on the whole config after normalize → denormalize.
+- **LIVE-DATA-1 (Danny 04-12, verbatim: "Zorg ervoor dat als ik ergens in een drill down iets
+  wijzig dat dit ook in de tabellen wordt geupdate dus overal … altijd actuele data tonen!! …
+  zodat je nooit naar oude informatie zit te kijken of zelf F5 moet doen" (translated: "make sure
+  that when I change something in a drill-down it is also updated in the tables, so everywhere …
+  always show current data!! … so you never look at old information or have to press F5
+  yourself")).** Every surface shows the current server state without a manual reload. Measured
+  on 04-12 before the sweep (five read-only inventories, $SC/sync-audit-gaps-2026-12-04.md):
+  the row patch mostly worked, but single-record mutations almost never refreshed the KPI/stats
+  query (bulk paths did), three lists were plain `useState` (matches, tasks, call lists) and so
+  never refetched, the settings lookup editors never reached `LookupsContext` or the
+  `useCachedLookup` consumers, and the match drawer patched `contractType` while the table
+  column read `contractForm`. Rules: (1) a mutation's success path does THREE things: patch the
+  row with the KEYS THE TABLE COLUMNS READ (the same mapper the list uses, never a hand-picked
+  subset), invalidate the entity's stats/KPI key (`['<entity>','stats']`, the bulk idiom of
+  useCandidateBulkActions.ts / useVacancyBulkActions.ts), and invalidate every dependent key
+  the change touches (the parent's counters, the activity/timeline key, the lookup consumers);
+  (2) server state lives in react-query (`useQuery` + a stable key), never in a `useState`
+  list: the global defaults (staleTime 30 s, refetchOnWindowFocus) only reach data that is in
+  the cache; (3) a settings write that changes a lookup, role, permission or template
+  invalidates or reloads its consumers in the same change (`LookupsContext` reload,
+  `useCachedLookup.invalidate`, `refreshUser` after a role save), never "next mount"; (4) async
+  server work (a queued sync, geocode, workflow run) polls per GEO-POLL-1 and invalidates the
+  keys it feeds when it lands; a screen that waits on a server job never shows yesterday's
+  snapshot; (5) the test of a mutation asserts the request AND the invalidation/patch
+  (REQUEST-ASSERT-1 extended: `invalidateQueries` called with the exact key after the request
+  resolves). A new mutation hook or settings writer without (1)-(3) is a finding; a new
+  `useState` list of server data is a finding on sight.
 - **A single record = the per-id route** (`DELETE /{entity}/{id}`, `POST /{entity}/{id}/restore`);
   bulk routes are exclusively for real mass mutations — never a bulk call with one id
   (single-record sweep 2026-07-18; every soft-delete entity has both routes).
@@ -1354,6 +1381,11 @@ Be honest. If something is not done, say so — do not pretend.
     or date shape are a finding on sight, and the general form is Danny's own sentence: everything that
     means the same kind of thing looks the same, app-wide; whoever touches a screen aligns the siblings
     they come across (the §3/§4 touch rule).
+  · **LIVE-DATA-1 (Danny 04-12, "altijd actuele data tonen!!"):** a change made in any
+    drill-down, modal, bulk bar, settings screen or server job shows up on every surface that
+    displays that data (table row, KPI row, counters, other tabs, lookups) without F5: the
+    row patch uses the table's own keys, the stats key is invalidated, dependent keys are
+    invalidated, lists live in react-query. The full rule is in §10.
 - **Subagent model policy (Danny 2026-07-22 — supersedes 2026-07-08/15/17; fallback updated 2026-07-24):**
   The MANAGER runs **Fable 5 at reasoning effort high**; when Fable's budget is
   exhausted, **Opus 5 (`claude-opus-5`) at high** takes over as the TEMPORARY

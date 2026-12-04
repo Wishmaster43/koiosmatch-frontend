@@ -67,11 +67,17 @@ vi.mock('@/hooks/useCustomerCascade', () => ({
 // the tenant's candidateTypes lookup (LookupsContext) — tolerant read (null
 // outside a Provider) so every OTHER test here, none of which wrap one,
 // resolves the flag as absent/false exactly like the real app outside tests.
-const lookupsState: { typeMeta: ((v?: string | null) => { customer_not_applicable?: boolean }) | null } = { typeMeta: null }
+const lookupsState: {
+  typeMeta: ((v?: string | null) => { customer_not_applicable?: boolean }) | null
+  // MATCH-CONTRACTFORM-EDIT-1: the Contractvorm options the Contract card offers.
+  candidateTypes: Array<{ value: string; label: string; color: string }>
+} = { typeMeta: null, candidateTypes: [] }
 vi.mock('@/context/LookupsContext', () => ({
-  useLookupsOptional: () => (lookupsState.typeMeta ? { typeMeta: lookupsState.typeMeta } : null),
+  useLookupsOptional: () => (lookupsState.typeMeta || lookupsState.candidateTypes.length
+    ? { typeMeta: lookupsState.typeMeta ?? (() => ({})), candidateTypes: lookupsState.candidateTypes }
+    : null),
 }))
-beforeEach(() => { lookupsState.typeMeta = null })
+beforeEach(() => { lookupsState.typeMeta = null; lookupsState.candidateTypes = [] })
 
 afterEach(() => vi.clearAllMocks())
 
@@ -211,13 +217,15 @@ describe('OverviewTab · overzicht-data cluster', () => {
   })
 })
 
+// match_text/remarks omitted from the payload so MatchTextBlock/MatchRemarksBlock
+// stay unmounted — the contract card's pencil is then the ONLY one on the page.
+// Shared by the MATCH-EDIT-1 and MATCH-CONTRACTFORM-EDIT-1 suites below.
+const emptyContract = {
+  contract_type: null, start_date: null, end_date: null,
+  hours_per_week: null, cost_center: null, billing_emails: [] as string[],
+}
+
 describe('OverviewTab · Contract/Financieel card is editable (MATCH-EDIT-1)', () => {
-  // match_text/remarks omitted from the payload so MatchTextBlock/MatchRemarksBlock
-  // stay unmounted — this card's pencil is then the ONLY one on the page.
-  const emptyContract = {
-    contract_type: null, start_date: null, end_date: null,
-    hours_per_week: null, cost_center: null, billing_emails: [] as string[],
-  }
 
   it('edits and saves purchase_order_number via PATCH /matches/{id}, blank becomes null', async () => {
     const user = userEvent.setup()
@@ -282,15 +290,16 @@ describe('OverviewTab · Contract/Financieel card is editable (MATCH-EDIT-1)', (
     render(<I18nextProvider i18n={i18n}><OverviewTab match={baseMatch} /></I18nextProvider>)
     await waitFor(() => expect(mockedGet).toHaveBeenCalledWith('/matches/m1'))
     await user.click(screen.getByRole('button', { name: i18n.t('common:edit') }))
-    // Unset shows the plain placeholder — open it and pick a real option.
-    await user.click(screen.getByRole('button', { name: i18n.t('common:select') }))
+    // Unset shows the plain placeholder — open it and pick a real option. Two unset selects
+    // carry it since MATCH-CONTRACTFORM-EDIT-1 (Contractvorm first); contract_type is the second.
+    await user.click(screen.getAllByRole('button', { name: i18n.t('common:select') })[1])
     await user.click(await screen.findByRole('button', { name: 'ZZP Flex' }))
     expect(screen.getByRole('button', { name: 'ZZP Flex' })).toBeInTheDocument()
     // The clear-cross exists only while a value is set (VAC-CLEAR-1) — press it.
     const clearName = i18n.t('common:clearField', { field: i18n.t('matches:drawer.contract.contractType') })
     await user.click(screen.getByTitle(clearName))
-    // Back to the placeholder — the clear reached the draft, not just the menu.
-    expect(screen.getByRole('button', { name: i18n.t('common:select') })).toBeInTheDocument()
+    // Back to the placeholder — the clear reached the draft, not just the menu (both selects unset again).
+    expect(screen.getAllByRole('button', { name: i18n.t('common:select') })).toHaveLength(2)
     await user.click(screen.getByTitle(i18n.t('common:save')))
     await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith('/matches/m1', expect.objectContaining({ contract_type: null })))
   })
@@ -322,3 +331,43 @@ describe('OverviewTab · contract card guard states', () => {
 // KOIOS-ADVIES-OVERAL-1: the drawer block shows EXACTLY the advice the table's
 // Koios column derives — asserted through the SAME resolver (useMatchAdvice),
 // never a copied literal.
+
+// MATCH-CONTRACTFORM-EDIT-1 (Danny 04-12: "ik wijzig contractvorm maar zie het niet terug in
+// de tabel"): the Contractvorm AXIS is editable in the Contract card and the list row's
+// `contractForm` (the table column) syncs from the PATCH echo, resolved {value,label,color}.
+describe('OverviewTab · Contractvorm (contract_form) in the Contract card', () => {
+  it('offers the candidateTypes lookup, PATCHes contract_form and syncs the row chip from the echo', async () => {
+    const user = userEvent.setup()
+    lookupsState.candidateTypes = [{ value: 'uzk', label: 'Uitzenden', color: 'teal' }, { value: 'zzp', label: 'ZZP', color: 'navy' }]
+    mockedGet.mockResolvedValue({ data: { data: emptyContract } })
+    mockedPatch.mockResolvedValue({ data: { data: { contract_form: { value: 'uzk', label: 'Uitzenden', color: 'teal' } } } })
+    const onUpdate = vi.fn()
+    render(<I18nextProvider i18n={i18n}><OverviewTab match={baseMatch} onUpdate={onUpdate} /></I18nextProvider>)
+    await waitFor(() => expect(mockedGet).toHaveBeenCalledWith('/matches/m1'))
+    await user.click(screen.getByRole('button', { name: i18n.t('common:edit') }))
+    // Two unset selects carry the placeholder: Contractvorm is the FIRST row of the Contract group.
+    await user.click(screen.getAllByRole('button', { name: i18n.t('common:select') })[0])
+    await user.click(await screen.findByRole('button', { name: 'Uitzenden' }))
+    await user.click(screen.getByTitle(i18n.t('common:save')))
+    await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith('/matches/m1', expect.objectContaining({ contract_form: 'uzk' })))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('m1', expect.objectContaining({
+      contractForm: { value: 'uzk', label: 'Uitzenden', color: 'teal' },
+    })))
+  })
+
+  it('clears the Contractvorm to null and nulls the row chip when the echo carries none', async () => {
+    const user = userEvent.setup()
+    lookupsState.candidateTypes = [{ value: 'uzk', label: 'Uitzenden', color: 'teal' }]
+    mockedGet.mockResolvedValue({ data: { data: { ...emptyContract, contract_form: { value: 'uzk', label: 'Uitzenden', color: 'teal' } } } })
+    mockedPatch.mockResolvedValue({ data: { data: {} } })
+    const onUpdate = vi.fn()
+    render(<I18nextProvider i18n={i18n}><OverviewTab match={baseMatch} onUpdate={onUpdate} /></I18nextProvider>)
+    await waitFor(() => expect(mockedGet).toHaveBeenCalledWith('/matches/m1'))
+    await user.click(screen.getByRole('button', { name: i18n.t('common:edit') }))
+    const clearName = i18n.t('common:clearField', { field: i18n.t('matches:drawer.contract.contractForm') })
+    await user.click(screen.getByTitle(clearName))
+    await user.click(screen.getByTitle(i18n.t('common:save')))
+    await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith('/matches/m1', expect.objectContaining({ contract_form: null })))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('m1', expect.objectContaining({ contractForm: null })))
+  })
+})

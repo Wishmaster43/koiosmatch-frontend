@@ -48,7 +48,7 @@ import { RichTextBlockHeader } from '@/components/ui/RichTextBlockHeader'
 import { notifySuccess, notifyError } from '@/lib/notify'
 import { useTextBlockPopout } from '@/hooks/useTextBlockPopout'
 import type { Id } from '@/types/common'
-import type { MatchContract } from '../hooks/useMatchContract'
+import type { MatchContractPatch } from '../hooks/useMatchContract'
 
 type AnyProps = Record<string, unknown>
 // Still-untyped JS UI helpers — accept any props at the boundary.
@@ -63,7 +63,7 @@ interface Props {
   // key — false hides the whole block (OFFERED-IFF-READ, see file header).
   present: boolean
   loading: boolean
-  save: (patch: Partial<MatchContract>) => Promise<void>
+  save: (patch: MatchContractPatch) => Promise<unknown>
 }
 
 // The match's free-text block, rich-text editable and second-screen pop-outable

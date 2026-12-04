@@ -23,6 +23,8 @@ export interface MatchContractLineRead { id?: Id; functionTitle: string; rate: n
 
 // The editable contract/financial fields — flat, mirrors the PATCH body shape.
 export interface MatchContract {
+  // (MATCH-CONTRACTFORM-EDIT-1: the Contractvorm slug travels in MatchContractPatch below;
+  //  this read shape carries the RESOLVED contractForm further down.)
   function_title: string | null
   contract_type: string | null
   start_date: string | null
@@ -58,6 +60,10 @@ export interface MatchContract {
   // Derived server-side (sell − purchase); read-only, never sent back on save.
   margin: number | null
 }
+
+// MATCH-CONTRACTFORM-EDIT-1: the PATCH body = the flat fields plus the Contractvorm SLUG
+// (`contract_form`, a candidate_types.value; MatchRules.php accepts it on PATCH /matches/{id}).
+export type MatchContractPatch = Partial<MatchContract> & { contract_form?: string | null }
 
 const EMPTY: MatchContract = {
   function_title: null, contract_type: null, start_date: null, end_date: null, hours_per_week: null,
@@ -188,16 +194,18 @@ export function useMatchContract(
 
   // Save: optimistic apply → PATCH → merge the server's echo (margin/approval may
   // be recomputed), or revert + rethrow on failure so the caller can toast the message.
-  const save = useCallback(async (patch: Partial<MatchContract>) => {
-    if (!matchId) return
+  const save = useCallback(async (patch: MatchContractPatch): Promise<MatchContract | undefined> => {
+    if (!matchId) return undefined
     const prev = data
     setData(p => ({ ...p, ...patch }))
     setSaving(true)
     try {
       const r = await api.patch(`/matches/${matchId}`, patch)
       const row = (unwrap(r)) as Record<string, unknown> | undefined
+      let picked: MatchContract | undefined
       if (row) {
-        setData(pick(row))
+        picked = pick(row)
+        setData(picked)
         // A rate/date change can re-open approval BE-side — refresh the header badge.
         if (typeof row.approval_status === 'string') {
           onUpdate?.(matchId, {
@@ -206,6 +214,8 @@ export function useMatchContract(
           })
         }
       }
+      // The echoed row lets the caller sync list-row keys the server resolved (contract_form → chip).
+      return picked
     } catch (err) {
       setData(prev)
       setRevertTick(v => v + 1)
