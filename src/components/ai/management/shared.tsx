@@ -18,6 +18,7 @@ import { useDateFormat } from '@/lib/datetime'
 import { notifySuccess } from '@/lib/notify'
 import { fieldInputStyle, fieldTextareaStyle } from '@/components/forms/fieldMetrics'
 import type { AiAudience } from '@/types/ai'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // One saved version of a prompt/agent config.
 export interface Version { version?: number; created_at?: string; body?: string; [k: string]: unknown }
@@ -105,14 +106,13 @@ export function SaveBar({ saving, saved, onSave, disabled }: { saving?: boolean;
 // Mono per §4. Mirrors ReferenceNumberChip's copy pattern but stays generic since this
 // screen's value isn't a reference number.
 export function CopyableValue({ value, copyLabel, copiedMessage }: { value: string; copyLabel: string; copiedMessage: string }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, flashCopied] = useTimedFlag(2000)
   // Copy the value to the clipboard and flash a checkmark for 2s; silently no-ops when the Clipboard API is unavailable.
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value)
-      setCopied(true)
+      flashCopied()
       notifySuccess(copiedMessage)
-      setTimeout(() => setCopied(false), 2000)
     } catch { /* clipboard API unavailable (older browser/permissions) — no-op */ }
   }
   return (

@@ -4,11 +4,12 @@
  * the MFA enrollment wizard and the regenerate-codes flow. Extracted to avoid
  * duplication and keep both flows consistent.
  */
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Copy } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { SectionTitle } from '@/components/ui/typography'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 interface RecoveryCodesPanelProps {
   // The codes to show (as an array of strings).
@@ -24,12 +25,12 @@ interface RecoveryCodesPanelProps {
 // Shared recovery-codes display: dark grid of monospace codes, Copy + Done buttons.
 export default function RecoveryCodesPanel({ codes, onDone, busy, headline }: RecoveryCodesPanelProps) {
   const { t } = useTranslation('settings')
-  const [copied, setCopied] = useState(false)
+  const [copied, flashCopied] = useTimedFlag(2000)
 
   // Copy all recovery codes at once so they can be stored in a password manager.
   const copyRecovery = () => {
     void navigator.clipboard.writeText(codes.join('\n')).then(() => {
-      setCopied(true); setTimeout(() => setCopied(false), 2000)
+      flashCopied()
     })
   }
 

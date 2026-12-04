@@ -5,11 +5,11 @@
  * that used to live only inside ReferenceNumberChip (§11 adoption). `children`
  * render INSIDE the button, so a composing chip keeps its FULL click area.
  */
-import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
 import { notifySuccess } from '@/lib/notify'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 interface CopyIconButtonProps {
   // The text to place on the clipboard; nothing renders without one.
@@ -29,20 +29,16 @@ interface CopyIconButtonProps {
 // Muted, borderless, inline-flex copy control; renders nothing without a value.
 export default function CopyIconButton({ value, label, copiedLabel, children, iconSize = 11, style }: CopyIconButtonProps) {
   useTranslation('common') // keeps the component inside the i18n render cycle for language switches
-  const [copied, setCopied] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const [copied, flashCopied] = useTimedFlag(2000)
   // Clear the flash timer on unmount so a fast-closing drawer never sets state late.
-  useEffect(() => () => clearTimeout(timerRef.current), [])
   if (!value) return null
 
   // Copy to the clipboard + a small success toast; the icon briefly confirms too.
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value)
-      setCopied(true)
+      flashCopied()
       notifySuccess(copiedLabel)
-      clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => setCopied(false), 2000)
     } catch { /* clipboard API unavailable (older browser/permissions) — no-op */ }
   }
 

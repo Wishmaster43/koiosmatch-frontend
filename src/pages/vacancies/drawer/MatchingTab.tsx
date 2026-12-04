@@ -23,6 +23,7 @@ import { useMatchWeightTemplates } from '../hooks/useMatchWeightTemplates'
 import { MATCH_DIMENSIONS as DIMENSIONS, buildMatchWeights as buildWeights } from '../data/matchWeights'
 import type { VacancyDetail } from '@/types/vacancy'
 import type { Id } from '@/types/common'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Match-weight sliders tab: local editable weights seeded from the vacancy, saved back through onUpdate.
 export default function MatchingTab({ vacancy: v, onUpdate }: { vacancy: VacancyDetail; onUpdate?: (id: Id | undefined, patch: Record<string, unknown>) => void | Promise<boolean> }) {
@@ -36,13 +37,13 @@ export default function MatchingTab({ vacancy: v, onUpdate }: { vacancy: Vacancy
   // Resyncs local weights whenever the vacancy id or its stored weights actually change (a different vacancy, or a fresh server snapshot).
   useEffect(() => { setWeights(buildWeights(v.matchWeights as Record<string, unknown>)) }, [v.id, v.matchWeights])
 
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(1500)
   const setW = (d: string, val: number) => setWeights(p => ({ ...p, [d]: val }))
   // Gate "Saved ✓" on the real PATCH result — a failing save (403/422/network) must not
   // read as success (Danny 22-07). onUpdate returning void (older callers) counts as success.
   const save = () => {
     Promise.resolve(onUpdate?.(v.id, { matchWeights: weights })).then(ok => {
-      if (ok !== false) { setSaved(true); setTimeout(() => setSaved(false), 1500) }
+      if (ok !== false) { flashSaved() }
     })
   }
 

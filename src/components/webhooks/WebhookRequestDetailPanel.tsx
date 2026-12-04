@@ -20,23 +20,20 @@ import { useDateFormat } from '@/lib/datetime'
 import { getWebhookRequest } from './webhookRequestsApi'
 import { statusChipColor } from './webhookRequestStatus'
 import type { WebhookRequestDetail } from './webhookRequestTypes'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 const MASKED = '[MASKED]'
 
 // One monospace block (body / response_body) with a copy-to-clipboard button.
 function CodeBlock({ value, emptyLabel, copyLabel }: { value: string | null; emptyLabel: string; copyLabel: string }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, flashCopied] = useTimedFlag(2000)
   // The "copied" flash resets after 2s — cleared on unmount so closing the panel
   // within that window never sets state on a dead component (Opus nit).
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Clears the pending copied-flash timeout on unmount.
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
   // Copies the value to the clipboard and flashes a copied confirmation for 2 seconds.
   const copy = () => {
     void navigator.clipboard?.writeText(value ?? '')
-    setCopied(true)
-    if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => setCopied(false), 2000)
+    flashCopied()
   }
   if (!value) return <Caption>{emptyLabel}</Caption>
   return (

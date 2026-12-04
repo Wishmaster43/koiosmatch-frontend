@@ -12,6 +12,7 @@ import { apiErrorMessage } from '@/lib/extractApiError'
 import { notifyError } from '@/lib/notify'
 import type { ProfileFormData } from './profileParts'
 import { uploadErrorMessage } from '@/lib/uploadError'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 export function useProfileForm() {
   const { t } = useTranslation('auth')
@@ -19,7 +20,7 @@ export function useProfileForm() {
 
   const [form,   setForm]   = useState<ProfileFormData>({ firstname: '', lastname: '', email: '', phone: '' })
   const [saving, setSaving] = useState(false)
-  const [saved,  setSaved]  = useState(false)
+  const [saved, flashSaved, lowerSaved] = useTimedFlag(2500)
   const [error,  setError]  = useState<string | null>(null)
   // CredentialChangeGuard (CMBE bundle B, mirrors EditUserModal): this form only
   // ever touches e-mail (no password field here), so the guard's condition is the
@@ -72,15 +73,14 @@ export function useProfileForm() {
 
   // Persist profile fields, then refresh the cached user.
   const handleSave = async () => {
-    setSaving(true); setError(null); setSaved(false)
+    setSaving(true); setError(null); lowerSaved()
     try {
       // CredentialChangeGuard: only carry current_password when the guard applies.
       const payload = credentialChange ? { ...form, current_password: currentPassword } : form
       await api.put('/auth/me', payload)
       setForceCurrentPassword(false); setCurrentPassword('')
       await refreshUser?.()
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      flashSaved()
     } catch (err) {
       const e2 = err as { response?: { status?: number; data?: { code?: string } } }
       // CredentialChangeGuard: match on the machine-readable `code`, never the

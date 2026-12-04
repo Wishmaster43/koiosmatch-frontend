@@ -10,6 +10,7 @@ import { notifyError } from '@/lib/notify'
 import { inputStyle, Field, TextEditor, SideList, ListRow, AudienceControl, AudienceChip } from '@/components/ai/management/shared'
 import type { AiItem, AiAudience } from '@/types/ai'
 import type { operations } from '@/types/api-generated'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // api-generated request-body shapes for the two knowledge mutations (§10) — both
 // carry `audience` (internal/external/both, default both), matching what is sent below.
@@ -25,7 +26,7 @@ export function KnowledgeTab() {
   // AUDIENCE-FE-1: who can see this knowledge item — defaults to 'both' for a new item.
   const [audience, setAudience] = useState<AiAudience>('both')
   const [saving,   setSaving]   = useState(false)
-  const [saved,    setSaved]    = useState(false)
+  const [saved, flashSaved, lowerSaved] = useTimedFlag(2500)
   const [loading,  setLoading]  = useState(true)
   // A failed knowledge load must render its own state, never the "nothing yet" empty state (R8).
   const [loadError, setLoadError] = useState(false)
@@ -42,14 +43,14 @@ export function KnowledgeTab() {
 
   // Create or update the knowledge item depending on whether one is already selected.
   const save = async () => {
-    setSaving(true); setSaved(false)
+    setSaving(true); lowerSaved()
     try {
       const res = selected?.id
         ? await api.put(`/ai/knowledge/${selected.id}`, { name, body, audience } satisfies UpdateKnowledgeBody)
         : await api.post('/ai/knowledge', { name, body, audience } satisfies CreateKnowledgeBody)
       const u = unwrap<AiItem>(res)
       setItems(prev => selected?.id ? prev.map(x => x.id === u.id ? u : x) : [u, ...prev])
-      setSelected(u); setSaved(true); setTimeout(() => setSaved(false), 2500)
+      setSelected(u); flashSaved()
     } catch {
       // A failed save used to leave no signal at all (silent catch) — say so like every other mutation here.
       notifyError(t('common:actionFailed'))

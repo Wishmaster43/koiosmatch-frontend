@@ -21,6 +21,7 @@ import { useAiAgents } from '@/hooks/useAiAgents'
 import { inputStyle, Field, SaveBar } from './shared'
 import { FormHeader } from './FormHeader'
 import type { InterviewFlow } from '@/types/ai'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // One editable status chip row — id keeps DragList's key stable across reorders (index alone would rebind on every move).
 interface StatusRow { id: string; value: string }
@@ -59,7 +60,7 @@ export function InterviewFlowsPanel({ flow, onSaved, onDelete, saving }: {
   const { t } = useTranslation('workflows')
   const isNew = !flow?.id
   const [form, setForm] = useState<FlowFormState>(() => toFormState(flow))
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2500)
   const { options: agentOptions } = useAiAgents()
   const agentLabelId = useId()
 
@@ -98,7 +99,7 @@ export function InterviewFlowsPanel({ flow, onSaved, onDelete, saving }: {
       active: form.active,
     })
     if (result !== false) {
-      setSaved(true); setTimeout(() => setSaved(false), 2500)
+      flashSaved()
     }
   }
 

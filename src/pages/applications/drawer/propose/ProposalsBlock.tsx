@@ -15,7 +15,6 @@
  * trusting the field to be absent. The raw link is never logged, never put
  * into an analytics payload, and never rendered anywhere outside this block.
  */
-import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, ExternalLink, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
@@ -32,6 +31,7 @@ import type { Proposal } from './useProposals'
 import type { Id } from '@/types/common'
 import type { ApplicationDetail } from '@/types/application'
 import type { TFunction } from 'i18next'
+import { useTimedValue } from '@/hooks/useTimedValue'
 
 interface ProposalsBlockProps {
   application: ApplicationDetail
@@ -84,10 +84,8 @@ export default function ProposalsBlock({ application }: ProposalsBlockProps) {
   const { confirm, dialog } = useConfirm()
 
   // Per-row "copied" feedback — a short-lived id, cleared on unmount or replaced.
-  const [copiedId, setCopiedId] = useState<Id | null>(null)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [copiedId, flashCopiedId] = useTimedValue<Id>(2000)
   // Clears the pending "copied" reset timer on unmount so it never fires late.
-  useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current) }, [])
 
   if (loading || error || proposals.length === 0) return null
 
@@ -104,10 +102,8 @@ export default function ProposalsBlock({ application }: ProposalsBlockProps) {
   const handleCopyLink = async (proposalId: Id, url: string) => {
     try {
       await navigator.clipboard.writeText(url)
-      setCopiedId(proposalId)
+      flashCopiedId(proposalId)
       notifySuccess(t('propose.linkCopied'))
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-      copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000)
     } catch {
       notifyError(t('common:actionFailed'))
     }

@@ -16,6 +16,7 @@ import Button from '@/components/ui/Button'
 import Toggle from '@/components/ui/Toggle'
 import ErrorBanner from '@/components/ui/ErrorBanner'
 import { PageTitle, BodyText } from '@/components/ui/typography'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 interface Row { id: string; enabled: boolean }
 interface SavedRow { id: string; enabled?: boolean }
@@ -45,7 +46,7 @@ export default function ViewConfigEditor({ module }: { module: string }) {
   const { state: loadState, retry: retryLoad } = useSettingsLoadState()
   const mod = MODULES[module]
   const [rows, setRows] = useState<Row[]>(() => buildRows(module, values))
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   const [saving, setSaving] = useState(false)
 
   // Re-sync when the module changes or settings load in.
@@ -72,7 +73,7 @@ export default function ViewConfigEditor({ module }: { module: string }) {
     setSaving(true)
     try {
       await saveSettingsKeys({ [viewConfigKey(module)]: rows })
-      setSaved(true); setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch { /* noop */ }
     setSaving(false)
   }

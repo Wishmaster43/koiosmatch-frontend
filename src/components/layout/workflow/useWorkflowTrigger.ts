@@ -12,6 +12,7 @@ import { systemLockedPartChanged } from './systemWorkflowSave'
 import { computeWorkflowSnapshot, deriveStartTrigger, buildHeaderTriggerConfig } from './workflowEditorUtils'
 import type { Workflow, FlowNode, FlowEdge, ScheduleConfig } from '@/types/workflow'
 import { flowToSteps } from './serialization'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 export function useWorkflowTrigger({ workflow, nodes, edges, initialNodes, initialEdges, onSave }: {
   workflow: Workflow
@@ -71,7 +72,7 @@ export function useWorkflowTrigger({ workflow, nodes, edges, initialNodes, initi
   // opgeslagen)" while the local toggle differs from it, so a flipped-but-unsaved
   // workflow can never look active (Danny 10-09: a 422 on Run nobody understood).
   const [serverStatus,   setServerStatus]   = useState(workflow.status || 'draft')
-  const [saved,          setSaved]          = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   // ONIX N-007: exposed so both header buttons disable while a save is in flight.
   const [saving,         setSaving]         = useState(false)
 
@@ -112,8 +113,7 @@ export function useWorkflowTrigger({ workflow, nodes, edges, initialNodes, initi
       savedSnapshotRef.current = computeWorkflowSnapshot(nodes, edges, name, trigger, scheduleConfig, webhookId, status, isInterview)
       setServerStatus(status)
       if (!closeAfter) {
-        setSaved(true)
-        setTimeout(() => setSaved(false), 2000)
+        flashSaved()
       }
       return true
     }
@@ -146,7 +146,7 @@ export function useWorkflowTrigger({ workflow, nodes, edges, initialNodes, initi
       setSaving(false)
       throw err
     }
-  }, [nodes, edges, workflow, name, trigger, scheduleConfig, webhookId, status, isInterview, onSave, t])
+  }, [nodes, edges, workflow, name, trigger, scheduleConfig, webhookId, status, isInterview, onSave, t, flashSaved])
 
   // Dirty-check (item 19): true when the live graph/name/trigger/schedule/status/
   // interview-flag differ from the last-saved baseline — serialize-compare via

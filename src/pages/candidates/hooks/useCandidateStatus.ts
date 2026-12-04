@@ -14,6 +14,7 @@ import { makeRequiredComplete } from '../drawer/candidateStatusInfo'
 import type { StatusFlags } from '../drawer/candidateStatusInfo'
 import type { Candidate } from '@/types/candidate'
 import type { Id, LookupOption } from '@/types/common'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Reason/return-date prompt state (driven by the status lookup flags).
 export interface StatusModalState {
@@ -50,7 +51,7 @@ export function useCandidateStatus({ c, onUpdate, onConvertIncomplete }: Args) {
   const [status, setStatus] = useState<string | null>(null)
   const [statusModal,       setStatusModal]       = useState<StatusModalState | null>(null)
   // Convert guard — blocks an accidental CV click right after converting.
-  const [converting,        setConverting]        = useState(false)
+  const [converting, flashConverting, lowerConverting] = useTimedFlag(1000)
   // "Placed requires a Match" sub-flow (prompt + create/link + confirm).
   const placed = useCandidatePlacedMatch({ c, onUpdate, setStatus })
 
@@ -58,7 +59,7 @@ export function useCandidateStatus({ c, onUpdate, onConvertIncomplete }: Args) {
   const [prevId, setPrevId] = useState<Id | undefined>(c?.id)
   if (c?.id !== prevId) {
     setPrevId(c?.id)
-    setPhase(null); setStatus(null); placed.setMatchPrompt(false); placed.setMatchChoice(null); setStatusModal(null); setConverting(false)
+    setPhase(null); setStatus(null); placed.setMatchPrompt(false); placed.setMatchChoice(null); setStatusModal(null); lowerConverting()
   }
 
   const currentPhase = phase ?? c?.phase
@@ -100,7 +101,7 @@ export function useCandidateStatus({ c, onUpdate, onConvertIncomplete }: Args) {
     if (needsPrompt) {
       setStatusModal({ target: def, reason: '', date: '', needReason: Boolean(defStatus.requires_reason), needDate: Boolean(defStatus.expects_return_date), isBlacklist: false, reasonKey: null })
     }
-    setConverting(true); setTimeout(() => setConverting(false), 1000)
+    flashConverting()
     const requiredComplete = makeRequiredComplete(c, allSettings)
     if (!requiredComplete(nextPhase.value)) onConvertIncomplete?.(setActiveTab)
   }

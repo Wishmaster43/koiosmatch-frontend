@@ -11,6 +11,7 @@ import { useConfirm } from '@/hooks/useConfirm'
 import { useAiListResource } from './useAiListResource'
 import type { Version } from '@/components/ai/management/shared'
 import type { AiItem, AiAudience } from '@/types/ai'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // api-generated typing exception: this hook is generic over two endpoints
 // (/ai/prompts, which never carries `audience`, and /ai/faqs, which does via
@@ -37,7 +38,7 @@ export function useVersionedAiItem({ endpoint, refreshVersionsOnSave, confirmDel
   // AUDIENCE-FE-1: who can see this item — defaults to 'both' for a new item.
   const [audience, setAudience] = useState<AiAudience>('both')
   const [saving,   setSaving]   = useState(false)
-  const [saved,    setSaved]    = useState(false)
+  const [saved, flashSaved, lowerSaved] = useTimedFlag(2500)
   const [versions, setVersions] = useState<Version[]>([])
   // House confirmation dialog (§0 leftover debt) — replaces the native window.confirm() below.
   const { confirm, dialog } = useConfirm()
@@ -62,7 +63,7 @@ export function useVersionedAiItem({ endpoint, refreshVersionsOnSave, confirmDel
   // Create or update depending on whether an item is already selected, then (Prompts only)
   // refresh its version list.
   const save = async () => {
-    setSaving(true); setSaved(false)
+    setSaving(true); lowerSaved()
     try {
       const payload = hasAudience ? { name, body, audience } : { name, body }
       const res = selected?.id
@@ -70,7 +71,7 @@ export function useVersionedAiItem({ endpoint, refreshVersionsOnSave, confirmDel
         : await api.post(endpoint, payload)
       const updated = unwrap<AiItem>(res)
       setItems(prev => selected?.id ? prev.map(x => x.id === updated.id ? updated : x) : [updated, ...prev])
-      setSelected(updated); setSaved(true); setTimeout(() => setSaved(false), 2500)
+      setSelected(updated); flashSaved()
       if (refreshVersionsOnSave) {
         api.get(`${endpoint}/${updated.id}/versions`).then(r => setVersions(unwrapList<Version>(r).rows)).catch(() => {})
       }

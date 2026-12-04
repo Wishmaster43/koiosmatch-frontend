@@ -38,6 +38,7 @@ import { useCustomerBulkActions } from './hooks/useCustomerBulkActions'
 import { useCustomersFilterPanel } from './hooks/useCustomersFilterPanel'
 import type { Id } from '@/types/common'
 import type { Customer } from '@/types/customer'
+import { useActionMessage } from '@/hooks/useActionMessage'
 
 interface AppUser { id: Id; name: string; avatar_color?: string }
 
@@ -107,8 +108,8 @@ export default function CustomersPage({ intent }: { intent?: CustomerIntent } = 
   const [selectedIds, setSelectedIds] = useState<Set<Id>>(() => new Set())
   // KOIOS-SELECTIE-CONTEXT-1: mirror the selection into Koios AI's context chip.
   usePublishSelection('customers', selectedIds)
-  const [actionMsg, setActionMsg] = useState<{ type: string; text: string } | null>(null)
-  const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Transient feedback for bulk mutations, auto-dismissed (the ONE list-page notify mechanism, TEARDOWN-TIMER-1).
+  const { actionMsg, setActionMsg, notify } = useActionMessage()
   const tableScrollRef = useRef<HTMLDivElement>(null)
 
   // ── Filter dimensions (server-side) ──
@@ -168,9 +169,6 @@ export default function CustomersPage({ intent }: { intent?: CustomerIntent } = 
 
   useEffect(() => { setPage(1) }, [filterKey, setPage])
 
-  // Transient feedback for bulk mutations, auto-dismissed.
-  const notify = (type: string, text: string) => { setActionMsg({ type, text }); if (msgTimer.current) clearTimeout(msgTimer.current); msgTimer.current = setTimeout(() => setActionMsg(null), 4000) }
-  useEffect(() => () => { if (msgTimer.current) clearTimeout(msgTimer.current) }, [])
 
   // OPENERS-HIDE-1: hidden without the create permission (OPENERS-HIDE-1, Danny
   // 05-09), same as every other page toolbar (backend: customers.php:96 POST /customers).

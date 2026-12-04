@@ -27,6 +27,7 @@ import Button from '@/components/ui/Button'
 import { groupLabelStyle, Caption } from '@/components/ui/typography'
 import { useAuth } from '@/context/AuthContext'
 import { canDo } from '@/lib/access'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Mirrors shared.tsx's `Field` label style — used directly (not via `Field`) for the
 // two CreatableSelect pickers below, which need their own aria-labelledby wiring
@@ -177,7 +178,7 @@ export function AgentForm({ agent, prompts, faqs, knowledgeItems, onSaved, onDel
   // custom_api_key handling below, same reasoning: never overwrite with a stale copy).
   const [knowledgeTouched, setKnowledgeTouched] = useState(false)
   const [saving,      setSaving]      = useState(false)
-  const [saved,       setSaved]       = useState(false)
+  const [saved, flashSaved, lowerSaved] = useTimedFlag(2500)
   const [chatOpen,    setChatOpen]    = useState(false)
   const [showApiKey,  setShowApiKey]  = useState(false)
   const apiKeyId = useId()
@@ -217,7 +218,7 @@ export function AgentForm({ agent, prompts, faqs, knowledgeItems, onSaved, onDel
 
   // Persists the form (see the API-key handling below for why it is stripped by default).
   const save = async () => {
-    setSaving(true); setSaved(false)
+    setSaving(true); lowerSaved()
     // The API key is write-only — never re-send the masked placeholder. Omit the
     // field entirely unless the user actually typed a new value, so an untouched
     // key is left exactly as stored (security audit finding D).
@@ -237,7 +238,7 @@ export function AgentForm({ agent, prompts, faqs, knowledgeItems, onSaved, onDel
       // save — otherwise the NEXT save (even of a different agent, belt-and-braces
       // alongside the AgentsTab remount-per-agent key) could resend this array.
       setKnowledgeTouched(false)
-      setSaved(true); setTimeout(() => setSaved(false), 2500)
+      flashSaved()
     } catch {
       // A failed save used to leave no signal at all (silent catch) — say so instead.
       notifyError(t('common:actionFailed'))

@@ -32,6 +32,7 @@ import type { CvCandidate } from '@/pages/candidates/shared'
 import type { ApplicationDetail } from '@/types/application'
 import type { Candidate } from '@/types/candidate'
 import type { Id } from '@/types/common'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // CLAIM-1 (03-10): the 409 shape a repeat propose returns within the server's
 // 10-minute window — the machine code to branch on, plus the proposal this
@@ -178,17 +179,15 @@ export function useProposeForm(application: ApplicationDetail) {
   // POST /propose's `send` flag; off records the proposal + share link only.
   const [sendEmail, setSendEmail] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copied, flashCopied] = useTimedFlag(2000)
   // V-appdetail-5: the freshly recorded proposal's own recipient-facing link —
   // handed straight to the recruiter after submit() succeeds, so they never have
   // to go hunting for it in the ProposalsBlock history below.
   const [shareUrl, setShareUrl] = useState<string | null>(null)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // CLAIM-1: a 409 duplicate-propose conflict — the modal stays open and
   // renders the callout + "Toch versturen" instead of a generic failure toast.
   const [conflict, setConflict] = useState<ProposeConflict | null>(null)
 
-  useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current) }, [])
 
   // DEFECT 2 (2026-07): track whether the recruiter has manually touched subject/
   // body. Wrapping the setters (rather than the raw useState ones) means every
@@ -267,9 +266,7 @@ export function useProposeForm(application: ApplicationDetail) {
     const plainBody = composedBody().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
     try {
       await navigator.clipboard.writeText(`${subject}\n\n${plainBody}`)
-      setCopied(true)
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-      copyTimerRef.current = setTimeout(() => setCopied(false), 2000)
+      flashCopied()
     } catch {
       notifyError(t('common:actionFailed'))
     }
@@ -354,20 +351,16 @@ export function useProposeForm(application: ApplicationDetail) {
 
   // V-appdetail-5: copy the recorded share link only — never the message body/
   // subject, and the URL itself never reaches a log or toast (§8).
-  const [shareLinkCopied, setShareLinkCopied] = useState(false)
-  const shareLinkCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [shareLinkCopied, flashShareLinkCopied] = useTimedFlag(2000)
   // Clears the pending "copied" reset timer on unmount so it never fires against
   // an already-unmounted modal.
-  useEffect(() => () => { if (shareLinkCopyTimerRef.current) clearTimeout(shareLinkCopyTimerRef.current) }, [])
   // Copies only the share link — never the subject/body — and shows temporary
   // "copied" feedback; the URL itself is never logged (§8).
   const copyShareLink = async () => {
     if (!shareUrl) return
     try {
       await navigator.clipboard.writeText(shareUrl)
-      setShareLinkCopied(true)
-      if (shareLinkCopyTimerRef.current) clearTimeout(shareLinkCopyTimerRef.current)
-      shareLinkCopyTimerRef.current = setTimeout(() => setShareLinkCopied(false), 2000)
+      flashShareLinkCopied()
     } catch {
       notifyError(t('common:actionFailed'))
     }

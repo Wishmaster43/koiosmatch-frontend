@@ -14,7 +14,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 // A timer whose only job is to flip a state setter back; a `ref.current =` assignment in front means it is cleared elsewhere.
 const BARE_FLIP_TIMER = /(?<!\.current\s{0,3}=\s{0,3})(?:window\.)?setTimeout\(\s*\(\)\s*=>\s*set[A-Z]\w*\((?:false|null|''|""|\{\}|\[\])\)\s*,\s*\d+\s*\)/g
 // Pinned ceiling: lower it whenever a batch of sites adopts useTimedFlag, never raise it.
-const CEILING = 36
+const CEILING = 0
 
 // Collects every non-test source file under src.
 const sources = dir => readdirSync(dir).flatMap(name => {

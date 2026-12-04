@@ -53,6 +53,7 @@ import MessagesTable from './messagesTable/MessagesTable'
 import QueueTab from './QueueTab'
 import { GroupLabel, BodyText } from '@/components/ui/typography'
 import { WA_DIRECTION_VALUES, WA_STATUS_VALUES } from './shared'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Server-validated direction/status vocabulary (WA-MSG-TABLE-1 FIX, 26-08) —
 // mirrors WhatsappDashboardController's `in:` validation rules exactly. This is
@@ -207,15 +208,14 @@ export default function WhatsAppPage({ intent }: { intent?: unknown } = {}) {
   // Which KPI's right drill-down drawer is open (null = closed).
   const [drill, setDrill] = useState<null | 'today' | 'contacted' | 'filled' | 'escal'>(null)
   // Refresh both data sources; briefly lock the button so it can't be double-clicked.
-  const [refreshing, setRefreshing] = useState(false)
+  const [refreshing, flashRefreshing] = useTimedFlag(1000)
   // User clicked refresh: reload both data sources and briefly disable the
   // button so a repeated click can't fire the same reload twice.
   const handleRefresh = () => {
     if (refreshing) return
-    setRefreshing(true)
+    flashRefreshing()
     reload()
     reloadQueue()
-    setTimeout(() => setRefreshing(false), 1000)
   }
 
   // Drill a KPI click into the Messages tab, replacing the direction filter with the
