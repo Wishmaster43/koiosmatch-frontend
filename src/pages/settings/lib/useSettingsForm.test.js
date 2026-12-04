@@ -5,7 +5,7 @@
  * hardcoded defaults. Asserts the hook flags `loadError` and refuses to persist
  * while it is set.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import api from '@/lib/api'
 import * as notifyModule from '@/lib/notify'
@@ -142,5 +142,39 @@ describe('useSettingsForm · cleared value and 422 field errors', () => {
     expect(result.current.dirty).toBe(true)
     act(() => result.current.set('top_cities_n', 5))
     expect(result.current.fieldErrors.top_cities_n).toBeUndefined()
+  })
+})
+
+// Regression (CI red on b7fe1367a, 03-12): the 2 s "saved" flash timer must not outlive the hook;
+// vitest 5 reported the late setState on a torn-down jsdom as an unhandled "window is not defined".
+describe('useSettingsForm · saved flash timer', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('drops the saved flag again two seconds after a successful save', async () => {
+    vi.useFakeTimers()
+    api.get.mockResolvedValue({ data: { note: 'a' } })
+    api.post.mockResolvedValue({})
+    const { result } = renderHook(() => useSettingsForm({ note: '' }))
+    await act(async () => { await Promise.resolve() })
+    act(() => result.current.set('note', 'b'))
+    await act(async () => { await result.current.save() })
+    expect(result.current.saved).toBe(true)
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(result.current.saved).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('clears the pending saved flash timer on unmount, so nothing updates a torn-down tree', async () => {
+    vi.useFakeTimers()
+    api.get.mockResolvedValue({ data: { note: 'a' } })
+    api.post.mockResolvedValue({})
+    const { result, unmount } = renderHook(() => useSettingsForm({ note: '' }))
+    await act(async () => { await Promise.resolve() })
+    act(() => result.current.set('note', 'b'))
+    await act(async () => { await result.current.save() })
+    expect(vi.getTimerCount()).toBe(1)
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(() => vi.advanceTimersByTime(5000)).not.toThrow()
   })
 })

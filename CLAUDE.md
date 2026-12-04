@@ -1698,3 +1698,11 @@ every lane, verifier and manager from now on.
   careersite/tsconfig.json`; sharpens §16 LANDING-GATES-1's gate list; source 581b0d66): the root tsconfig includes
   only `src`, so two TS2322 errors from vitest 5's generic mock type sat unseen in a career-site test until the K-012
   lane tripped over them.
+- **TEARDOWN-TIMER-1 (04-12, CI red on b7fe1367a) — a timer that flips state back (`setSaved(true);
+  setTimeout(() => setSaved(false), 2000)`) outlives its component, and under vitest 5 a late setState on a
+  torn-down jsdom is an unhandled "window is not defined" that fails an all-green full suite** (the §19 TEARDOWN
+  class with a timer instead of a log; timing-dependent, so never seen in a per-file or landing run, only in CI's
+  full suite). The flag is `hooks/useTimedFlag` (raise, fall-back, cleared on unmount);
+  `src/hooks/timedFlag.houseStyle.test.js` pins the remaining bare sites (36 at landing, a ref-kept timer is not
+  counted) and only goes down. The exit code is the verdict, never the green `Tests` line: the run failed while
+  every test passed, and CI-VERDICT-READ-1 is what found it.

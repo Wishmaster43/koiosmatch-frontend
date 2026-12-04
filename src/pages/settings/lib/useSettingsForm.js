@@ -16,6 +16,7 @@
  *   form.save()                   // persists + resets the dirty baseline
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 import { useTranslation } from 'react-i18next'
 import { loadSettings, saveSettings } from './settingsApi'
 import { notifyError } from '@/lib/notify'
@@ -41,7 +42,8 @@ export function useSettingsForm(defaults) {
   const [initial, setInitial] = useState(base)
   const [loading, setLoading] = useState(true)
   const [saving,  setSaving]  = useState(false)
-  const [saved,   setSaved]   = useState(false)
+  // The 2 s "saved" flash; the shared hook clears its timer on unmount (CI red b7fe1367a, 03-12).
+  const [saved,   flashSaved] = useTimedFlag(2000)
   // Per-field server validation messages from a 422 ({ key: firstMessage }).
   const [fieldErrors, setFieldErrors] = useState({})
   // A failed initial load must never be swallowed — otherwise `values` still holds
@@ -118,8 +120,7 @@ export function useSettingsForm(defaults) {
       setValues(persisted)
       setInitial(persisted)
       setFieldErrors({})
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch (err) {
       // Tie a 422 to its fields so the section can render the message under the input.
       const errors = err?.response?.status === 422 ? err.response.data?.errors : null
