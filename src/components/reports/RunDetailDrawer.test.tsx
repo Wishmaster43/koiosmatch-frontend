@@ -241,6 +241,8 @@ describe('RunDetailDrawer · seeded workflow name in the title (the dialog acces
       </I18nextProvider>,
     )
     expect(screen.getByRole('dialog', { name: i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount') })).toBeInTheDocument()
+    // RUN-TITLE-VISIBLE-1: the same name is visible text in the header, not only the dialog's accessible name.
+    expect(screen.getByText(i18n.t('common:lookupSeeds.workflowNames.vacancyLeadsCount'))).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Vacancy leads count' })).not.toBeInTheDocument()
     unmount()
     render(

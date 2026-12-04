@@ -21,7 +21,7 @@ import CalloutBox from '@/components/ui/CalloutBox'
 import RunStepList from './RunStepList'
 import RunLineage from './RunLineage'
 import { StopRunButton, CANCELLABLE } from '@/components/layout/workflow/runControl'
-import { GroupLabel, Mono, Caption } from '@/components/ui/typography'
+import { GroupLabel, Mono, Caption, PageTitle } from '@/components/ui/typography'
 import ReportStatStrip from './ReportStatStrip'
 import { runSubjectTile } from './runSubjectTile'
 import { formatNumber } from '@/lib/formatters'
@@ -111,9 +111,14 @@ export default function RunDetailDrawer({ run, onClose, zIndex }: {
 
   const steps = shown.step_results ?? shown.steps ?? []
 
-  // Header meta: status badge + stop button + timestamp + error.
+  // RUN-TITLE-VISIBLE-1 (Danny 04-12, following the 03-12 advice): the workflow name in the user language, shown
+  // in the header like the sibling report drawers do, not only as the dialog's accessible name.
+  const title = displayNameOf(run.workflow_name, run.template_key) ?? t('runs.drawer.workflowFallback', { id: run.workflow_id ?? run.id })
+
+  // Header meta: visible title + status badge + stop button + timestamp + error.
   const headerMeta = (
     <div>
+      <PageTitle as="div" style={{ marginBottom: 6 }}>{title}</PageTitle>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
         {/* F7: the badge's own title/sr-only text carries the block reason on a
             blocked run — read from the capped step, not the still-empty error_message. */}
@@ -124,9 +129,10 @@ export default function RunDetailDrawer({ run, onClose, zIndex }: {
           <StopRunButton runId={shown.id} compact onStopped={handleStopped} onError={setStopError} />
         )}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+      {/* ATOM-SCALE-1 touch rule: the started-at line is a Caption, not a hand-sized 12px span. */}
+      <Caption as="div">
         {t('runs.drawer.startedColon')} {formatDT(shown.started_at ?? shown.created_at)}
-      </div>
+      </Caption>
       {/* RUN-REASON-I18N-1: the run-level reason the engine skipped/stopped this
           run (N-006) — translated to a sentence (never the raw code), muted,
           danger-toned only on a failed run; the blocked-run warning callout
@@ -150,7 +156,7 @@ export default function RunDetailDrawer({ run, onClose, zIndex }: {
 
   return (
     <ReportDrawerChrome zIndex={zIndex}
-      title={displayNameOf(run.workflow_name, run.template_key) ?? t('runs.drawer.workflowFallback', { id: run.workflow_id ?? run.id })}
+      title={title}
       headerIcon={headerIcon}
       headerMeta={headerMeta}
       onClose={onClose}
