@@ -194,3 +194,35 @@ describe('ModuleNode · RUN-INSPECTOR-1b status marker opens the inspector', () 
     expect(screen.getByText('38')).toBeInTheDocument()
   })
 })
+
+// RING-SPIN-1: the ring keeps turning for as long as the step itself is live, whatever its page
+// progress says; a live step with every page in falls back to the indeterminate spinner.
+describe('ModuleNode · RING-SPIN-1 ring motion while a step runs', () => {
+  const ring = (c: HTMLElement) => c.querySelector('svg[width="84"]')
+  const live = (progress: { done: number; total: number; items?: number }) =>
+    ({ type: 'sm_shifts', status: 'running', isRunning: true, runActive: true, progress } as unknown as FlowNodeData)
+
+  it('turns the determinate ring while pages are still coming in and shows the live item count', () => {
+    mockCatalog = realCatalog('sm_shifts')
+    const { container } = render(<ModuleNode id="n1" data={live({ done: 5, total: 40, items: 603 })} />)
+    expect(ring(container)?.getAttribute('style')).toMatch(/spin/)
+    // Track + arc: the determinate ring still shows how far the pages are.
+    expect(container.querySelectorAll('svg[width="84"] circle')).toHaveLength(2)
+    expect(screen.getByText('603')).toBeInTheDocument()
+  })
+
+  it('falls back to the indeterminate spinner when a live step has every page in', () => {
+    mockCatalog = realCatalog('sm_shifts')
+    const { container } = render(<ModuleNode id="n1" data={live({ done: 5, total: 5, items: 1022 })} />)
+    expect(ring(container)?.getAttribute('style')).toMatch(/spin/)
+    // No track circle: a full static ring would show no motion at all.
+    expect(container.querySelectorAll('svg[width="84"] circle')).toHaveLength(1)
+  })
+
+  it('only fills, without turning, once the step succeeded while its fan-out still delivers', () => {
+    mockCatalog = realCatalog('sm_shifts')
+    const { container } = render(<ModuleNode id="n1" data={{ type: 'sm_shifts', status: 'success', isRunning: false, runActive: true, progress: { done: 12, total: 40 } } as unknown as FlowNodeData} />)
+    expect(ring(container)?.getAttribute('style')).not.toMatch(/spin/)
+    expect(container.querySelectorAll('svg[width="84"] circle')).toHaveLength(2)
+  })
+})

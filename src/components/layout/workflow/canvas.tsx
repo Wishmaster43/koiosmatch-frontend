@@ -87,6 +87,15 @@ function ModuleNode({ id, data, selected }: { id: string; data: FlowNodeData; se
   const progress = data.progress as { done: number; total: number; items?: number } | null | undefined
   const itemsTotal = data.itemsTotal as number | null | undefined
   const frac = progress && progress.total > 0 ? Math.min(1, progress.done / progress.total) : null
+  // RING-SPIN-1 (Danny 04-12 "draaien glow is gestopt"): a paged sync reports PAGE progress
+  // (done/total = page/lastPage, StepProgress::reportPaged) and works for seconds between two
+  // pages and after its last one, so the ring sat still while the step was still 'running'.
+  // Two rules: the ring turns for as long as the step itself is live (the arc length still
+  // shows how far the pages are), and a live step whose pages are all in draws the
+  // indeterminate spinner again (a full circle cannot show motion). A post-success fan-out
+  // arc only fills and a queued step spins muted, as before.
+  const drawFrac = data.isRunning && frac != null && frac >= 1 ? null : frac
+  const spinning = Boolean(data.isRunning) || drawFrac == null
   // A QUEUED step during a live run spins a muted arc too (Danny 24-07 "geen glow
   // geen cirkel" — his screenshot caught exactly the wachtrij window, which showed
   // nothing). The sub-100% arc may only persist past step-success while the run is
@@ -173,18 +182,18 @@ function ModuleNode({ id, data, selected }: { id: string; data: FlowNodeData; se
           <svg width={84} height={84} viewBox="0 0 84 84" aria-hidden
             style={{ position: 'absolute', top: -6, left: -6, pointerEvents: 'none', zIndex: 3,
                      transformOrigin: '50% 50%',
-                     animation: frac == null ? 'spin 1s linear infinite' : 'none' }}>
+                     animation: spinning ? 'spin 1s linear infinite' : 'none' }}>
             {/* Faint full-circle track so the remaining part of the ring stays visible. */}
-            {frac != null && (
+            {drawFrac != null && (
               <circle cx={42} cy={42} r={ARC_R} fill="none" stroke={meta.color} strokeOpacity={0.18} strokeWidth={4} />
             )}
             {/* Queued (not yet running) spins muted; a live step spins full-colour. */}
             <circle cx={42} cy={42} r={ARC_R} fill="none" stroke={meta.color} strokeWidth={4}
-              strokeOpacity={queued && frac == null ? 0.4 : 1}
+              strokeOpacity={queued && drawFrac == null ? 0.4 : 1}
               strokeLinecap="round" strokeDasharray={ARC_C}
-              strokeDashoffset={frac == null ? ARC_C * 0.75 : ARC_C * (1 - frac)}
+              strokeDashoffset={drawFrac == null ? ARC_C * 0.75 : ARC_C * (1 - drawFrac)}
               transform="rotate(-90 42 42)"
-              style={{ transition: frac != null ? 'stroke-dashoffset 0.4s ease' : 'none' }} />
+              style={{ transition: drawFrac != null ? 'stroke-dashoffset 0.4s ease' : 'none' }} />
           </svg>
         )}
         {/* NODE-PROGRESS-1: Make-style counter badge — live count while looping, the
