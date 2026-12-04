@@ -325,7 +325,11 @@ export function useProposeForm(application: ApplicationDetail) {
       // opted in via Settings (application_proposal.sets_phase).
       if (proposalSettings.sets_phase) {
         const proposalStage = funnelTypes.find(f => f.is_proposal) ?? funnelTypes.find(f => f.value === 'proposal')
-        if (proposalStage) await api.patch(`/applications/${application.id}`, { phase_key: proposalStage.value })
+        if (proposalStage) {
+          await api.patch(`/applications/${application.id}`, { phase_key: proposalStage.value })
+          // LIVE-DATA-1: row, board card, header picker and KPIs follow the phase change.
+          queryClient.invalidateQueries({ queryKey: ['applications'] })
+        }
       }
 
       notifySuccess(t('propose.recorded'))

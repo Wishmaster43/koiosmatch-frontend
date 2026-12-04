@@ -34,7 +34,7 @@ export function useTenantPools(onError?: () => void): CandidatePool[] {
 }
 
 // A candidate's pool membership: local optimistic chips + persisted add/remove.
-export function useCandidatePools(candidate: Candidate) {
+export function useCandidatePools(candidate: Candidate, onChanged?: (pools: CandidatePool[]) => void) {
   const { t } = useTranslation('candidates')
   // A failed /pools load must be distinguishable from "this tenant has no pools" (R8).
   const [allPoolsError, setAllPoolsError] = useState(false)
@@ -53,13 +53,18 @@ export function useCandidatePools(candidate: Candidate) {
     if (has(id)) {
       const removed = pools.find(p => (p.id ?? p.name) === id)
       setPools(prev => prev.filter(p => (p.id ?? p.name) !== id))
-      api.delete(`/candidates/${candidate.id}/pools/${id}`).catch(err => {
+      api.delete(`/candidates/${candidate.id}/pools/${id}`).then(() => {
+        // LIVE-DATA-1: hand the new membership to the caller so the table column follows.
+        onChanged?.(pools.filter(p => (p.id ?? p.name) !== id))
+      }).catch(err => {
         if (removed) setPools(prev => (prev.some(p => (p.id ?? p.name) === id) ? prev : [...prev, removed]))
         notifyError(extractApiError(err, t('common:actionFailed')))
       })
     } else {
       setPools(prev => [...prev, pool])
-      api.post(`/candidates/${candidate.id}/pools`, { pool_id: id }).catch(err => {
+      api.post(`/candidates/${candidate.id}/pools`, { pool_id: id }).then(() => {
+        onChanged?.([...pools, pool])
+      }).catch(err => {
         setPools(prev => prev.filter(p => (p.id ?? p.name) !== id))
         notifyError(extractApiError(err, t('common:actionFailed')))
       })

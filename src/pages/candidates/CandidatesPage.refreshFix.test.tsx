@@ -98,7 +98,9 @@ vi.mock('./hooks/useCandidateBulkActions', () => ({
 // are exactly the seam under test.
 vi.mock('@/context/NavigationContext', () => ({ useOpenFromIntent: () => {} }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }))
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }))
+// One shared spy so a test can assert the invalidation keys (LIVE-DATA-1).
+const invalidateSpy = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: invalidateSpy }) }))
 vi.mock('@/context/RightPanelContext', () => ({ useRightPanel: () => ({ registerFilters: vi.fn(), unregisterFilters: vi.fn(), reportPageFilter: vi.fn() }) }))
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ hasPermission: () => true }) }))
 vi.mock('@/context/LookupsContext', () => ({ useLookups: () => ({ candidateTypes: [], funnelTypes: [], statuses: [], phases: [] }) }))
@@ -139,7 +141,12 @@ vi.mock('./hooks/useCandidateOptions', () => ({
   }),
 }))
 vi.mock('./CandidateLifecycleModals', () => ({ default: () => null }))
-vi.mock('./AddCandidateModal', () => ({ default: () => null }))
+// The create modal is a stub whose button fires the page's onCreated callback.
+vi.mock('./AddCandidateModal', () => ({
+  default: ({ onCreated }: { onCreated: (c: unknown) => void }) => (
+    <button onClick={() => onCreated({ id: 'c9', name: 'New One' })}>fire-created</button>
+  ),
+}))
 
 describe('CandidatesPage · REFRESH-FIX-2-PAGETEST-1', () => {
   it('adopts the server-mapped name into selected + the list row, without clobbering an unreturned key', async () => {
@@ -174,5 +181,15 @@ describe('CandidatesPage · REFRESH-FIX-2-PAGETEST-1', () => {
     expect(drawerCandidate.firstname).toBe('Client')
     const tableRows = lastTableProps.rows as Candidate[]
     expect(tableRows.find(r => r.id === 'c1')?.firstname).toBe('Client')
+  })
+
+  // LIVE-DATA-1: a created candidate changes the KPI counts, so the stats key is invalidated.
+  it('invalidates the candidates stats after a candidate is created', async () => {
+    apiGet.mockRejectedValue(new Error('not needed for this test'))
+    render(<CandidatesPage intent={{}} />)
+    fireEvent.click(screen.getByText('+ page.add'))
+    invalidateSpy.mockClear()
+    fireEvent.click(await screen.findByText('fire-created'))
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['candidates', 'stats'] })
   })
 })

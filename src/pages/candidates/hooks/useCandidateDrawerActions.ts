@@ -16,6 +16,7 @@
  * that heuristic (or the backend guard, once shipped) disagrees.
  */
 import { useState, useRef, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { withIdempotencyKey } from '@/lib/idempotency'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -68,6 +69,7 @@ export function useCandidateDrawerActions({ candidates, setCandidates, setTotal,
 
   // Full-record load + edit persistence (fetch/PATCH live in the hook, §3).
   const { fetchDetail, patchCandidate } = useCandidateRecord()
+  const queryClient = useQueryClient()
 
   const closeDrawer = useCallback(() => { selectedIdRef.current = null; setSelected(null); setDetail(null); setDrawerExpanded(false) }, [])
 
@@ -111,9 +113,20 @@ export function useCandidateDrawerActions({ candidates, setCandidates, setTotal,
     const full = await fetchDetail(id)
     if (selectedIdRef.current !== id) return // drawer moved on to another candidate meanwhile
     if (full && full !== 'gone') setDetail(full)
+    // LIVE-DATA-1: the table chips and KPIs must follow a match/application/intake created in the drawer.
+    queryClient.invalidateQueries({ queryKey: ['candidates'] })
     // fetchDetail is stable (hook, mirrors selectCandidate's own exhaustive-deps note above).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // LIVE-DATA-1: a row that left the current view (archived, restored, trashed) leaves the
+  // list, the total and the KPI counts together, then the drawer closes.
+  const dropRow = (id: Id) => {
+    setCandidates(p => p.filter(x => x.id !== id))
+    setTotal(v => Math.max(0, v - 1))
+    queryClient.invalidateQueries({ queryKey: ['candidates', 'stats'] })
+    closeDrawer()
+  }
 
   // Shared shape of every lifecycle mutation: call → drop row → close → toast.
   // A 409 carrying the forward-compat `{ live }` guard payload opens the guard
@@ -122,9 +135,7 @@ export function useCandidateDrawerActions({ candidates, setCandidates, setTotal,
     const cand = candidates.find(x => x.id === id)
     try {
       await call()
-      setCandidates(p => p.filter(x => x.id !== id))
-      setTotal(v => Math.max(0, v - 1))
-      closeDrawer()
+      dropRow(id)
       // Named + clickable (Danny 13/7): the row leaves the current view, so the
       // action link is how you jump straight back to the dossier.
       notifyMsg({
@@ -182,9 +193,7 @@ export function useCandidateDrawerActions({ candidates, setCandidates, setTotal,
       // Enkelstuks-sweep (BE 5970c03): per-id restore for a single record.
       // IDEMP-KEY-BODYLESS-1: a per-click key so a sibling-tab/retry double click never restores twice.
       await api.post(`/candidates/${id}/restore`, undefined, withIdempotencyKey())
-      setCandidates(p => p.filter(x => x.id !== id))
-      setTotal(v => Math.max(0, v - 1))
-      closeDrawer()
+      dropRow(id)
       notifyMsg({
         type: 'success',
         text: t('drawer.restoredNamed', { name: cand?.name ?? '' }),

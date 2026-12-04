@@ -13,6 +13,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import api, { unwrap } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
@@ -54,6 +55,7 @@ export function useMatchScoreOverride(application: ScoreCarrier): MatchScoreOver
 
   // Alive guard, re-armed in SETUP (§9: StrictMode's double mount leaves a
   // cleanup-only ref permanently false and silently kills a later setState).
+  const queryClient = useQueryClient()
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   // A fresh prop (the drawer's own refetch, or a manual override saved elsewhere
@@ -79,6 +81,8 @@ export function useMatchScoreOverride(application: ScoreCarrier): MatchScoreOver
       const body = unwrap<{ match_score?: number | null; match_score_source?: string; ai_match_score?: number | null }>(res)
       if (!alive.current) return
       setOverride({ score: body?.match_score ?? null, source: body?.match_score_source ?? 'ai', aiScore: body?.ai_match_score ?? null })
+      // LIVE-DATA-1: the row score and avg_score refresh.
+      queryClient.invalidateQueries({ queryKey: ['applications'] })
       notifySuccess(t('status.recalculateDone'))
     } catch (err) {
       if (alive.current) notifyError(extractApiError(err, t('common:actionFailed')))
@@ -108,6 +112,7 @@ export function useMatchScoreOverride(application: ScoreCarrier): MatchScoreOver
       if (!alive.current) return
       setOverride({ score: body?.match_score ?? value, source: body?.match_score_source ?? 'manual', aiScore: body?.ai_match_score ?? aiScoreValue })
       setEditingScore(false)
+      queryClient.invalidateQueries({ queryKey: ['applications'] })
       notifySuccess(t('status.scoreSaved'))
     } catch (err) {
       if (alive.current) notifyError(extractApiError(err, t('common:actionFailed')))

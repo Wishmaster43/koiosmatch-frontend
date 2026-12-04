@@ -110,3 +110,18 @@ describe('bulkArchivePost', () => {
     expect(confirm).not.toHaveBeenCalled()
   })
 })
+
+describe('bulkArchivePost · LIVE-DATA-1 stats invalidation', () => {
+  it('posts the archive route and invalidates the stats key after the prune', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { archived: ['v1'] } })
+    const invalidateQueries = vi.fn()
+    const confirm = vi.fn((_m: string, onConfirm: () => void) => onConfirm())
+    bulkArchivePost({
+      entity: 'vacancies', idsKey: 'vacancy_ids', selectedIds: new Set(['v1']),
+      setSelectedIds: vi.fn(), setItems: vi.fn(), setTotal: vi.fn(), confirm, notify: vi.fn(), t,
+      statsKey: ['vacancies', 'stats'], queryClient: { invalidateQueries } as never,
+    })()
+    expect(api.post).toHaveBeenCalledWith('/vacancies/bulk/archive', { vacancy_ids: ['v1'] })
+    await vi.waitFor(() => expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['vacancies', 'stats'] }))
+  })
+})

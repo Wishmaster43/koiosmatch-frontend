@@ -17,9 +17,9 @@ import { useClickOutside } from '@/hooks/useClickOutside'
 import { Z } from '@/lib/zIndexScale'
 
 // Presentational pool chips (see the module doc above): the fetch/optimistic membership writes live in useCandidatePools, this file only renders and dispatches toggles.
-export default function PoolsSection({ c }: { c: Candidate }) {
+export default function PoolsSection({ c, onUpdate }: { c: Candidate; onUpdate?: (id: Candidate['id'], patch: Partial<Candidate>) => void }) {
   const { t } = useTranslation('candidates')
-  const { pools, allPools, allPoolsError, has, toggle } = useCandidatePools(c)
+  const { pools, allPools, allPoolsError, has, toggle } = useCandidatePools(c, next => onUpdate?.(c.id, { pools: next }))
   const [open,   setOpen]   = useState(false)
   const [search, setSearch] = useState('')
   const ref = useRef<HTMLDivElement>(null)

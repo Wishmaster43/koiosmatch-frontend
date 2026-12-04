@@ -15,6 +15,13 @@ import type { LookupItem } from '@/context/LookupsContext'
 import type { Id } from '@/types/common'
 import { FUNNEL, app, t } from './useApplicationDrawerActions.testKit'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
   return { ...actual, default: { post: vi.fn(), patch: vi.fn(), get: vi.fn() } }
@@ -155,5 +162,25 @@ describe('useApplicationDrawerActions · handleMove (V-appdetail-2 appointment w
     expect(result.current.applications[0].phaseKey).toBe('invited')
     expect(apiPatch).toHaveBeenCalledWith('/applications/1', { phase_key: 'invited' })
     expect(result.current.actions.pendingMove).toBeNull()
+  })
+})
+
+describe('useApplicationDrawerActions · LIVE-DATA-1', () => {
+  it('a move PATCHes phase_key and invalidates the applications stats key', async () => {
+    invalidate.mockClear()
+    apiPatch.mockResolvedValue({ data: {} })
+    const { result } = harness([app()])
+    act(() => { result.current.actions.handleMove(1, 'hired') })
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['applications', 'stats'] }))
+    expect(apiPatch).toHaveBeenCalledWith('/applications/1', { phase_key: 'hired' })
+  })
+
+  it('an owner clear PATCHes owner_id null and invalidates the applications stats key', async () => {
+    invalidate.mockClear()
+    apiPatch.mockResolvedValue({ data: {} })
+    const { result } = harness([app()])
+    act(() => { result.current.actions.handleOwner(1, null) })
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['applications', 'stats'] }))
+    expect(apiPatch).toHaveBeenCalledWith('/applications/1', { owner_id: null })
   })
 })

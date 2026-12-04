@@ -135,6 +135,7 @@ export function useVacancyBulkActions({ vacancies, setVacancies, setTotal, selec
   // Archive (soft-delete) the selection — confirm first; rows drop on server confirm.
   const bulkArchive = bulkArchivePost({
     entity: 'vacancies', idsKey: 'vacancy_ids', selectedIds, setSelectedIds, setItems: setVacancies, setTotal, confirm, notify, t,
+    statsKey: ['vacancies', 'stats'], queryClient,
   })
 
   // Union of tags across the selected vacancies — the "remove tag" option list.

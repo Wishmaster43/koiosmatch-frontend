@@ -4,6 +4,13 @@ import userEvent from '@testing-library/user-event'
 import ApplicantsTab from './ApplicantsTab'
 import { mapVacancyDetail } from '../data/mapVacancy'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 // The real tenant phase lookup — a stable `value` per phase, unlike WorkTab's
 // candidate-embed which only carries a resolved label (V14: this side wires the
 // filter directly to the lookup instead of a derived-from-rows fallback).

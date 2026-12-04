@@ -19,6 +19,13 @@ import userEvent from '@testing-library/user-event'
 import MatchScoreSection from './MatchScoreSection'
 import type { ApplicationDetail } from '@/types/application'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 // Opens the CollapsedCard — the toggle button's accessible name is the title
 // span's text ("matchScore.title"), possibly followed by the overall-score
 // badge, hence a regex rather than an exact-string match.

@@ -6,6 +6,7 @@
  * the entity name, the id-list body key and the item-list setter differ.
  */
 import type { Dispatch, SetStateAction } from 'react'
+import type { QueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import type { Id } from '@/types/common'
 
@@ -38,13 +39,16 @@ export function bulkNotesPost({ entity, idsKey, selectedIds, setSelectedIds, not
 interface EntityArchiveArgs<Row extends { id?: Id }> extends EntityIdsArgs {
   setItems: Dispatch<SetStateAction<Row[]>>
   setTotal: Dispatch<SetStateAction<number>>
+  // LIVE-DATA-1: stats query key (+ its client) invalidated after the prune so KPIs refresh.
+  statsKey?: readonly unknown[]
+  queryClient?: QueryClient
   confirm: (message: string, onConfirm: () => void, options?: { danger?: boolean }) => void
 }
 
 // Bulk archive POST — danger-confirms, then drops the archived rows from the list
 // and adjusts the total (see file header for the shared shape).
 export function bulkArchivePost<Row extends { id?: Id }>({
-  entity, idsKey, selectedIds, setSelectedIds, setItems, setTotal, confirm, notify, t,
+  entity, idsKey, selectedIds, setSelectedIds, setItems, setTotal, confirm, notify, t, statsKey, queryClient,
 }: EntityArchiveArgs<Row>) {
   return () => {
     const ids = [...selectedIds]
@@ -56,6 +60,7 @@ export function bulkArchivePost<Row extends { id?: Id }>({
           const set = new Set(archived)
           setItems(prev => prev.filter(x => x.id == null || !set.has(x.id)))
           setTotal(tt => Math.max(0, tt - archived.length))
+          if (statsKey && queryClient) queryClient.invalidateQueries({ queryKey: statsKey })
           notify('success', t('bulk.archived', { count: archived.length }))
         })
         .catch(() => notify('error', t('bulk.archiveError')))

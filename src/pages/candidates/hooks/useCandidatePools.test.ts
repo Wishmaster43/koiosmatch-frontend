@@ -81,3 +81,26 @@ describe('useCandidatePools · toggle remove', () => {
     expect(notifyError).toHaveBeenCalledWith('Verwijderen mislukt')
   })
 })
+
+// LIVE-DATA-1: the caller receives the new membership once the pivot write resolves.
+describe('useCandidatePools · onChanged', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('POSTs the pool and reports the new membership', async () => {
+    apiPost.mockResolvedValue({})
+    const onChanged = vi.fn()
+    const { result } = renderHook(() => useCandidatePools(candidateWith([poolB]), onChanged))
+    act(() => { result.current.toggle(poolA) })
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith([poolB, poolA]))
+    expect(apiPost).toHaveBeenCalledWith('/candidates/c1/pools', { pool_id: 'p1' })
+  })
+
+  it('DELETEs the pool and reports the remaining membership', async () => {
+    apiDelete.mockResolvedValue({})
+    const onChanged = vi.fn()
+    const { result } = renderHook(() => useCandidatePools(candidateWith([poolA, poolB]), onChanged))
+    act(() => { result.current.toggle(poolA) })
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith([poolB]))
+    expect(apiDelete).toHaveBeenCalledWith('/candidates/c1/pools/p1')
+  })
+})

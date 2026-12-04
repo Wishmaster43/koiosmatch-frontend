@@ -7,6 +7,13 @@ import type { Application } from '@/types/application'
 import type { Id } from '@/types/common'
 import { FUNNEL, app, detail, t } from './useApplicationDrawerActions.testKit'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
   return { ...actual, default: { post: vi.fn(), patch: vi.fn(), get: vi.fn() } }

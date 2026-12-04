@@ -9,6 +9,7 @@
  */
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EntityLink from '@/components/ui/EntityLink'
@@ -123,6 +124,7 @@ export default function ApplicantsTab({ vacancy: v }: { vacancy: VacancyDetail }
   const live = override ?? v
   // Tracks the currently open vacancy id so an in-flight refresh() can detect a
   // switch to a different vacancy and drop its stale response (§9 alive guard).
+  const queryClient = useQueryClient()
   const currentIdRef = useRef(v.id)
   useEffect(() => { currentIdRef.current = v.id }, [v.id])
 
@@ -132,6 +134,8 @@ export default function ApplicantsTab({ vacancy: v }: { vacancy: VacancyDetail }
   // slow response never overwrites a since-opened different vacancy (§9).
   const refresh = () => {
     if (v.id == null) return
+    // LIVE-DATA-1: the vacancy list row + KPI stats read counts this change moves.
+    queryClient.invalidateQueries({ queryKey: ['vacancies'] })
     const requestedId = v.id
     api.get(`/vacancies/${requestedId}`)
       .then(r => { if (currentIdRef.current === requestedId) setOverride(mapVacancyDetail(unwrap(r))) })
@@ -345,7 +349,7 @@ export default function ApplicantsTab({ vacancy: v }: { vacancy: VacancyDetail }
 
       {intakeFor && (
         <PlanIntakeModal candidateId={intakeFor.candidateId} applicationId={intakeFor.applicationId} defaultVacancyId={v.id ?? null}
-          onClose={() => setIntakeFor(null)} onCreated={() => setIntakeFor(null)} />
+          onClose={() => setIntakeFor(null)} onCreated={() => { setIntakeFor(null); queryClient.invalidateQueries({ queryKey: ['vacancies', v.id, 'appointments'] }) }} />
       )}
 
       {addOpen && v.id != null && (

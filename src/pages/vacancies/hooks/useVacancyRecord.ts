@@ -6,6 +6,7 @@
  * the page stays presentational.
  */
 import { useState, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Dispatch, SetStateAction } from 'react'
 import api, { unwrap } from '@/lib/api'
 import { withIdempotencyKey } from '@/lib/idempotency'
@@ -33,6 +34,9 @@ interface Args {
 
 // Owns the selected vacancy, its detail fetch, create-then-open flow and optimistic header/picker PATCH, taking the list's setters and lookups as args (see file header).
 export function useVacancyRecord({ setVacancies, setTotal, statusMeta, users, customers, t }: Args) {
+  const queryClient = useQueryClient()
+  // LIVE-DATA-1: the KPI/donut stats must follow every successful record mutation.
+  const invalidateStats = () => { queryClient.invalidateQueries({ queryKey: ['vacancies', 'stats'] }) }
   const [selected,       setSelected]       = useState<Vacancy | null>(null)
   const [detail,         setDetail]         = useState<VacancyDetail | null>(null)
   const [drawerExpanded, setDrawerExpanded] = useState(false)
@@ -64,11 +68,16 @@ export function useVacancyRecord({ setVacancies, setTotal, statusMeta, users, cu
   }
 
   // A freshly created vacancy: prepend + open its drawer (modal close stays in the page).
-  const handleCreated = (v: Vacancy) => { setVacancies(prev => [v, ...prev]); setTotal(prev => prev + 1); selectVacancy(v) }
+  const handleCreated = (v: Vacancy) => { setVacancies(prev => [v, ...prev]); setTotal(prev => prev + 1); selectVacancy(v); invalidateStats() }
 
   // Header/picker edits: optimistic locally (list + selected + detail), then PATCH.
   const updateVacancy = (id: Id | undefined, patch: Record<string, unknown>): Promise<boolean> => {
     const local: Record<string, unknown> = { ...patch }
+    // LIVE-DATA-1: the Published column/donut read `published` + `publishedChannels`, not `channels`.
+    if (Array.isArray(patch.channels)) {
+      local.published = (patch.channels as { published?: boolean }[]).some(c => c.published)
+      local.publishedChannels = patch.channels
+    }
     if ('statusValue' in patch) { const m = statusMeta(patch.statusValue as string); local.statusLabel = m.label; local.statusColor = m.color }
     if ('ownerId' in patch) { const u = users.find(x => x.id === patch.ownerId); local.owner = { id: patch.ownerId, name: u?.name ?? '', initials: initialsOf(u?.name ?? ''), color: null } }
     if ('clientId' in patch) { const c = customers.find(x => x.id === patch.clientId); local.clientName = c?.name ?? '' }
@@ -86,7 +95,7 @@ export function useVacancyRecord({ setVacancies, setTotal, statusMeta, users, cu
 
     const body = buildVacancyPatch(patch)
     if (!Object.keys(body).length) return Promise.resolve(true)
-    const request = api.patch(`/vacancies/${id}`, body)
+    const request = api.patch(`/vacancies/${id}`, body).then(r => { invalidateStats(); return r })
     // MATCH-TEMPLATE-1: the server computes the actual match_weights snapshot (and
     // may clear/keep the template provenance), so re-sync those two fields from the
     // authoritative response instead of trusting the optimistic local patch. Resolve
@@ -144,6 +153,7 @@ export function useVacancyRecord({ setVacancies, setTotal, statusMeta, users, cu
     // One fresh Idempotency-Key per click (IDEMP-KEY-BODYLESS-1): a body-less restore is never derived by the BE.
     api.post(`/vacancies/${id}/restore`, undefined, withIdempotencyKey())
       .then(() => {
+        invalidateStats()
         notifySuccess(t('drawer.archivedBanner.restored'))
         const clear = { archived: false, archivedAt: null }
         setVacancies(prev => prev.map(x => x.id === id ? ({ ...x, ...clear } as Vacancy) : x))

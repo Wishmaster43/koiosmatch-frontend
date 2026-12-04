@@ -27,6 +27,7 @@ import VacancySearchTab from './drawer/VacancySearchTab'
 import CustomFieldsTab from '@/components/drawer/CustomFieldsTab'
 import { useCustomFields } from '@/lib/useCustomFields'
 import { initialsOf } from '@/lib/initials'
+import { ownerPatchFor } from './hooks/ownerPatch'
 import PlanningPanel from './drawer/PlanningPanel'
 import { PreferencesTab, ZzpTab } from './drawer/PreferencesZzpTabs'
 import CommunicationTab from './drawer/CommunicationTab'
@@ -213,7 +214,7 @@ export default function CandidateDrawer({ candidate: c, onClose, expanded, onTog
       // the server rows up for the local merge only (the onContactMoment idiom above).
       case 'background':     return <BackgroundTab c={mergedC}
         onLocalMerge={(v: Record<string, unknown>) => setProfileEdits(prev => ({ ...(prev ?? {}), ...v }))} onJump={setTab} />
-      case 'work':           return <WorkTab c={c} onRefresh={() => onRefresh?.(c.id)} initialSubTab={deepLink?.tab === 'work' ? deepLink.sub : undefined} />
+      case 'work':           return <WorkTab c={c} onRefresh={() => onRefresh?.(c.id)} onUpdate={onUpdate} initialSubTab={deepLink?.tab === 'work' ? deepLink.sub : undefined} />
       case 'vacancySearch':  return <VacancySearchTab candidate={c} />
       case 'planning':       return <PlanningPanel c={c} />
       case 'preferences':    return <PreferencesTab c={c}
@@ -281,7 +282,7 @@ export default function CandidateDrawer({ candidate: c, onClose, expanded, onTog
   const onOwnerChange = (id: string | number) => {
     if (id === '__current') return
     const u = users.find(x => String(x.id) === String(id))
-    if (u) { setRecruiter({ ...u, initials: ownerInitialsOf(u.name) }); onUpdate?.(c.id, { ownerId: u.id }) }
+    if (u) { setRecruiter({ ...u, initials: ownerInitialsOf(u.name) }); onUpdate?.(c.id, ownerPatchFor(u)) }
   }
 
   return (

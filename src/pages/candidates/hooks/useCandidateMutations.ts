@@ -18,6 +18,9 @@ import { buildCandidatePatch } from '../data/candidatesShared'
 import type { Candidate } from '@/types/candidate'
 import type { Id } from '@/types/common'
 
+// API body keys that feed the KPI donuts, so a PATCH touching them must refresh the stats.
+const KPI_PATCH_KEYS = ['status', 'phase', 'owner_id', 'candidate_types', 'funnel_type', 'location_id']
+
 // Create a candidate (POST /candidates) → mapped Candidate. Rethrows on failure so
 // the caller can surface 422 field errors; tracks a `saving` flag for the button.
 export function useCreateCandidate() {
@@ -81,6 +84,8 @@ export function useCandidateRecord() {
         // embed this candidate's joined name/function, which the caller's own
         // optimistic merge above never reaches.
         invalidateCandidate(queryClient)
+        // LIVE-DATA-1: KPI dimensions refresh the stats; other fields skip them (STATS-OOM-1).
+        if (KPI_PATCH_KEYS.some(k => k in body)) queryClient.invalidateQueries({ queryKey: ['candidates', 'stats'] })
         return true
       })
       .catch(err => {

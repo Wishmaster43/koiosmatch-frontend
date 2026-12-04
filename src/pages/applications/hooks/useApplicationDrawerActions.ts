@@ -12,6 +12,7 @@
  */
 import { useState, useRef } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import api, { unwrap } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/notify'
@@ -43,6 +44,9 @@ interface Args {
 
 // Drawer state plus every single-application mutation for the applications page; list updates are optimistic while the server re-validates (see file header).
 export function useApplicationDrawerActions({ applications, wideRows, setApplications, setTotal, funnelTypes, users, bucket, decorate, t }: Args) {
+  const queryClient = useQueryClient()
+  // LIVE-DATA-1: every successful mutation refreshes the KPI/donut stats query.
+  const invalidateStats = () => { queryClient.invalidateQueries({ queryKey: ['applications', 'stats'] }) }
   const [selected, setSelected] = useState<ApplicationDetail | null>(null)
   const [expanded, setExpanded] = useState(false)
   const selectedIdRef = useRef<Id | null>(null)
@@ -89,6 +93,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, phaseKey, bucket: newBucket } as ApplicationDetail) : prev))
     api.patch(`/applications/${id}`, { phase_key: phaseKey })
       .then(() => {
+        invalidateStats()
         // Only claim the move AFTER the server accepted it — the old order showed
         // "Verplaatst" and then failed (Danny 2026-07-13).
         if (newBucket !== bucket) notifySuccess(t('board.movedHidden'))
@@ -154,7 +159,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
       const unassigned: ApplicationOwner = { id: null, name: '', initials: '', color: null }
       setApplications(prev => prev.map(a => a.id === id ? { ...a, owner: unassigned } : a))
       setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, owner: unassigned } as ApplicationDetail) : prev))
-      api.patch(`/applications/${id}`, { owner_id: null }).catch(revertOwner)
+      api.patch(`/applications/${id}`, { owner_id: null }).then(invalidateStats).catch(revertOwner)
       return
     }
     const u = users.find(x => String(x.id) === String(ownerId))
@@ -162,7 +167,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     const owner = { id: ownerId, name: u.name, initials: initialsOf(u.name), color: null }
     setApplications(prev => prev.map(a => a.id === id ? { ...a, owner } : a))
     setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, owner } as ApplicationDetail) : prev))
-    api.patch(`/applications/${id}`, { owner_id: ownerId }).catch(revertOwner)
+    api.patch(`/applications/${id}`, { owner_id: ownerId }).then(invalidateStats).catch(revertOwner)
   }
 
   // Re-link (or unlink, null) an application's vacancy — shared by the Sollicitatie
@@ -180,6 +185,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, ...patch } as ApplicationDetail) : prev))
     api.patch(`/applications/${id}`, { vacancy_id: vacancyId })
       .then(res => {
+        invalidateStats()
         const updated = mapApplication(unwrap(res), funnelTypes)
         const reconciled = { vacancyId: updated.vacancyId, vacancyTitle: updated.vacancyTitle, client: updated.client }
         setApplications(prev => prev.map(a => a.id === id ? { ...a, ...reconciled } : a))
@@ -203,7 +209,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     const key = sourceKey ?? null
     setApplications(prev => prev.map(a => a.id === id ? { ...a, source, sourceKey: key } : a))
     setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, source, sourceKey: key } as ApplicationDetail) : prev))
-    api.patch(`/applications/${id}`, { source, source_key: key }).catch(() => {
+    api.patch(`/applications/${id}`, { source, source_key: key }).then(invalidateStats).catch(() => {
       if (before) {
         setApplications(prev => prev.map(a => a.id === id ? { ...a, source: before.source, sourceKey: before.sourceKey } : a))
         setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, source: before.source, sourceKey: before.sourceKey } as ApplicationDetail) : prev))
@@ -234,6 +240,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     // The message (channel + template) is sent by the rejection workflow.
     api.post(`/applications/${id}/reject`, { reason_id: payload.reason_id, note: payload.note })
       .then(res => {
+        invalidateStats()
         const fresh = decorate(mapApplicationDetail(unwrap(res), funnelTypes))
         setApplications(prev => prev.map(a => a.id === id ? ({ ...a, phaseKey: fresh.phaseKey, bucket: fresh.bucket } as Application) : a))
         setSelected(prev => (prev && prev.id === id ? fresh : prev))
@@ -264,6 +271,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     setApplications(prev => prev.map(a => a.id === id ? ({ ...a, ...patch } as Application) : a))
     setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, ...patch } as ApplicationDetail) : prev))
     api.patch(`/applications/${id}`, { match_score: score, match_criteria: criteria })
+      .then(invalidateStats)
       .catch(err => {
         if (beforeRow) setApplications(prev => prev.map(a => a.id === id ? { ...a, score: beforeRow.score } : a))
         if (beforeSelected) setSelected(prev => (prev && prev.id === id ? beforeSelected : prev))
@@ -332,6 +340,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     if (id == null) return
     api.delete(`/applications/${id}`, { data: { reason } })
       .then(() => {
+        invalidateStats()
         notifySuccess(t('detach.done'))
         setApplications(prev => prev.map(a => a.id === id ? { ...a, archived: true } : a))
         setTotal(prev => Math.max(0, prev - 1))
@@ -354,7 +363,7 @@ export function useApplicationDrawerActions({ applications, wideRows, setApplica
     closeDrawer()
     // IDEMP-KEY-BODYLESS-1: a per-click key so a sibling-tab/retry double click never restores twice.
     api.post(`/applications/${id}/restore`, undefined, withIdempotencyKey())
-      .then(() => notifySuccess(t('restore.done')))
+      .then(() => { invalidateStats(); notifySuccess(t('restore.done')) })
       .catch(() => {
         setApplications(prev => prev.map(a => a.id === id ? { ...a, archived: true } : a))
         setTotal(prev => Math.max(0, prev - 1))

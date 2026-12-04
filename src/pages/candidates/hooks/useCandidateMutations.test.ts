@@ -72,7 +72,7 @@ describe('useCandidateRecord · patchCandidate', () => {
     apiPatch.mockResolvedValue({ data: { data: {} } })
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
     const { result } = renderHook(() => useCandidateRecord(), { wrapper })
-    await result.current.patchCandidate('c1', { ownerId: 'u2' })
+    await result.current.patchCandidate('c1', { middleName: 'van' })
     // One predicate-scoped call (candidates + applications, never their stats
     // branches — the exact scope is pinned in lib/invalidateEntity.test.ts).
     expect(invalidateSpy).toHaveBeenCalledTimes(1)
@@ -140,5 +140,24 @@ describe('useCandidateRecord · patchCandidate', () => {
     const { result } = renderHook(() => useCandidateRecord(), { wrapper })
     await result.current.patchCandidate('c1', { ownerId: 'gone' }, undefined, onServerData)
     expect(onServerData).not.toHaveBeenCalled()
+  })
+
+  // LIVE-DATA-1: KPI dimensions refresh the stats, other fields do not (STATS-OOM-1).
+  it('invalidates the stats key after a status PATCH resolves', async () => {
+    apiPatch.mockResolvedValue({ data: { data: {} } })
+    const spy = vi.spyOn(client, 'invalidateQueries')
+    const { result } = renderHook(() => useCandidateRecord(), { wrapper })
+    await result.current.patchCandidate('c1', { status: 'sick' })
+    expect(apiPatch).toHaveBeenCalledWith('/candidates/c1', { status: 'sick' })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['candidates', 'stats'] })
+  })
+
+  it('does not invalidate the stats key for a non-KPI PATCH', async () => {
+    apiPatch.mockResolvedValue({ data: { data: {} } })
+    const spy = vi.spyOn(client, 'invalidateQueries')
+    const { result } = renderHook(() => useCandidateRecord(), { wrapper })
+    await result.current.patchCandidate('c1', { middleName: 'van' })
+    expect(apiPatch).toHaveBeenCalledWith('/candidates/c1', { middle_name: 'van' })
+    expect(spy).not.toHaveBeenCalledWith({ queryKey: ['candidates', 'stats'] })
   })
 })

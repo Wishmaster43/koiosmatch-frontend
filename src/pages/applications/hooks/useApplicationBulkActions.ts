@@ -12,6 +12,7 @@
  * candidate stage-bulk pattern (useCandidateStageBulk's reasonBreakdown).
  */
 import { useMemo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Dispatch, SetStateAction } from 'react'
 import type { TFunction } from 'i18next'
 import api from '@/lib/api'
@@ -54,6 +55,7 @@ interface Args {
 interface SkippedRow { id: Id; reason?: string; code?: string }
 
 export function useApplicationBulkActions({ applications, setApplications, setTotal, selectedIds, setSelectedIds, funnelTypes, t }: Args) {
+  const queryClient = useQueryClient()
   // Row-selection handlers for the table checkboxes + bulk bar.
   const { toggleRow, toggleAll } = useBulkSelectionToggles(setSelectedIds)
 
@@ -69,6 +71,15 @@ export function useApplicationBulkActions({ applications, setApplications, setTo
     return raw.map(row => (typeof row === 'object' && row !== null && 'id' in row)
       ? row as SkippedRow
       : { id: row as Id })
+  }
+
+  // LIVE-DATA-1: one accept path for every bulk route: refresh the KPI/donut stats the batch
+  // changed, then read the server's updated/skipped reconciliation (default: all ids updated).
+  const acceptBatch = (res: { data?: { updated?: unknown; skipped?: unknown } }, ids: Id[]) => {
+    queryClient.invalidateQueries({ queryKey: ['applications', 'stats'] })
+    const raw = res.data?.updated
+    const updated = Array.isArray(raw) ? new Set((raw as unknown[]).map(String)) : new Set(ids.map(String))
+    return { updated, skipped: parseSkipped(res.data?.skipped) }
   }
 
   // Toast a bulk outcome: a full success keeps the descriptive success toast; any
@@ -104,8 +115,7 @@ export function useApplicationBulkActions({ applications, setApplications, setTo
     setSelectedIds(new Set())
     api.post('/applications/bulk/stage', { application_ids: ids, stage_id: stageId })
       .then(res => {
-        const updated = Array.isArray(res.data?.updated) ? new Set(res.data.updated.map(String)) : new Set(ids.map(String))
-        const skipped = parseSkipped(res.data?.skipped)
+        const { updated, skipped } = acceptBatch(res, ids)
         setApplications(prev => prev.map(a => {
           if (a.id == null || !before.has(String(a.id)) || updated.has(String(a.id))) return a
           return { ...a, ...before.get(String(a.id))! }
@@ -133,8 +143,7 @@ export function useApplicationBulkActions({ applications, setApplications, setTo
     setSelectedIds(new Set())
     api.post('/applications/bulk/detach', { application_ids: ids, reason })
       .then(res => {
-        const updated = Array.isArray(res.data?.updated) ? new Set(res.data.updated.map(String)) : new Set(ids.map(String))
-        const skipped = parseSkipped(res.data?.skipped)
+        const { updated, skipped } = acceptBatch(res, ids)
         const revertedCount = ids.filter(id => !updated.has(String(id))).length
         if (revertedCount > 0) {
           setApplications(prev => prev.map(a => (a.id != null && ids.includes(a.id as Id) && !updated.has(String(a.id))) ? { ...a, archived: false } : a))

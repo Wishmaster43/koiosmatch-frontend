@@ -13,6 +13,13 @@ import type { Application } from '@/types/application'
 import type { Id } from '@/types/common'
 import type { LookupItem } from '@/context/LookupsContext'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
   return { ...actual, default: { post: vi.fn() } }
@@ -166,5 +173,27 @@ describe('useApplicationBulkActions · bulkSetPhase', () => {
     act(() => r.result.current.actions.bulkSetPhase('hired'))
     await waitFor(() => expect(rowOf(r, 1)?.phaseKey).toBe('applied'))
     expect(rowOf(r, 2)?.phaseKey).toBe('applied')
+  })
+})
+
+describe('useApplicationBulkActions · LIVE-DATA-1', () => {
+  it('bulk stage POSTs the route and invalidates the applications stats key', async () => {
+    invalidate.mockClear()
+    post.mockResolvedValue({ data: { updated: [1], skipped: [] } })
+    const r = harness([app({ id: 1, phaseKey: 'applied' })])
+    act(() => r.result.current.setSelectedIds(new Set([1])))
+    act(() => r.result.current.actions.bulkSetPhase('hired'))
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['applications', 'stats'] }))
+    expect(post).toHaveBeenCalledWith('/applications/bulk/stage', expect.objectContaining({ application_ids: [1] }))
+  })
+
+  it('bulk detach POSTs the route and invalidates the applications stats key', async () => {
+    invalidate.mockClear()
+    post.mockResolvedValue({ data: { updated: [1], skipped: [] } })
+    const r = harness([app({ id: 1 })])
+    act(() => r.result.current.setSelectedIds(new Set([1])))
+    act(() => r.result.current.actions.bulkDetach('x'))
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['applications', 'stats'] }))
+    expect(post).toHaveBeenCalledWith('/applications/bulk/detach', { application_ids: [1], reason: 'x' })
   })
 })

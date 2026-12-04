@@ -35,7 +35,7 @@ import type { Id, LookupOption } from '@/types/common'
 // Known sub-tab ids (deep-link validation lives here, not in the drawer).
 const KNOWN_SUB_TABS = ['applications', 'matches', 'pools'] as const
 
-export default function WorkTab({ c, onRefresh, initialSubTab }: { c: Candidate; onRefresh?: () => Promise<void> | void; initialSubTab?: string }) {
+export default function WorkTab({ c, onRefresh, onUpdate, initialSubTab }: { c: Candidate; onRefresh?: () => Promise<void> | void; onUpdate?: (id: Candidate['id'], patch: Partial<Candidate>) => void; initialSubTab?: string }) {
   const { t, i18n } = useTranslation(['candidates', 'common'])
   // applications.update is the ONE permission the backend's own route group requires
   // for PATCH + DELETE /applications/{id} — a viewer without it never sees the
@@ -186,7 +186,7 @@ export default function WorkTab({ c, onRefresh, initialSubTab }: { c: Candidate;
       )}
 
       {/* Talentenpools — moved here from the Profiel tab (kept as the exact same component). */}
-      {subTab === 'pools' && <PoolsSection c={c} />}
+      {subTab === 'pools' && <PoolsSection c={c} onUpdate={onUpdate} />}
 
       {subTab === 'applications' && (
       <div>

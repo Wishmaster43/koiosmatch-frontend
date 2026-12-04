@@ -88,6 +88,18 @@ describe('useCandidateBulkActions · bulkArchive (guard)', () => {
     expect(r.result.current.total).toBe(0)
   })
 
+  // LIVE-DATA-1: archived rows leave the KPI counts.
+  it('POSTs the bulk archive and then invalidates the candidates stats', async () => {
+    post.mockResolvedValue({ data: { archived: [1] } })
+    const r = harness([cand({ id: 1, stage: '', status: 'available' })])
+    const spy = vi.spyOn(r.queryClient, 'invalidateQueries')
+    act(() => r.result.current.setSelectedIds(new Set([1])))
+    await act(async () => { await r.result.current.actions.bulkArchive() })
+    act(() => r.result.current.actions.dialog.props.onConfirm())
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/candidates/bulk/archive', { candidate_ids: [1] }))
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['candidates', 'stats'] }))
+  })
+
   it('does nothing when the confirm dialog is cancelled', async () => {
     const r = harness([cand({ id: 1, stage: '', status: 'available' })])
     act(() => r.result.current.setSelectedIds(new Set([1])))

@@ -11,6 +11,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRightPanel } from '@/context/RightPanelContext'
 import { useLookups } from '@/context/LookupsContext'
 import { useAuth } from '@/context/AuthContext'
@@ -47,6 +48,7 @@ const tog = (set: Dispatch<SetStateAction<string[]>>) => (v: string) => set(p =>
 // renders the list panel plus drawer — the mutation and aggregation logic all lives in those hooks.
 export default function ApplicationsPage({ intent }: { intent?: unknown } = {}) {
   const { t } = useTranslation('applications')
+  const queryClient = useQueryClient()
   const auth = useAuth()
   // Detach/restore are destructive → gate in the UI (backend re-checks the perm).
   const canManage = auth?.hasPermission?.('applications.update') ?? false
@@ -258,6 +260,8 @@ export default function ApplicationsPage({ intent }: { intent?: unknown } = {}) 
     setApplications(prev => [app, ...prev])
     setTotal(prev => prev + 1)
     setAddOpen(false)
+    // LIVE-DATA-1: a new application moves the KPI/donut stats.
+    queryClient.invalidateQueries({ queryKey: ['applications', 'stats'] })
     selectApplication(app)
   }
 

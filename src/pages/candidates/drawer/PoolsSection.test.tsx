@@ -5,7 +5,8 @@
  * additive, not the only signal).
  */
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import api from '@/lib/api'
 import PoolsSection from './PoolsSection'
 import type { Candidate } from '@/types/candidate'
 
@@ -30,5 +31,17 @@ describe('PoolsSection · pool icon (LOOKUP-ICON-1)', () => {
     render(<PoolsSection c={candidateWithPool({})} />)
     const chip = screen.getByText('ICU').closest('span')
     expect(chip?.querySelector('svg')).toBeNull()
+  })
+})
+
+// LIVE-DATA-1: removing a pool reports the new membership to the caller after the DELETE resolves.
+describe('PoolsSection · onUpdate', () => {
+  it('DELETEs the pool and calls onUpdate with the remaining pools', async () => {
+    ;(api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({})
+    const onUpdate = vi.fn()
+    render(<PoolsSection c={candidateWithPool({})} onUpdate={onUpdate} />)
+    fireEvent.click(screen.getByText('×'))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('c1', { pools: [] }))
+    expect(api.delete).toHaveBeenCalledWith('/candidates/c1/pools/p1')
   })
 })

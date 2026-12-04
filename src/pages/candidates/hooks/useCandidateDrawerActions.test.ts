@@ -126,3 +126,35 @@ describe('useCandidateDrawerActions · body-less POSTs carry an Idempotency-Key'
     }))
   })
 })
+
+// LIVE-DATA-1: restore and record refresh reach the stats / candidates query keys.
+describe('useCandidateDrawerActions · LIVE-DATA-1 invalidation', () => {
+  const withSpy = () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children)
+    const hook = renderHook(() => useCandidateDrawerActions({
+      candidates: [cand({ id: 1 })], setCandidates: () => {}, setTotal: () => {}, notifyMsg, t,
+    }), { wrapper })
+    return { spy, hook }
+  }
+
+  it('restoreOne POSTs restore and invalidates the candidates stats', async () => {
+    post.mockResolvedValue({})
+    const { spy, hook } = withSpy()
+    await act(async () => { await hook.result.current.restoreOne(1) })
+    expect(post).toHaveBeenCalledWith('/candidates/1/restore', undefined, expect.anything())
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['candidates', 'stats'] })
+  })
+
+  it('refreshRecord GETs the detail and invalidates the whole candidates prefix', async () => {
+    get.mockResolvedValue({ data: { data: { id: 1 } } })
+    const { spy, hook } = withSpy()
+    // refreshRecord only applies while that candidate is the open one.
+    await act(async () => { hook.result.current.selectCandidate(cand({ id: 1 })) })
+    spy.mockClear()
+    await act(async () => { await hook.result.current.refreshRecord(1) })
+    expect(get).toHaveBeenCalledWith('/candidates/1')
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['candidates'] })
+  })
+})

@@ -18,6 +18,12 @@ import { useVacancyRecord } from '../hooks/useVacancyRecord'
 import api from '@/lib/api'
 import type { Vacancy } from '@/types/vacancy'
 
+// LIVE-DATA-1: the real useVacancyRecord reads useQueryClient(); a spy client stands in.
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}))
+
 // Keep the real unwrap/unwrapList (importActual) — only the default client is stubbed.
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')

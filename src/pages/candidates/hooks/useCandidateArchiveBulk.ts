@@ -10,6 +10,7 @@
  */
 import { useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { needsLiveCheck, fetchLiveBlockers, liveFromError } from '../data/archiveGuard'
 import type { BlockingApplication, BlockingMatch } from '../data/archiveGuard'
@@ -53,6 +54,7 @@ export function useCandidateArchiveBulk({
 }: UseCandidateArchiveBulkParams) {
   // Archive-guard modal state (§3B) — set when the pre-check (or a 409 from the
   // actual call) finds candidates with a live application/active match.
+  const queryClient = useQueryClient()
   const [bulkArchiveGuard, setBulkArchiveGuard] = useState<BulkArchiveGuardTarget | null>(null)
 
   // The actual bulk archive call — also re-used once the guard modal resolves
@@ -65,6 +67,8 @@ export function useCandidateArchiveBulk({
         const set = new Set(archived)
         setCandidates(prev => prev.filter(c => !set.has(c.id)))
         setTotal(tt => Math.max(0, tt - archived.length))
+        // LIVE-DATA-1: archived rows leave the KPI counts.
+        queryClient.invalidateQueries({ queryKey: ['candidates', 'stats'] })
         notifyOutcome('bulk.archived', {}, archived.length, ids.length)
       })
       .catch((e) => {

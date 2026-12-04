@@ -12,6 +12,13 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import ApplicationsPage from './ApplicationsPage'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 // Captures the exact props ApplicationsPage passes to ApplicationsTable.
 let lastTableProps: Record<string, unknown> = {}
 vi.mock('./ApplicationsTable', () => ({

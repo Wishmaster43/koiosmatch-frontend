@@ -259,6 +259,8 @@ export default function CandidatesPage({ intent }: { intent?: CandidateIntent } 
   const handleCreated = (c: Candidate) => {
     setCandidates(prev => [c, ...prev])
     setTotal(prev => prev + 1)
+    // LIVE-DATA-1: a new candidate changes the KPI counts.
+    queryClient.invalidateQueries({ queryKey: ['candidates', 'stats'] })
     setAddOpen(false)
     selectCandidate(c)
   }

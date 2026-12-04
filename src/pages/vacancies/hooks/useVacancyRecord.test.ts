@@ -17,6 +17,13 @@ import api from '@/lib/api'
 import { notifyError } from '@/lib/notify'
 import type { Vacancy } from '@/types/vacancy'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
   return { ...actual, default: { get: vi.fn(), patch: vi.fn(), post: vi.fn() } }
@@ -173,5 +180,20 @@ describe('useVacancyRecord · updateVacancy koiosChoosesLeads (LEADS-AI-1)', () 
     const rows = setVacancies.mock.calls.at(-1)?.[0]([{ id: 'v1', koiosChoosesLeads: true }])
     expect(rows[0].koiosChoosesLeads).toBe(false)
     expect(mockNotifyError).toHaveBeenCalled()
+  })
+})
+
+describe('useVacancyRecord · LIVE-DATA-1', () => {
+  it('a channels PATCH sends published_channels, patches published locally and invalidates the stats key', async () => {
+    invalidate.mockClear()
+    mockPatch.mockResolvedValue({ data: {} })
+    const setVacancies = vi.fn()
+    const { result: hook } = setup(setVacancies)
+    const channels = [{ value: 'indeed', published: true }, { value: 'x', published: false }]
+    await act(async () => { await hook.current.updateVacancy('v1', { channels }) })
+    expect(mockPatch).toHaveBeenCalledWith('/vacancies/v1', { published_channels: channels })
+    const updater = setVacancies.mock.calls[0][0] as (p: Vacancy[]) => Vacancy[]
+    expect(updater([vacancyRow])[0]).toMatchObject({ published: true, publishedChannels: channels })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['vacancies', 'stats'] })
   })
 })

@@ -11,6 +11,13 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import ApplicationsPage from './ApplicationsPage'
 
+// LIVE-DATA-1: the hook reads useQueryClient() to invalidate stats; a spy client records the keys.
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }))
+vi.mock('@tanstack/react-query', async orig => ({
+  ...(await orig<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: invalidate }),
+}))
+
 // Capture every filterParams object the data hook is called with — the real
 // request the page would send to the server.
 const dataHookCalls: Array<Record<string, unknown>> = []
