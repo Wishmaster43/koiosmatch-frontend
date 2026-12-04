@@ -1883,6 +1883,15 @@
       "erased": "Entiteit permanent verwijderd",
       "skipped": "Verwijdering overgeslagen (nog in gebruik)"
     },
+    "sm_employee_create": {
+      "blocked": "Shiftmanager-medewerker niet aangemaakt (geblokkeerd door actieregel)",
+      "forced_despite_warning": "Shiftmanager-medewerker aangemaakt ondanks waarschuwing"
+    },
+    "sm_employee_update": {
+      "allowed_leaving": "Shiftmanager-status bijgewerkt: uit dienst toegestaan voor een gearchiveerd dossier",
+      "blocked": "Shiftmanager-statusupdate overgeslagen (geblokkeerd door actieregel)",
+      "forced_despite_warning": "Shiftmanager-statusupdate doorgezet ondanks waarschuwing"
+    },
     "sm_sync": {
       "started": "Shiftmanager-sync handmatig gestart"
     },

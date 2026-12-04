@@ -1883,6 +1883,15 @@
       "erased": "Entidad eliminada permanentemente",
       "skipped": "Entidad saltada en retención"
     },
+    "sm_employee_create": {
+      "blocked": "Empleado de Shiftmanager no creado (bloqueado por una regla de acción)",
+      "forced_despite_warning": "Empleado de Shiftmanager creado a pesar de la advertencia"
+    },
+    "sm_employee_update": {
+      "allowed_leaving": "Estado de Shiftmanager actualizado: baja permitida para un expediente archivado",
+      "blocked": "Actualización del estado de Shiftmanager omitida (bloqueada por una regla de acción)",
+      "forced_despite_warning": "Actualización del estado de Shiftmanager forzada a pesar de la advertencia"
+    },
     "sm_sync": {
       "started": "Sincronización Shiftmanager iniciada"
     },

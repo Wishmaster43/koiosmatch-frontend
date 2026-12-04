@@ -29,6 +29,19 @@ describe('describeChangelog', () => {
     expect(describeChangelog(desc, i18n.getFixedT('en') as unknown as TFunction, i18n)).toBe(copy)
   })
 
+  // SM-WRITE-STEPS-ACTION-RULE-1 (BE ff844ce90): the five Shiftmanager write-step audit keys resolve in en and nl.
+  it.each([
+    'sm_employee_update.blocked', 'sm_employee_update.forced_despite_warning', 'sm_employee_update.allowed_leaving',
+    'sm_employee_create.blocked', 'sm_employee_create.forced_despite_warning',
+  ])('translates the audit key %s through the real i18n instance (en and nl)', async (desc) => {
+    const { default: i18n } = await import('@/i18n')
+    for (const lng of ['en', 'nl']) {
+      const copy = i18n.t(`changelogDescriptions.${desc}`, { ns: 'common', lng })
+      expect(copy).not.toContain('changelogDescriptions')
+      expect(describeChangelog(desc, i18n.getFixedT(lng) as unknown as TFunction, i18n)).toBe(copy)
+    }
+  })
+
   it('leaves a legacy Dutch literal unchanged', () => {
     const t = makeT({})
     expect(describeChangelog('Dossier geopend', t, makeI18n({}))).toBe('Dossier geopend')

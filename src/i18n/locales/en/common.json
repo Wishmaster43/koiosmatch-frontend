@@ -1883,6 +1883,15 @@
       "erased": "Record permanently deleted (retention)",
       "skipped": "Retention: deletion skipped (still in use)"
     },
+    "sm_employee_create": {
+      "blocked": "Shiftmanager employee not created (blocked by action rule)",
+      "forced_despite_warning": "Shiftmanager employee created despite warning"
+    },
+    "sm_employee_update": {
+      "allowed_leaving": "Shiftmanager status updated: leaving allowed for an archived dossier",
+      "blocked": "Shiftmanager status update skipped (blocked by action rule)",
+      "forced_despite_warning": "Shiftmanager status update forced despite warning"
+    },
     "sm_sync": {
       "started": "Shiftmanager sync manually started"
     },

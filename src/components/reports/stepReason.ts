@@ -18,6 +18,9 @@ export const STEP_REASON_CODES = [
   'action_rule_blocked',
   'nothing_created',
   'sm_opt_out',
+  // BATCH-Z (BE ff844ce90): the candidate.sync rule refused every judged row / a Koios row whose candidate did not load.
+  'sm_refused_by_rule',
+  'sm_candidate_unloaded',
   'no_phone',
   'no_email',
   'unsubscribed',

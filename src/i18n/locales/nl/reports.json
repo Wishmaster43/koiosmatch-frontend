@@ -449,6 +449,8 @@
       "action_rule_blocked": "Geblokkeerd door de actieregels, er is niets aangemaakt.",
       "nothing_created": "Er is niets nieuws aangemaakt, het record bestaat al.",
       "sm_opt_out": "Afmelding in Shiftmanager bij de ontvangers, er is niets verstuurd.",
+      "sm_refused_by_rule": "Geweigerd door de actieregel voor kandidaat-synchronisatie, er is niets verstuurd.",
+      "sm_candidate_unloaded": "De kandidaat kon niet geladen worden en is niet beoordeeld, er is niets verstuurd.",
       "no_phone": "Geen telefoonnummer bij de ontvangers, er is niets verstuurd.",
       "no_email": "Geen e-mailadres bij de ontvangers, er is niets verstuurd.",
       "unsubscribed": "Alle ontvangers hebben zich afgemeld voor deze e-mails, er is niets verstuurd.",

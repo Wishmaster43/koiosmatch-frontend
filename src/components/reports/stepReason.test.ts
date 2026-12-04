@@ -48,7 +48,7 @@ describe('stepReasonLabel', () => {
     // 20 engine codes + the three E1 planning skip codes (BE WAVE2-HIGH-PRIVACY-SCOPE-1) + archived
     // + the 20 HelloFlex entity-sync codes (BE HF-ENTITY-SYNC-1a D-M1b/D-M3b)
     // + the 19 HelloFlex contract-send, employer-link and inbound start-node codes (BE HF-WORKFLOWS-1).
-    expect(STEP_REASON_CODES).toHaveLength(63)
+    expect(STEP_REASON_CODES).toHaveLength(65)
     for (const [lc, json] of Object.entries({ nl, en, de, fr, es, it: it_, pt })) {
       const labels = (json as { runs: { stepReasons: Record<string, string> } }).runs.stepReasons
       for (const code of STEP_REASON_CODES) {

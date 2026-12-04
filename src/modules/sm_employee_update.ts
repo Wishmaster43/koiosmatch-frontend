@@ -17,9 +17,11 @@ export default {
   bg:    'color-mix(in srgb, var(--module-shiftmanager) 8%, transparent)',
   schema: [
     SM_CONNECTION_FIELD,
-    // BE whitelist for the target status (contract 2026-07-09; being widened BE-side).
+    // WORKFLOW-STORED-DUTCH-VALUES-2 (BE ff844ce90): English option VALUES; the BE resolves the
+    // Shiftmanager wire word itself (SmStatus::PAYLOAD_WORDS) and still reads a stored Dutch
+    // value as its English key until its one-time migration ran. Labels: workflows:fieldOptions.*.
     { key: 'target_status', label: 'New status', type: 'select',
-      options: ['actief', 'nietactief', 'nieuw', 'uitgeschreven', 'verwijderd', 'extern'] },
+      options: ['active', 'inactive', 'new', 'deregistered', 'deleted', 'external', 'follow_candidate_status'] },
     { key: 'dry_run', label: 'Dry run', type: 'boolean', default: true,
       help: 'Dry-run first. Reports what WOULD change without writing anything.' },
     smLimitField(10000),

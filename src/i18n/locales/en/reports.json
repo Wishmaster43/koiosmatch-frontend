@@ -449,6 +449,8 @@
       "action_rule_blocked": "Blocked by the action rules, nothing was created.",
       "nothing_created": "Nothing new was created, the record already exists.",
       "sm_opt_out": "Shiftmanager opt-out among the recipients, nothing was sent.",
+      "sm_refused_by_rule": "Refused by the candidate sync action rule, nothing was sent.",
+      "sm_candidate_unloaded": "The candidate could not be loaded and was not judged, nothing was sent.",
       "no_phone": "No phone number among the recipients, nothing was sent.",
       "no_email": "No email address among the recipients, nothing was sent.",
       "unsubscribed": "Every recipient unsubscribed from these emails, nothing was sent.",

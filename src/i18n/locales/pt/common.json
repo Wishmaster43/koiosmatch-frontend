@@ -1883,6 +1883,15 @@
       "erased": "Entidade permanentemente eliminada",
       "skipped": "Remoção ignorada"
     },
+    "sm_employee_create": {
+      "blocked": "Funcionário do Shiftmanager não criado (bloqueado por uma regra de ação)",
+      "forced_despite_warning": "Funcionário do Shiftmanager criado apesar do aviso"
+    },
+    "sm_employee_update": {
+      "allowed_leaving": "Status do Shiftmanager atualizado: saída permitida para um dossiê arquivado",
+      "blocked": "Atualização do status do Shiftmanager ignorada (bloqueada por uma regra de ação)",
+      "forced_despite_warning": "Atualização do status do Shiftmanager forçada apesar do aviso"
+    },
     "sm_sync": {
       "started": "Sincronização Shiftmanager iniciada"
     },

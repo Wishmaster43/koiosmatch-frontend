@@ -1883,6 +1883,15 @@
       "erased": "Definitiv gelöscht",
       "skipped": "Löschung übersprungen"
     },
+    "sm_employee_create": {
+      "blocked": "Shiftmanager-Mitarbeiter nicht angelegt (durch Aktionsregel blockiert)",
+      "forced_despite_warning": "Shiftmanager-Mitarbeiter trotz Warnung angelegt"
+    },
+    "sm_employee_update": {
+      "allowed_leaving": "Shiftmanager-Status aktualisiert: Austritt für ein archiviertes Dossier erlaubt",
+      "blocked": "Shiftmanager-Statusaktualisierung übersprungen (durch Aktionsregel blockiert)",
+      "forced_despite_warning": "Shiftmanager-Statusaktualisierung trotz Warnung durchgeführt"
+    },
     "sm_sync": {
       "started": "Shiftmanager-Synchronisierung manuell gestartet"
     },

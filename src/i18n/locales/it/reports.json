@@ -449,6 +449,8 @@
       "action_rule_blocked": "Bloccato dalle regole di azione, non è stato creato nulla.",
       "nothing_created": "Non è stato creato nulla di nuovo, il record esiste già.",
       "sm_opt_out": "Disiscrizione da Shiftmanager tra i destinatari, non è stato inviato nulla.",
+      "sm_refused_by_rule": "Rifiutato dalla regola d’azione di sincronizzazione dei candidati, non è stato inviato nulla.",
+      "sm_candidate_unloaded": "Il candidato non è stato caricato e non è stato valutato, non è stato inviato nulla.",
       "no_phone": "Nessun numero di telefono tra i destinatari, non è stato inviato nulla.",
       "no_email": "Nessun indirizzo e-mail tra i destinatari, non è stato inviato nulla.",
       "unsubscribed": "Tutti i destinatari si sono disiscritti da queste e-mail, non è stato inviato nulla.",
