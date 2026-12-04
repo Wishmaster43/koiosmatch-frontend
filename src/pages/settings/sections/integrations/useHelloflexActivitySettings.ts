@@ -13,6 +13,7 @@ import { useAllSettings, useSettingsLoadState, saveSettingsKeys } from '@/lib/se
 import { apiErrorMessage } from '@/lib/extractApiError'
 import { notifyError } from '@/lib/notify'
 import { isUuid } from '@/lib/uuid'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // The three catalogue keys (BE CatalogRows: screen helloflex, this card as the declared reader).
 export const OWNER_KEY = 'helloflex_default_owner_guid'
@@ -79,11 +80,10 @@ export function useHelloflexActivitySettings(t: ErrorT) {
   const [draft, setDraft] = useState<ActivityDraft | null>(null)
   const [initialWire, setInitialWire] = useState<Wire | null>(null)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   // The refused key of the last save with its translated sentence, shown under that key's own block; cleared on edit.
   const [fieldError, setFieldError] = useState<{ key: ActivityKey; message: string } | null>(null)
   const nextRowId = useRef(0)
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Seed the draft ONCE when the shared blob has loaded; a later blob change (another subscriber saving) never wipes typing.
   useEffect(() => {
@@ -95,7 +95,6 @@ export function useHelloflexActivitySettings(t: ErrorT) {
   }, [loadState, blob, draft])
 
   // The saved flash never fires on an unmounted card.
-  useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current) }, [])
 
   const wire = draft ? wireOf(draft) : null
   const dirty = !!wire && !!initialWire && ACTIVITY_KEYS.some(k => wire[k] !== initialWire[k])
@@ -132,9 +131,7 @@ export function useHelloflexActivitySettings(t: ErrorT) {
     try {
       await saveSettingsKeys(partial)
       setInitialWire(wire)
-      setSaved(true)
-      if (savedTimer.current) clearTimeout(savedTimer.current)
-      savedTimer.current = setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch (err) {
       const errors = (err as { response?: { data?: { errors?: Record<string, unknown> } } })?.response?.data?.errors
       const refused = errors ? Object.keys(errors)[0] : undefined

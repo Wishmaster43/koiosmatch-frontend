@@ -40,7 +40,7 @@ export default function BillingUsersCard() {
   const { t, i18n } = useTranslation('settings')
   const { formatCurrency } = useNumberFormat()
 
-  const { data, setData, phase, drafts, setDrafts, saving, setSaving, savedOk, setSavedOk } = useBillingCardState(draftFromEntry)
+  const { data, setData, phase, drafts, setDrafts, saving, setSaving, savedOk, flashSavedOk } = useBillingCardState(draftFromEntry)
 
   const hasChange = PACKAGE_KEYS.some((key) => {
     const saved = draftFromEntry(data?.packages?.[key])
@@ -66,8 +66,7 @@ export default function BillingUsersCard() {
       const res = await api.put('/admin/billing-budgets', body)
       const fresh = unwrap<AdminBillingBudgetsResponse>(res)
       if (fresh) setData(fresh)
-      setSavedOk(true)
-      setTimeout(() => setSavedOk(false), 2500)
+      flashSavedOk()
     } catch (err) {
       notifyError(extractApiError(err, t('billingUsers.saveFailed')))
     } finally {

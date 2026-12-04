@@ -16,7 +16,7 @@
  * connector app OR the hf module, CONNECTOR-VS-REPORTING-1): a tenant without the HelloFlex
  * connector never sees this sub-tab.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Save } from 'lucide-react'
 import { useLookups } from '@/context/LookupsContext'
@@ -26,6 +26,7 @@ import { fieldInputStyle } from '@/components/forms/fieldMetrics'
 import Button from '@/components/ui/Button'
 import ErrorBanner from '@/components/ui/ErrorBanner'
 import { PageTitle, formLabelStyle, PageSubtitle, BodyText, FormLabel } from '@/components/ui/typography'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 const SETTINGS_KEY = 'helloflex_contract_type_map'
 
@@ -47,13 +48,11 @@ export default function HelloflexContractMapSettings() {
   const [initial, setInitial] = useState<ContractMap>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   const [loadError, setLoadError] = useState(false)
   // Bumped by the retry button to re-run the load effect.
   const [reloadKey, setReloadKey] = useState(0)
   // Pending "saved" flash timer, cleared on unmount so it never fires on a dead component.
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current) }, [])
   const retryLoad = useCallback(() => setReloadKey((k) => k + 1), [])
 
   // Load the stored JSON map; a missing/corrupt value falls back to {} — every
@@ -100,9 +99,7 @@ export default function HelloflexContractMapSettings() {
       await saveSettings({ [SETTINGS_KEY]: JSON.stringify(cleaned) })
       setMap(cleaned)
       setInitial(cleaned)
-      setSaved(true)
-      if (savedTimer.current) clearTimeout(savedTimer.current)
-      savedTimer.current = setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch {
       setMap(previous)
       notifyError(t('helloflexContractMap.saveError'))

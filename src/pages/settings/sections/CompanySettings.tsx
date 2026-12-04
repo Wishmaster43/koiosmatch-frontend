@@ -160,7 +160,7 @@ export default function CompanySettings() {
   const provinceOptions = (provinces ?? []).map(p => (typeof p === 'string' ? { value: p, label: p } : p))
 
   const [bannerUrl,  setBannerUrl]  = useState<string | null>(null)
-  const { saved, setSaved, saving, setSaving, loading, setLoading, loadError, setLoadError, reloadKey, setReloadKey } = useSettingsSectionState()
+  const { saved, flashSaved, saving, setSaving, loading, setLoading, loadError, setLoadError, reloadKey, setReloadKey } = useSettingsSectionState()
   const bannerRef = useRef<HTMLInputElement>(null)
 
   // Loads the saved company settings once on mount, migrating a legacy single-line
@@ -220,7 +220,7 @@ export default function CompanySettings() {
     try {
       // company_banner_url is backend-owned now (BANNER-UPLOAD-1) — never sent here.
       await saveSettings({ ...form })
-      setSaved(true); setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch { notifyError(t('company.saveError')) } finally { setSaving(false) }
   }
 

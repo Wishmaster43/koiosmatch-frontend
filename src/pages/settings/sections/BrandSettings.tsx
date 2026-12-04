@@ -46,7 +46,7 @@ export default function BrandSettings() {
   const [logoPreview,  setLogoPreview]    = useState<string | null>(null)
   const [logoFile,     setLogoFile]       = useState<File | null>(null)
   const [companyName,  setCompanyName]    = useState('')
-  const { saved, setSaved, saving, setSaving, loading, setLoading, loadError, setLoadError, reloadKey, setReloadKey } = useSettingsSectionState()
+  const { saved, flashSaved, saving, setSaving, loading, setLoading, loadError, setLoadError, reloadKey, setReloadKey } = useSettingsSectionState()
   // Server-side upload error (422 — bad type/size, or the SVG-script-scan rejection) —
   // shown inline near the logo block instead of swallowed (was a silent catch {}).
   const [logoError,    setLogoError]      = useState<string | null>(null)
@@ -122,8 +122,7 @@ export default function BrandSettings() {
       // Refresh the auth/tenant payload so the topbar logo appears immediately —
       // logo_url is a fresh signed URL per response (12 h TTL), never cached.
       auth?.refreshUser?.().catch(() => {})
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch (err) {
       notifyError(extractApiError(err, t('common:actionFailed')))
     }

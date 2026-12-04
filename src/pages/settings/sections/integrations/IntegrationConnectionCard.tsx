@@ -45,6 +45,7 @@ import {
   type ConnectorId,
   type SecretFieldKey,
 } from './integrationsApi'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // The connection tab for one connector: load-once with alive guard, dirty check,
 // optimistic save with revert on failure, and the live "test connection" action.
@@ -59,7 +60,7 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   // SM-CARD-VISIBLE-1: the server persists each block's last test result; after a probe the card refetches the
   // settings silently (no loading state) and patches `tests` into both copies, so the stamp is the server's and
   // `dirty` stays what it was. The ref is written in an effect, never during render (REFS-IN-EFFECTS-1).
@@ -85,7 +86,6 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
   // finding, confirmed by test).
   const [loadTick, setLoadTick] = useState(0)
   // Saved-flash timer — cleared on unmount/connector switch (verify finding).
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Load the connector's settings once; an alive guard drops a stale response
   // if `connector` switches (or the card unmounts) before it resolves.
@@ -105,7 +105,6 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
     })
     return () => {
       alive = false
-      if (savedTimer.current) { clearTimeout(savedTimer.current); savedTimer.current = null }
     }
   }, [connector, loadTick])
 
@@ -156,9 +155,7 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
       setInitial(next as WorkingSettings)
       setSecrets({})
       refreshHealth()
-      setSaved(true)
-      if (savedTimer.current) clearTimeout(savedTimer.current)
-      savedTimer.current = setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch (err) {
       setSettings(previous)
       notifyError(extractApiError(err, t('integrations.connection.saveError')))

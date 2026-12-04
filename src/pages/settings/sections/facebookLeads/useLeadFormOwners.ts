@@ -2,10 +2,11 @@
  * useLeadFormOwners (LEAD-FORM-OWNER-FE-1) — loads and saves the per-form owner map of the
  * Facebook lead forms (GET/PUT /facebook-leads/form-owners). The PUT replaces the WHOLE map.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import api, { unwrap } from '@/lib/api'
 import { notifyApiError } from '@/lib/extractApiError'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Hand-written (the spec carries no schema for these routes): the unwrapped body is {"owners":{"<formId>":"<userId>"|null}}.
 interface OwnersBody { owners?: Record<string, string | null> }
@@ -26,7 +27,7 @@ export function useLeadFormOwners() {
   const [loadError, setLoadError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
 
   // Load the stored map on mount and on retry; the alive guard drops a stale response.
   useEffect(() => {
@@ -46,8 +47,6 @@ export function useLeadFormOwners() {
   // Re-run the load effect (the retry button).
   const reload = useCallback(() => setReloadKey((k) => k + 1), [])
   // The saved flash timer, cleared on unmount so no state is set after it.
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current) }, [])
 
   // Set or clear (null) the owner of one form.
   const setOwner = (formId: string, ownerId: string | null) =>
@@ -74,9 +73,7 @@ export function useLeadFormOwners() {
       const next = toRows(res)
       setRows(next)
       setBaseline(signature(next))
-      setSaved(true)
-      if (savedTimer.current) clearTimeout(savedTimer.current)
-      savedTimer.current = setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch (err) {
       notifyApiError(err, t, t('facebookLeads.formOwners.saveError'))
     } finally {

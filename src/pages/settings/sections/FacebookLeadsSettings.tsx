@@ -9,7 +9,7 @@
  * Persistence goes through the shared GET/POST /settings helpers (same
  * mechanism as MfaEnforcementSetting.jsx and every other settings screen).
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Eye, EyeOff, Save, AlertTriangle, RefreshCw } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
@@ -24,6 +24,7 @@ import SubTabBar from '@/components/drawer/SubTabBar'
 import { useHashViewParam } from '@/hooks/useHashViewParam'
 import LeadQueuePanel from './facebookLeads/LeadQueuePanel'
 import LeadFormOwnersBlock from './facebookLeads/LeadFormOwnersBlock'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // The exact placeholder the backend masks a stored secret with (SettingController::MASK) —
 // matching it lets the FE tell "already set" apart from "empty" without ever seeing the value.
@@ -90,10 +91,8 @@ function FacebookConnectionForm() {
   const [loadError, setLoadError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   // Pending "saved" flash timer, cleared on unmount so it never fires on a dead component.
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current) }, [])
 
   // Load the tenant's current values once; secrets arrive as the MASK (never the real value).
   useEffect(() => {
@@ -128,9 +127,7 @@ function FacebookConnectionForm() {
       setAccessTokenSet(accessTokenSet || Boolean(accessToken))
       setAppSecret('')
       setAccessToken('')
-      setSaved(true)
-      if (savedTimer.current) clearTimeout(savedTimer.current)
-      savedTimer.current = setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch {
       notifyError(t('facebookLeads.saveError'))
     } finally {

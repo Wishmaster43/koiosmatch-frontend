@@ -4,7 +4,7 @@
  * (RolesPermissionMatrix). Thin container: wires data + renders the header
  * config, no business logic beyond its own save handlers.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Check, Save } from 'lucide-react'
 import api from '@/lib/api'
@@ -27,6 +27,7 @@ import Button from '@/components/ui/Button'
 import { tintBg } from '@/lib/tint'
 import { useEscapeLayer } from '@/hooks/useEscapeLayer'
 import { PageSubtitle } from '@/components/ui/typography'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // True when two permission-name sets differ (used for the dirty check driving
 // the Save button + the SettingsDirtyContext report).
@@ -124,11 +125,9 @@ export function RoleDetail({ role, permissions, iconOptions, onBack, onUpdate }:
   const [savedPermissions, setSavedPermissions] = useState<Set<string>>(() => new Set(role.permissions?.map(p => p.name) ?? []))
   const [draftPermissions, setDraftPermissions] = useState<Set<string>>(() => new Set(role.permissions?.map(p => p.name) ?? []))
   const [savingPermissions, setSavingPermissions] = useState(false)
-  const [permissionsSaved,  setPermissionsSaved]  = useState(false)
+  const [permissionsSaved, flashPermissionsSaved] = useTimedFlag(2000)
   // Holds the "saved" flash timer so it can be cleared on unmount (§9 alive-guard
   // discipline) instead of firing setState after the section is gone.
-  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (savedTimerRef.current) clearTimeout(savedTimerRef.current) }, [])
   const permissionsDirty = permSetsDiffer(draftPermissions, savedPermissions)
 
   const hasPermission = (perm: string) => draftPermissions.has(perm)
@@ -162,9 +161,7 @@ export function RoleDetail({ role, permissions, iconOptions, onBack, onUpdate }:
       const saved = new Set(res.data.permissions?.map(p => p.name) ?? draftPermissions)
       setLocalRole(res.data); onUpdate(res.data)
       setSavedPermissions(saved); setDraftPermissions(saved)
-      setPermissionsSaved(true)
-      if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
-      savedTimerRef.current = setTimeout(() => setPermissionsSaved(false), 2000)
+      flashPermissionsSaved()
     } catch {
       notifyError(t('roles.permissionsSaveFailed'))
     }

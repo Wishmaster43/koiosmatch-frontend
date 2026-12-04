@@ -49,7 +49,7 @@ export default function BillingBudgetsCard() {
   const { t, i18n } = useTranslation('settings')
   const { formatCurrency } = useNumberFormat()
 
-  const { data, setData, phase, drafts, setDrafts, saving, setSaving, savedOk, setSavedOk } = useBillingCardState(draftFromEntry)
+  const { data, setData, phase, drafts, setDrafts, saving, setSaving, savedOk, flashSavedOk } = useBillingCardState(draftFromEntry)
 
   // Per-tenant override state, owned by the child so this card stays under the
   // §3 400-line split trigger; lifted here only for the shared Save action.
@@ -114,8 +114,7 @@ export default function BillingBudgetsCard() {
       const fresh = unwrap<AdminBillingBudgetsResponse>(res)
       if (fresh) setData(fresh)
       setTenantDirty(false)
-      setSavedOk(true)
-      setTimeout(() => setSavedOk(false), 2500)
+      flashSavedOk()
     } catch (err) {
       notifyError(extractApiError(err, t('billingBudgets.saveFailed')))
     } finally {
