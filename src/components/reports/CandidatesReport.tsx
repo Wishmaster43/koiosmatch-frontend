@@ -10,7 +10,7 @@ import type { ReportCandidate } from '@/types/reports'
 import type { ChartDatum } from '../charts/chartTypes'
 import {
   getLoginGroup, getLoginGroupOrder,
-  groupAndCount, toChartData,
+  groupAndCount, foldLabelKey, toChartData,
   groupByMonth, groupByWeek, getAvailableYears, topN,
 } from '@/lib/chartHelpers'
 import PieChartCard        from '../charts/PieChartCard'
@@ -127,7 +127,8 @@ export default function CandidatesReport() {
     setDrillDown({ title, subtitle, candidates: items })
 
   const handlePositionDrillDown  = (data: unknown) => { const name = (data as ChartDatum).name; openDrillDown(name, t('report.sub.position'),
-    filteredGeneral.filter(c => (c.position || unknownLabel) === name)) }
+    // FUNCTION-FOLD-1: the segment label is the folded bucket's most frequent spelling; match every spelling.
+    filteredGeneral.filter(c => foldLabelKey(c.position || unknownLabel) === foldLabelKey(name))) }
 
   const handleLoginDrillDown = (data: unknown) => { const name = (data as ChartDatum).name; openDrillDown(name, t('report.sub.lastLogin'),
     filteredGeneral.filter(c => getLoginGroup(c.last_login_at, t) === name)) }
@@ -156,7 +157,7 @@ export default function CandidatesReport() {
   }
 
   const handleCityDrillDown = (data: unknown) => { const name = (data as ChartDatum).name; openDrillDown(name, t('report.sub.city'),
-    filteredGeneral.filter(c => (c.city || unknownLabel) === name)) }
+    filteredGeneral.filter(c => foldLabelKey((c.city as string) || unknownLabel) === foldLabelKey(name))) }
 
   // Deregistration counterpart of handleMonthDrillDown: filters the deleted-status set
   // by end_date_employment instead of registration_date.

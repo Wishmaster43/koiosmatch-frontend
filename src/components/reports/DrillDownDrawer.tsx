@@ -169,7 +169,10 @@ export default function DrillDownDrawer({ title, subtitle, candidates = [], onCl
                         <InfoRow icon={Phone}        label={t('drilldown.fields.mobile')}       value={c.mobile} />
                         <InfoRow icon={Mail}         label={t('drilldown.fields.email')}        value={c.email} />
                         <InfoRow icon={Calendar}     label={t('drilldown.fields.registered')}   value={fmt(c.registration_date)} />
-                        <InfoRow icon={Clock}        label={t('drilldown.fields.lastLogin')}    value={fmt(c.last_login_at)} />
+                        {/* LASTLOGIN-ROW-1 (Danny 04-12 "moet ook getoond worden bij Fabienne"): the row never disappears; a
+                            candidate who never logged in reads it in the same warning idiom as "not planned". */}
+                        <InfoRow icon={Clock}        label={t('drilldown.fields.lastLogin')}
+                          value={c.last_login_at ? fmt(c.last_login_at) : t('drilldown.notLoggedIn')} highlight={!c.last_login_at} />
                         <InfoRow
                           icon={CalendarCheck}
                           label={t('drilldown.fields.plannedOn')}

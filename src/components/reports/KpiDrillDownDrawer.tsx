@@ -101,8 +101,9 @@ function CandidateList({ candidates, dateField, dateLabel, onSelect }: { candida
                   return (
                     <Caption as="div" style={{ marginTop: 1 }}>
                       {worked != null && <span>{t('drilldown.timesWorked', { n: worked })}</span>}
-                      {worked != null && login && <span> · </span>}
-                      {login && <span>{t('drilldown.lastLogin')}: {formatDate(login)}</span>}
+                      {worked != null && <span> · </span>}
+                      {/* LASTLOGIN-ROW-1: an SM row always names its last login; never logged in says so. */}
+                      <span>{t('drilldown.lastLogin')}: {login ? formatDate(login) : t('drilldown.notLoggedIn')}</span>
                     </Caption>
                   )
                 })()}

@@ -14,6 +14,26 @@ const rt = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ns: 'reports'
 const rows = (n: number, prefix: string) =>
   Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, firstname: 'Jan', lastname: `${prefix}${i}`, status: 'actief' })) as unknown as ReportCandidate[]
 
+// LASTLOGIN-ROW-1: the last-login row never disappears; a candidate without a login reads the
+// translated "not logged in" value in the warning idiom (same as "not planned").
+describe('DrillDownDrawer · last login row (LASTLOGIN-ROW-1)', () => {
+  it('shows the last-login label with the not-logged-in value for a candidate who never logged in', () => {
+    const noLogin = [{ id: 'x1', firstname: 'Fabienne', lastname: 'L', status: 'actief', last_login_at: null }] as unknown as ReportCandidate[]
+    render(<DrillDownDrawer title="T" candidates={noLogin} onClose={() => {}} />)
+    const value = screen.getByText(rt('drilldown.notLoggedIn'))
+    expect(value).toHaveInlineStyle({ color: 'var(--color-warning-text)' })
+    // The label span holds two text nodes (label + ': '); assert the row text as a whole.
+    expect(value.parentElement?.textContent).toBe(`${rt('drilldown.fields.lastLogin')}: ${rt('drilldown.notLoggedIn')}`)
+  })
+
+  it('shows the formatted date, not the fallback, when a login exists', () => {
+    const withLogin = [{ id: 'x2', firstname: 'Jernic', lastname: 'R', status: 'actief', last_login_at: '2026-12-04T09:00:00Z' }] as unknown as ReportCandidate[]
+    render(<DrillDownDrawer title="T" candidates={withLogin} onClose={() => {}} />)
+    expect(screen.queryByText(rt('drilldown.notLoggedIn'))).not.toBeInTheDocument()
+    expect(screen.getByText('04-12-2026')).toBeInTheDocument()
+  })
+})
+
 describe('DrillDownDrawer · population header', () => {
   it('names the row count when no total is given', () => {
     render(<DrillDownDrawer title="T" candidates={rows(3, 'a')} onClose={() => {}} />)

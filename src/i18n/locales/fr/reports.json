@@ -260,6 +260,7 @@
     "candidatesCount": "{{count}} candidats",
     "shownOf": "{{shown}} sur {{total}} affichés",
     "notPlanned": "Non planifié",
+    "notLoggedIn": "Non connecté",
     "registered": "Inscrit",
     "deregistered": "Désinscrit",
     "kpiPerMonth": "KPI : {{target}}/mois",

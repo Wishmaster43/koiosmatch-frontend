@@ -45,16 +45,33 @@ export function getLoginGroupOrder(t: Translate): string[] {
 // Tallies items into named buckets via a key selector; an empty/missing key still
 // counts under `unknownLabel` (caller-supplied, translated) instead of silently
 // dropping the item from the total.
+// FUNCTION-FOLD-1 (Danny 04-12, "waarom staan er functies dubbel?"): a free-text key from an
+// external system ("Helpende Plus" / "Helpende plus", a trailing space) folds to ONE bucket:
+// trimmed, inner whitespace collapsed, case-insensitive. Drill filters compare through this too.
+export const foldLabelKey = (s: string): string => s.trim().replace(/\s+/g, ' ').toLowerCase()
+
+// Counts items per folded key; the bucket's LABEL is its most frequent raw spelling (ties: first seen).
 export function groupAndCount<T>(
   items: T[],
   keyFn: (item: T) => string | null | undefined,
   unknownLabel = 'Unknown',
 ): Record<string, number> {
-  return items.reduce<Record<string, number>>((acc, item) => {
-    const key = keyFn(item) || unknownLabel
-    acc[key] = (acc[key] || 0) + 1
-    return acc
-  }, {})
+  const buckets = new Map<string, { total: number; spellings: Map<string, number> }>()
+  for (const item of items) {
+    const raw = (keyFn(item) || unknownLabel).trim().replace(/\s+/g, ' ') || unknownLabel
+    const key = raw.toLowerCase()
+    const bucket = buckets.get(key) ?? { total: 0, spellings: new Map<string, number>() }
+    bucket.total += 1
+    bucket.spellings.set(raw, (bucket.spellings.get(raw) ?? 0) + 1)
+    buckets.set(key, bucket)
+  }
+  const out: Record<string, number> = {}
+  buckets.forEach(bucket => {
+    let label = '', best = 0
+    bucket.spellings.forEach((n, spelling) => { if (n > best) { best = n; label = spelling } })
+    out[label] = bucket.total
+  })
+  return out
 }
 
 // Turns a group-count map into chart rows. With an explicit order, categories keep

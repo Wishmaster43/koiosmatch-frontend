@@ -30,11 +30,14 @@ const STATS_RESPONSE = {
   departures_per_month: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, total: 0 })),
 }
 
-// Two rows only — far below every stats bucket, so "180"/"40"/"250" on screen can
-// only come from the stats endpoint, never from counting these.
+// Four rows only, far below every stats bucket, so "180"/"40"/"250" on screen can
+// only come from the stats endpoint, never from counting these. Three active rows carry
+// three spellings of ONE function (FUNCTION-FOLD-1): the donut must show one bucket.
 const rows = [
-  { id: '1', status: 'actief', firstname: 'Jan', lastname: 'Jansen' },
-  { id: '2', status: 'verwijderd', firstname: 'Piet', lastname: 'Pietersen' },
+  { id: '1', status: 'actief', firstname: 'Jan', lastname: 'Jansen', position: 'Helpende Plus' },
+  { id: '2', status: 'verwijderd', firstname: 'Piet', lastname: 'Pietersen', position: 'Helpende Plus' },
+  { id: '3', status: 'actief', firstname: 'Kim', lastname: 'de Vries', position: 'Helpende plus' },
+  { id: '4', status: 'actief', firstname: 'Sam', lastname: 'Bakker', position: ' Helpende  Plus' },
 ]
 
 vi.mock('@/lib/api', async () => {
@@ -75,5 +78,18 @@ describe('CandidatesReport · header pills (SM-STATS-2, one population)', () => 
     expect(stamp.textContent ?? '').toMatch(pattern)
     expect(stamp).toHaveStyle({ marginLeft: 'auto' })
     expect(stamp.parentElement).toBe(screen.getByText(t('report.title')).parentElement)
+  })
+})
+
+describe('CandidatesReport · per-function donut folds spelling twins (FUNCTION-FOLD-1)', () => {
+  it('shows one legend row for "Helpende Plus", "Helpende plus" and " Helpende  Plus" with the most frequent spelling as its label', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><CandidatesReport /></QueryClientProvider>)
+    await waitFor(() => expect(screen.getByText(`180 ${t('report.activeWord')}`)).toBeInTheDocument())
+    // The legend rows are the keyboard-operable buttons of the donut; the name regex is case-sensitive,
+    // so a second row for the lowercase spelling would show up as a separate button.
+    expect(screen.getAllByRole('button', { name: /^Helpende Plus/ })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Helpende plus/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^ Helpende {2}Plus/ })).toBeNull()
   })
 })

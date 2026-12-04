@@ -260,6 +260,7 @@
     "candidatesCount": "{{count}} candidati",
     "shownOf": "{{shown}} di {{total}} mostrati",
     "notPlanned": "Non pianificato",
+    "notLoggedIn": "Mai effettuato l’accesso",
     "registered": "Registrato",
     "deregistered": "Cancellato",
     "kpiPerMonth": "KPI: {{target}}/mese",
