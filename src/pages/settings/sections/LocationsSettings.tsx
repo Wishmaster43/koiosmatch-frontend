@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, lazy, Suspense, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Map as MapIcon, AlertTriangle } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import api, { unwrap } from '@/lib/api'
+import { invalidateCachedLookup } from '@/lib/useCachedLookup'
 import { isCancel } from 'axios'
 import { notifyError, notifySuccess } from '@/lib/notify'
 import { fetchAllPages } from '@/lib/fetchAllPages'
@@ -99,6 +101,12 @@ function formatUsageCounts(counts: Record<string, number> | undefined, t: (key: 
 export default function LocationsSettings() {
   const { t } = useTranslation(['settings', 'common'])
   const auth = useAuth()
+  const queryClient = useQueryClient()
+  // LIVE-DATA-1: a location write refreshes the ['locations'] option consumers and any cached '/locations' lookup.
+  const syncLocationConsumers = () => {
+    void queryClient.invalidateQueries({ queryKey: ['locations'] })
+    invalidateCachedLookup('/locations')
+  }
   const apps = useApps()
   const [locations, setLocations] = useState<LocationRow[]>([])
   const [loading,   setLoading]   = useState(true)
@@ -163,6 +171,7 @@ export default function LocationsSettings() {
         const res = await api.post('/locations', form)
         setLocations(p => [unwrap<LocationRow>(res), ...p])
       }
+      syncLocationConsumers()
       setShowModal(false); setForm(EMPTY_FORM); setEditingId(null)
     } catch {
       notifyError(t('locations.saveFailed'))
@@ -183,6 +192,7 @@ export default function LocationsSettings() {
     try {
       await api.delete(`/locations/${loc.id}`)
       setLocations(p => p.filter(l => l.id !== loc.id))
+      syncLocationConsumers()
       notifySuccess(t('locations.deleteSuccess'))
     } catch (e) {
       const err = e as { response?: { status?: number; data?: { counts?: Record<string, number> } } }

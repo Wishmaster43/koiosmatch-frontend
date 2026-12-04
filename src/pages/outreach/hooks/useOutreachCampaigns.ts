@@ -3,7 +3,8 @@
  * mutations, so the container can switch between list/create/detail without
  * refetching while create/update/delete keep the table in sync.
  */
-import { useState, useEffect, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import { listCampaigns } from '../data/outreachApi'
 
 export interface Campaign {
@@ -44,40 +45,39 @@ export interface Campaign {
 export const OUTREACH_MAX_PER_PAGE = 100
 const OUTREACH_MAX_PAGES = 5
 
-// Loads the full campaign list (paging past the server's per-page cap, see
-// OUTREACH_MAX_PER_PAGE above) and exposes optimistic add/patch/drop for post-mutation sync.
-export function useOutreachCampaigns() {
-  const [campaigns, setCampaigns] = useState<Campaign[]>([])
-  const [loading, setLoading]     = useState(true)
-  const [error, setError]         = useState(false)
+// Stable list key prefix: mutations and tests address the cached list through this (LIVE-DATA-1).
+export const OUTREACH_LIST_KEY = ['outreach-campaigns', 'list'] as const
 
-  // Fetch (or refetch) the list, resetting the error/loading flags.
-  const load = useCallback(() => {
-    setLoading(true)
-    setError(false)
-    // Pages through the list until the server's own last_page is reached (capped at
-    // OUTREACH_MAX_PAGES), so the truncation bug described above can't recur.
-    const loadAll = async () => {
-      const all: Campaign[] = []
-      for (let pageNo = 1; pageNo <= OUTREACH_MAX_PAGES; pageNo++) {
-        const res = await listCampaigns({ per_page: OUTREACH_MAX_PER_PAGE, page: pageNo })
-        all.push(...((res.rows as Campaign[]) ?? []))
-        if (pageNo >= (res.lastPage ?? 1)) break
-      }
-      return all
-    }
-    loadAll()
-      .then(setCampaigns)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
-  }, [])
-
-  useEffect(() => { load() }, [load])
-
-  // Optimistic list helpers used by the views after a mutation.
-  const add   = (c: Campaign)                       => setCampaigns((p) => [c, ...p])
-  const patch = (id: string, data: Partial<Campaign>) => setCampaigns((p) => p.map((c) => (c.id === id ? { ...c, ...data } : c)))
-  const drop  = (id: string)                        => setCampaigns((p) => p.filter((c) => c.id !== id))
-
-  return { campaigns, loading, error, reload: load, add, patch, drop }
+// Pages through the list until the server's own last_page is reached (capped at
+// OUTREACH_MAX_PAGES), so the truncation bug described above can't recur.
+async function fetchAllCampaigns(signal?: AbortSignal): Promise<Campaign[]> {
+  const all: Campaign[] = []
+  for (let pageNo = 1; pageNo <= OUTREACH_MAX_PAGES; pageNo++) {
+    const res = await listCampaigns({ per_page: OUTREACH_MAX_PER_PAGE, page: pageNo }, signal)
+    all.push(...((res.rows as Campaign[]) ?? []))
+    if (pageNo >= (res.lastPage ?? 1)) break
+  }
+  return all
 }
+
+// Loads the full campaign list in react-query (LIVE-DATA-1: refetches on focus/invalidate)
+// and exposes add/patch/drop as cache edits for post-mutation sync.
+export function useOutreachCampaigns() {
+  const query = useQuery({
+    queryKey: OUTREACH_LIST_KEY,
+    queryFn: ({ signal }) => fetchAllCampaigns(signal),
+  }, queryClient)
+
+  // Cache-edit helpers used by the views after a mutation (row keys = the table's own keys).
+  const edit = (fn: (rows: Campaign[]) => Campaign[]) =>
+    queryClient.setQueryData<Campaign[]>(OUTREACH_LIST_KEY, (prev) => (prev ? fn(prev) : prev))
+  const add   = (c: Campaign)                         => edit((p) => [c, ...p])
+  const patch = (id: string, data: Partial<Campaign>) => edit((p) => p.map((c) => (c.id === id ? { ...c, ...data } : c)))
+  const drop  = (id: string)                          => edit((p) => p.filter((c) => c.id !== id))
+  const reload = () => { void query.refetch() }
+
+  return { campaigns: query.data ?? EMPTY, loading: query.isLoading, error: query.isError, reload, add, patch, drop }
+}
+
+// Stable empty list so consumers' memo deps do not churn while loading.
+const EMPTY: Campaign[] = []

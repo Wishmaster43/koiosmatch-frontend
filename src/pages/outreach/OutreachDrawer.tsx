@@ -43,7 +43,7 @@ import CustomFieldsTab from '@/components/drawer/CustomFieldsTab'
 import ChangelogPopover from '@/components/drawer/ChangelogPopover'
 import { initialsOf } from '@/lib/initials'
 import { useUsers } from '@/lib/queries'
-import { useOutreachDetail } from './hooks/useOutreachDetail'
+import { useOutreachDetail, type OutreachRowDelta } from './hooks/useOutreachDetail'
 import type { Campaign } from './hooks/useOutreachCampaigns'
 import CampaignKoiosBlock from './drawer/CampaignKoiosBlock'
 import InformationTab from './drawer/InformationTab'
@@ -90,7 +90,7 @@ export default function OutreachDrawer({ id, createdAt, archived = false, archiv
   onClose: () => void
   // DRILL-REFRESH-AUDIT-1: reports every successful drawer mutation upstream —
   // with an owner delta when the table shows it, else as a stale-list signal.
-  onMutated?: (delta?: { owner?: { id: string; name: string } | null }) => void
+  onMutated?: (delta?: OutreachRowDelta) => void
   expanded?: boolean
   onToggleExpand?: () => void
 }) {

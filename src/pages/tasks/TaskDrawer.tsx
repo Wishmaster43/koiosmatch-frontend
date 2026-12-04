@@ -74,10 +74,12 @@ interface TaskDrawerProps {
   // SUBTASK-CREATE-1: local-only `subtaskProgress` tally bump after a subtask is
   // created in DetailsTab's SubtasksSection — see TaskDrawer's own render below.
   onSubtaskCreated?: (id: Id | undefined) => void
+  // LIVE-DATA-1: a subtask's status changed, so the host re-reads this task's subtask tally.
+  onSubtasksChanged?: (id: Id | undefined) => void
 }
 
 // Thin drawer container: inline title edit, tab visibility (Extra/Related gating) and the tab-content dispatcher below; header meta reads the live tenant lookup at render (see the TAKEN-CHIP-KLEUR-BUG-1 note).
-export default function TaskDrawer({ task, onClose, expanded, onToggleExpand, onUpdate, onAddLink, onRemoveLink, onRestore, restoring, trash, onSubtaskCreated }: TaskDrawerProps) {
+export default function TaskDrawer({ task, onClose, expanded, onToggleExpand, onUpdate, onAddLink, onRemoveLink, onRestore, restoring, trash, onSubtaskCreated, onSubtasksChanged }: TaskDrawerProps) {
   const { t } = useTranslation('tasks')
   const { formatDate, formatDateTime } = useDateFormat()
   const { statuses, priorities, doneStatusValues, statusMeta, typeMeta } = useTaskLookups()
@@ -130,7 +132,7 @@ export default function TaskDrawer({ task, onClose, expanded, onToggleExpand, on
   // Map a tab id to its content component.
   const renderTab = (id: string): ReactNode => {
     switch (id) {
-      case 'details':  return <DetailsTab task={task} onUpdate={patch => onUpdate(task.id, patch)} onSubtaskCreated={() => onSubtaskCreated?.(task.id)} />
+      case 'details':  return <DetailsTab task={task} onUpdate={patch => onUpdate(task.id, patch)} onSubtaskCreated={() => onSubtaskCreated?.(task.id)} onSubtasksChanged={() => onSubtasksChanged?.(task.id)} />
       case 'links':    return <LinksTab task={task} onAddLink={link => onAddLink(task.id, link)} onRemoveLink={link => onRemoveLink(task.id, link)} />
       // T5: its own tab now (generalised beyond candidate-only) — was a section
       // pinned under Details.

@@ -47,7 +47,8 @@ vi.mock('./hooks/useOutreachCampaigns', () => ({
 // KPI-RIJ-9-1: the fleet-wide stats hook is react-query-backed — mocked here
 // (page wiring only, this file has no QueryClientProvider) so it resolves to
 // "not loaded yet" rather than throwing "No QueryClient set".
-vi.mock('./hooks/useOutreachFleetStats', () => ({ useOutreachFleetStats: () => null }))
+const invalidateStatsMock = vi.fn()
+vi.mock('./hooks/useOutreachFleetStats', () => ({ useOutreachFleetStats: () => null, invalidateOutreachStats: () => invalidateStatsMock() }))
 // Right panel — captures registerFilters so the derived filter-group config
 // (target-group options in particular) can be asserted directly.
 const registerFilters = vi.fn()

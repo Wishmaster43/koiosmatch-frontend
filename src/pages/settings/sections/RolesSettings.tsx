@@ -22,6 +22,7 @@ import { fieldInputStyle } from '@/components/forms/fieldMetrics'
 import { notifyError } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
 import { useAllSettings, useSettingsLoaded, getBoolSetting, saveSettingsKeys, invalidateAllSettingsCache } from '@/lib/settings/useAllSettings'
+import { useRoleConsumersSync } from '@/pages/settings/lib/useRoleConsumersSync'
 // audit r2-ui-states-3: a failed save must tell the admin, not silently revert (the api client's toast is DEV-only).
 
 // Thin container: owns the roles/permissions fetch and create/delete, and delegates
@@ -29,6 +30,8 @@ import { useAllSettings, useSettingsLoaded, getBoolSetting, saveSettingsKeys, in
 export default function RolesSettings() {
   const { t } = useTranslation('settings')
   const auth = useAuth()
+  // LIVE-DATA-1: shared roles-consumer sync (the ['roles'] keys + the current user) after every role write.
+  const syncRoleConsumers = useRoleConsumersSync()
   const isSuperAdmin = auth?.isSuperAdmin?.() ?? false
   const canEdit = isSuperAdmin
   const [roles,       setRoles]       = useState<Role[]>([])
@@ -91,6 +94,7 @@ export default function RolesSettings() {
     try {
       const res = await api.post<Role>('/roles', { name: newRoleName.trim() } satisfies CreateRoleBody)
       setRoles(prev => [...prev, res.data]); setNewRoleName('')
+      syncRoleConsumers()
     } catch { /* noop */ }
     setCreating(false)
   }
@@ -104,6 +108,7 @@ export default function RolesSettings() {
         await api.delete(`/roles/${role.id}`)
         setRoles(prev => prev.filter(r => r.id !== role.id))
         if (editRole?.id === role.id) setEditRole(null)
+        syncRoleConsumers()
       } catch { /* noop */ }
       setDeleting(null)
     }, { danger: true })

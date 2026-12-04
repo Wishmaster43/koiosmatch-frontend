@@ -28,6 +28,7 @@ import { tintBg } from '@/lib/tint'
 import { useEscapeLayer } from '@/hooks/useEscapeLayer'
 import { PageSubtitle } from '@/components/ui/typography'
 import { useTimedFlag } from '@/hooks/useTimedFlag'
+import { useRoleConsumersSync } from '@/pages/settings/lib/useRoleConsumersSync'
 
 // True when two permission-name sets differ (used for the dirty check driving
 // the Save button + the SettingsDirtyContext report).
@@ -109,6 +110,8 @@ export function RoleDetail({ role, permissions, iconOptions, onBack, onUpdate }:
   const { t } = useTranslation('settings')
   // Dashboard-namespace translator so the "start dashboard" options use the same labels as the switcher.
   const { t: td } = useTranslation('dashboard')
+  // LIVE-DATA-1: shared roles-consumer sync (the ['roles'] keys + the current user) after every role write.
+  const syncRoleConsumers = useRoleConsumersSync()
   const [localRole, setLocalRole]   = useState<Role>(role)
   const [editName,  setEditName]    = useState(false)
   const [draftName, setDraftName]   = useState(role.name)
@@ -162,6 +165,7 @@ export function RoleDetail({ role, permissions, iconOptions, onBack, onUpdate }:
       setLocalRole(res.data); onUpdate(res.data)
       setSavedPermissions(saved); setDraftPermissions(saved)
       flashPermissionsSaved()
+      syncRoleConsumers()
     } catch {
       notifyError(t('roles.permissionsSaveFailed'))
     }
@@ -177,6 +181,7 @@ export function RoleDetail({ role, permissions, iconOptions, onBack, onUpdate }:
       const res = await api.put<Role>(`/roles/${localRole.id}`, { name } satisfies UpdateRoleBody)
       const r = { ...localRole, name: res.data?.name ?? name }
       setLocalRole(r); onUpdate(r)
+      syncRoleConsumers()
     } catch { /* noop */ }
     setSaving(false); setEditName(false)
   }
@@ -190,6 +195,7 @@ export function RoleDetail({ role, permissions, iconOptions, onBack, onUpdate }:
     setSaving(true)
     try {
       await api.put(`/roles/${localRole.id}`, { color: next.color, icon: next.icon, dashboard_type: next.dashboard_type } satisfies UpdateRoleBody)
+      syncRoleConsumers()
     } catch {
       // Revert both the local card and the parent list row — otherwise the picker
       // shows a colour/icon/dashboard the backend never actually saved (§3).

@@ -38,6 +38,9 @@ vi.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth() }))
 // Controllable per test (the branch-toggle tests in RolesSettings.branches.test.tsx need real options).
 const mockLocations = vi.fn((): Array<{ value: string; label: string }> => [])
 vi.mock('@/lib/useLocations', () => ({ useLocations: () => mockLocations() }))
+// Spy on the query client so the role-write invalidation can be asserted (LIVE-DATA-1).
+const invalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async orig => ({ ...(await orig<typeof import('@tanstack/react-query')>()), useQueryClient: () => ({ invalidateQueries: invalidate }) }))
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual('@/lib/api')
   return { ...actual, default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }
@@ -79,6 +82,22 @@ describe('RolesSettings — end-to-end draft + Save through the matrix (Danny 09
     })
     return role
   }
+
+  it('LIVE-DATA-1: creating a role POSTs it, then invalidates the roles keys and reloads the user', async () => {
+    const refreshUser = vi.fn()
+    mockAuth.mockReturnValue({ user: { is_super_admin: false }, accessiblePages: [], isSuperAdmin: () => true, refreshUser })
+    const role = armPermissionsFixture()
+    vi.mocked(api.post).mockResolvedValue({ data: { ...role, id: 'r2', name: 'planner' } })
+    const user = userEvent.setup()
+    render(<RolesSettings />)
+
+    await user.type(await screen.findByPlaceholderText(st('roles.newPlaceholder')), 'planner')
+    await user.click(screen.getByRole('button', { name: st('roles.create') }))
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/roles', { name: 'planner' }))
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['roles'] }))
+    expect(refreshUser).toHaveBeenCalled()
+  })
 
   it('toggling three permissions sends NO request; Save then PUTs exactly one full set', async () => {
     mockAuth.mockReturnValue({ user: { is_super_admin: false }, accessiblePages: [], isSuperAdmin: () => true })

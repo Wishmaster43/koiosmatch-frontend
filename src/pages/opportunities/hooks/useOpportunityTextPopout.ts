@@ -16,6 +16,9 @@ import { useLiteRecord } from '@/hooks/useLiteRecord'
 import type { TFunction } from 'i18next'
 import type { Id } from '@/types/common'
 
+// BroadcastChannel the popped-out window uses to tell the opener a description was saved.
+export const OPPORTUNITY_TEXT_CHANNEL = 'opportunity-description'
+
 export interface OpportunityTextLite { id: string; title: string; initials: string; description: string }
 
 // The subset of the raw opportunity resource this popout actually reads.
@@ -56,7 +59,16 @@ export function useOpportunityTextLite(id: string | undefined) {
 // helper, not a copy) so a TipTap empty-paragraph artifact ('<p></p>') clears
 // to null here too, not only in the drawer's own save path.
 export function patchOpportunityText(id: Id, html: string, t: TFunction, revert: () => void): Promise<boolean> {
-  return api.patch(`/opportunities/${id}`, { description: hasDescriptionText(html) ? html : null })
-    .then(() => true)
+  const description = hasDescriptionText(html) ? html : null
+  return api.patch(`/opportunities/${id}`, { description })
+    .then(() => {
+      // LIVE-DATA-1: tell the opener window (its own JS context) so row and drawer follow.
+      if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel(OPPORTUNITY_TEXT_CHANNEL)
+        channel.postMessage({ id, description })
+        channel.close()
+      }
+      return true
+    })
     .catch(err => { revert(); notifyError(extractApiError(err, t('common:actionFailed'))); return false })
 }

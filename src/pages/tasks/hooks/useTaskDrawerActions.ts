@@ -9,12 +9,14 @@ import { useState, useRef } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { TFunction } from 'i18next'
 import api, { unwrap } from '@/lib/api'
+import { queryClient } from '@/lib/queryClient'
 import { notifyError, notifySuccess } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
 import { mergePatch } from '@/lib/mergePatch'
 import { withIdempotencyKey } from '@/lib/idempotency'
 import { mapTaskDetail } from '../data/mapTask'
 import { useTaskLookupIds } from './useTaskLookupIds'
+import { TASKS_STATS_KEY } from './useTasksData'
 import type { Task, TaskDetail, ApiTask } from '@/types/task'
 import type { Id } from '@/types/common'
 
@@ -22,6 +24,12 @@ import type { Id } from '@/types/common'
 const AXIS_OF: Record<string, 'type' | 'status' | 'priority'> = {
   typeKey: 'type', statusKey: 'status', priorityKey: 'priority',
 }
+
+// Patch keys that feed the tasks KPI row (status, priority, type, owner, team).
+const KPI_PATCH_KEYS = ['statusKey', 'priorityKey', 'typeKey', 'assigneeId', 'teamId']
+
+// LIVE-DATA-1: refresh the tasks KPI/stats query after a mutation that moves a KPI dimension.
+const invalidateTaskStats = () => { void queryClient.invalidateQueries({ queryKey: TASKS_STATS_KEY }) }
 
 interface NewLink { type: string; id: string; label: string }
 
@@ -132,7 +140,9 @@ export function useTaskDrawerActions({ setTasks, archivedTasks, setArchivedTasks
       tags: patch.tags, custom_fields: patch.customFields,
     }
     Object.keys(body).forEach(k => { if (body[k] === undefined) delete body[k] })
-    api.patch(`/tasks/${id}`, body).catch(err => {
+    api.patch(`/tasks/${id}`, body).then(() => {
+      if (keys.some(k => KPI_PATCH_KEYS.includes(k))) invalidateTaskStats()
+    }).catch(err => {
       if (beforeRow) setTasks(prev => prev.map(x => x.id === id ? ({ ...x, ...beforeRow } as Task) : x))
       if (beforeSelected) setSelected(prev => (prev && prev.id === id ? decorate({ ...prev, ...beforeSelected } as TaskDetail) : prev))
       notifyError(extractApiError(err, t('common:actionFailed')))
@@ -190,9 +200,13 @@ export function useTaskDrawerActions({ setTasks, archivedTasks, setArchivedTasks
     const row = archivedTasks.find(x => x.id === id)
     // One fresh Idempotency-Key per click (IDEMP-KEY-BODYLESS-1): a body-less restore is never derived by the BE.
     api.post(`/tasks/${id}/restore`, undefined, withIdempotencyKey())
-      .then(() => {
+      .then(res => {
+        // The server echo decides the lifecycle; without one the restored row is active (never 'archived').
+        const echoed = (res?.data as { data?: { lifecycle?: string } } | undefined)?.data?.lifecycle
+        const lifecycle = echoed && echoed !== 'archived' ? echoed : 'active'
         setArchivedTasks(prev => prev.filter(x => x.id !== id))
-        if (row) setTasks(prev => [{ ...row, archived: false, archivedAt: null }, ...prev])
+        if (row) setTasks(prev => [{ ...row, archived: false, archivedAt: null, lifecycle, pendingEraseAt: null }, ...prev])
+        invalidateTaskStats()
         closeDrawer()
         notifySuccess(t('drawer.archivedBanner.restored'))
       })
@@ -209,8 +223,19 @@ export function useTaskDrawerActions({ setTasks, archivedTasks, setArchivedTasks
     setSelected(prev => (prev && prev.id === id ? { ...prev, subtaskProgress: bump(prev.subtaskProgress) } : prev))
   }
 
+  // LIVE-DATA-1: a subtask's status changed, so re-read the parent's server-counted
+  // subtask tally and patch the table row and the open drawer header with it.
+  const refreshSubtaskProgress = (id: Id | undefined) => {
+    if (id == null) return
+    api.get(`/tasks/${id}`).then(r => {
+      const progress = mapTaskDetail(unwrap<ApiTask>(r)).subtaskProgress ?? null
+      setTasks(prev => prev.map(x => x.id === id ? { ...x, subtaskProgress: progress } as Task : x))
+      setSelected(prev => (prev && prev.id === id ? { ...prev, subtaskProgress: progress } : prev))
+    }).catch(() => {})
+  }
+
   return {
     selected, setSelected, expanded, setExpanded,
-    closeDrawer, selectTask, handleUpdate, handleMove, handleAddLink, handleRemoveLink, restoreTask, restoring, bumpSubtaskTotal,
+    closeDrawer, selectTask, handleUpdate, handleMove, handleAddLink, handleRemoveLink, restoreTask, restoring, bumpSubtaskTotal, refreshSubtaskProgress,
   }
 }

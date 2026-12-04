@@ -7,6 +7,8 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { TFunction } from 'i18next'
 import api from '@/lib/api'
+import { queryClient } from '@/lib/queryClient'
+import { TASKS_STATS_KEY } from './useTasksData'
 import { notifyError, notifySuccess } from '@/lib/notify'
 import { initialsOf } from '@/lib/initials'
 import { useTaskLookupIds } from './useTaskLookupIds'
@@ -56,6 +58,8 @@ export function useTaskBulkActions({
     clearSelection()
     const results = await Promise.allSettled(ids.map(id => api.patch(`/tasks/${id}`, apiBody)))
     const failed = new Set(ids.filter((_, i) => results[i].status === 'rejected'))
+    // LIVE-DATA-1: the KPI row follows the bulk write once the requests settled.
+    void queryClient.invalidateQueries({ queryKey: TASKS_STATS_KEY })
     if (failed.size === 0) { notifySuccess(t('bulk.done', { count: ids.length })); return }
     // Revert every refused id to its pre-edit snapshot, drawer included.
     setTasks(prev => prev.map(x => (failed.has(x.id as Id) && snapshot.has(x.id as Id)) ? snapshot.get(x.id as Id)! : x))
@@ -97,7 +101,7 @@ export function useTaskBulkActions({
     setTasks(prev => prev.filter(x => !idSet.has(x.id as Id)))
     if (selected && idSet.has(selected.id as Id)) closeDrawer()
     clearSelection()
-    try { await api.post('/tasks/bulk/archive', { task_ids: ids }); notifySuccess(t('bulk.done', { count: ids.length })) }
+    try { await api.post('/tasks/bulk/archive', { task_ids: ids }); void queryClient.invalidateQueries({ queryKey: TASKS_STATS_KEY }); notifySuccess(t('bulk.done', { count: ids.length })) }
     catch {
       setTasks(prev => {
         const next = [...prev]

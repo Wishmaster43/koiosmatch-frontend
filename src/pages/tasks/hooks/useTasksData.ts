@@ -3,12 +3,14 @@
  * useCandidatesData): loads the active task list, lazily loads archived tasks
  * while the archived toggle is on, and decorates every row with its lookup
  * label/colour (status/priority/type) so the list, donuts and KPIs share one
- * derivation. Plain useEffect fetching (no react-query here — matches the
- * page's existing pattern).
+ * derivation. LIVE-DATA-1: both lists live in react-query under stable keys, so
+ * staleTime and refetch-on-focus reach them; setTasks/setArchivedTasks keep the
+ * old updater API but write the query cache.
  */
-import { useState, useEffect, useMemo } from 'react'
+import { useMemo, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import api, { unwrapList } from '@/lib/api'
-import { isAbortError } from '@/lib/abortError'
 import { mapTask } from '../data/mapTask'
 import type { TaskLookupItem } from '@/context/TaskLookupsContext'
 import type { Task, ApiTask } from '@/types/task'
@@ -42,6 +44,11 @@ interface UseTasksDataParams {
 // set via a page loop, safety-capped at 5 pages (1000 rows), same scale as useMatches.
 // BE silently clamps per_page via PageSize::from(request, 25, 200) (validation says 500): request the effective cap.
 export const TASKS_MAX_PER_PAGE = 200
+// Shared prefix of every tasks list key; the KPI/stats query lives under ['tasks','stats'].
+export const TASKS_LIST_KEY = ['tasks', 'list'] as const
+export const TASKS_STATS_KEY = ['tasks', 'stats'] as const
+type TaskUpdater = Task[] | ((prev: Task[]) => Task[])
+const EMPTY_TASKS: Task[] = []
 const TASKS_MAX_PAGES = 5
 
 // Shared page-loop fetch for both the active and archived lists below — an exact
@@ -61,21 +68,47 @@ async function fetchAllTaskPages(baseParams: Record<string, unknown>, ref: strin
   return all
 }
 
+// Treat a 404 (endpoint not built yet) as an empty list; every other failure is a real error.
+const emptyOn404 = (err: unknown): Task[] => {
+  if ((err as { response?: { status?: number } })?.response?.status === 404) return EMPTY_TASKS
+  throw err
+}
+
 // Data layer for TasksPage (see the module doc above): loads the active list, lazily loads archived tasks while that toggle is on, and decorates every row with its lookup label/colour.
 export function useTasksData({
   showArchived, refQuery = null, searchQuery = null, statuses, priorities, types, statusMeta, priorityMeta, typeMeta, doneStatusValues,
 }: UseTasksDataParams) {
-  const [tasks,    setTasks]    = useState<Task[]>([])
-  const [loading,  setLoading]  = useState(true)
-  const [error,    setError]    = useState(false)
-  const [archivedTasks, setArchivedTasks] = useState<Task[]>([])
-  // Dedicated signal for the archived (?archived=1) fetch, so a failure there
-  // doesn't get swallowed as "no archived tasks" (audit finding: a 500 read as empty).
-  const [archivedError, setArchivedError] = useState(false)
-  // Dedicated loading flag for the archived fetch — without it, toggling
-  // Gearchiveerd/Prullenbak rendered the (still-empty) archived list's empty
-  // state while its own request was still in flight (§3 four UI states).
-  const [archivedLoading, setArchivedLoading] = useState(false)
+  // The list is fetched whole (page loop), so the key carries the server filters only;
+  // memoised so the cache-writing setters below depend on the key itself.
+  const activeKey = useMemo(() => [...TASKS_LIST_KEY, 'active', refQuery, searchQuery], [refQuery, searchQuery])
+  const archivedKey = useMemo(() => [...TASKS_LIST_KEY, 'archived', refQuery, searchQuery], [refQuery, searchQuery])
+
+  // NUMMER-1: `?ref=` narrows to one task; otherwise the full set, narrowed by `?q=` (J4).
+  const activeQuery = useQuery({
+    queryKey: activeKey,
+    queryFn: ({ signal }) => fetchAllTaskPages(searchQuery ? { q: searchQuery } : {}, refQuery, signal)
+      .then(rows => rows.map(mapTask)).catch(emptyOn404),
+  }, queryClient)
+
+  // Archived (soft-deleted) tasks, fetched lazily while the toggle is on (?archived=1).
+  const archivedQuery = useQuery({
+    queryKey: archivedKey,
+    enabled: showArchived,
+    queryFn: ({ signal }) => fetchAllTaskPages(searchQuery ? { archived: 1, q: searchQuery } : { archived: 1 }, refQuery, signal)
+      .then(rows => rows.map(mapTask).map(x => ({ ...x, archived: true })))
+      .catch(emptyOn404),
+  }, queryClient)
+
+  const tasks = activeQuery.data ?? EMPTY_TASKS
+  const archivedTasks = archivedQuery.data ?? EMPTY_TASKS
+
+  // Keep the setState-style updater API the mutation hooks use, backed by the query cache.
+  const setTasks = useCallback((updater: TaskUpdater) => {
+    queryClient.setQueryData<Task[]>(activeKey, prev => (typeof updater === 'function' ? updater(prev ?? EMPTY_TASKS) : updater))
+  }, [activeKey])
+  const setArchivedTasks = useCallback((updater: TaskUpdater) => {
+    queryClient.setQueryData<Task[]>(archivedKey, prev => (typeof updater === 'function' ? updater(prev ?? EMPTY_TASKS) : updater))
+  }, [archivedKey])
 
   // Resolve a task's status/type/priority label+colour from the lookups (de-hardcoded).
   const decorate = <T extends Task>(task: T): T => {
@@ -86,58 +119,12 @@ export function useTasksData({
       typeLabel: tm.label, typeColor: tm.color } as T
   }
 
-  // Load tasks. A 404 means the endpoint isn't built yet → treat as empty; every
-  // OTHER failure — including a network/timeout error with no response object at
-  // all — is a real error (audit finding: the old `err?.response?.status` truthy
-  // check silently dropped those into the empty state instead of the error state).
-  useEffect(() => {
-    const ctrl = new AbortController()
-    setLoading(true); setError(false)
-    // NUMMER-1: `?ref=` narrows the fetch to the one task carrying that number
-    // (single request); otherwise the full set (page loop, see above), narrowed by
-    // the server-side `?q=` free-text search when the box holds a term (J4).
-    fetchAllTaskPages(searchQuery ? { q: searchQuery } : {}, refQuery, ctrl.signal)
-      .then(rows => setTasks(rows.map(mapTask)))
-      .catch(err => {
-        if (isAbortError(err)) return
-        if (err?.response?.status !== 404) setError(true)
-      })
-      .finally(() => { if (!ctrl.signal.aborted) setLoading(false) })
-    return () => ctrl.abort()
-  }, [refQuery, searchQuery])
-
   // All tasks decorated with their lookup labels/colours — the basis for KPIs/donuts/view.
-  // Archived (soft-deleted) tasks, fetched lazily while the archived toggle is on
-  // (server-side onlyTrashed via ?archived=1). TaskListResource now delivers
-  // `archived`/`deleted_at` itself (W2 delivered, measured), so mapTask already sets
-  // them correctly; the `archived: true` stamp below stays as a defensive no-op in
-  // case a future BE regression drops the field on this specific fetch.
-  useEffect(() => {
-    if (!showArchived) return
-    const ctrl = new AbortController()
-    setArchivedError(false); setArchivedLoading(true)
-    fetchAllTaskPages(searchQuery ? { archived: 1, q: searchQuery } : { archived: 1 }, refQuery, ctrl.signal)
-      .then(rows => setArchivedTasks(rows.map(mapTask).map(x => ({ ...x, archived: true }))))
-      .catch(err => {
-        if (isAbortError(err)) return
-        setArchivedTasks([])
-        // Same 404-is-empty exemption as the main fetch (same endpoint, different
-        // params); every other failure (5xx, network) surfaces as a real error.
-        if (err?.response?.status !== 404) setArchivedError(true)
-      })
-      .finally(() => { if (!ctrl.signal.aborted) setArchivedLoading(false) })
-    return () => ctrl.abort()
-  }, [showArchived, refQuery, searchQuery])
-
   const all = useMemo(() => (showArchived ? archivedTasks : tasks).map(decorate), [tasks, archivedTasks, showArchived, statuses, priorities, types]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The view-relevant error: whichever fetch backs the CURRENT toggle state, so a
-  // caller that only reads `error` (mirrors how TasksPage feeds it straight into
-  // TasksTable) never shows a stale/wrong signal when the archived toggle flips.
-  const visibleError = showArchived ? archivedError : error
-  // Same view-scoping as `visibleError`: the loading flag for whichever fetch
-  // backs the current toggle state.
-  const visibleLoading = showArchived ? archivedLoading : loading
+  // The view-relevant error/loading: whichever fetch backs the CURRENT toggle state.
+  const visibleError = showArchived ? archivedQuery.isError : activeQuery.isError
+  const visibleLoading = showArchived ? archivedQuery.isLoading : activeQuery.isLoading
 
-  return { tasks, setTasks, archivedTasks, setArchivedTasks, loading: visibleLoading, error: visibleError, archivedError, all, decorate }
+  return { tasks, setTasks, archivedTasks, setArchivedTasks, loading: visibleLoading, error: visibleError, archivedError: archivedQuery.isError, all, decorate }
 }

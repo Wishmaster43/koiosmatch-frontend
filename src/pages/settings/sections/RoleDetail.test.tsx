@@ -24,6 +24,11 @@ const DirtyProvider = SettingsDirtyContext.Provider as unknown as (
 
 const st = (key: string, opts?: Record<string, unknown>) => i18n.t(key, { ns: 'settings', ...opts })
 
+// Spy on the query client so the role-write invalidation can be asserted (LIVE-DATA-1).
+const invalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async orig => ({ ...(await orig<typeof import('@tanstack/react-query')>()), useQueryClient: () => ({ invalidateQueries: invalidate }) }))
+const refreshUser = vi.hoisted(() => vi.fn())
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ refreshUser }) }))
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual('@/lib/api')
   return { ...actual, default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }
@@ -63,6 +68,9 @@ describe('RoleDetail — permissions draft (no request per toggle) + one Save PU
 
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1))
     expect(api.put).toHaveBeenCalledWith('/roles/r1/permissions', { permissions: ['candidates.view', 'candidates.create'] })
+    // LIVE-DATA-1: after the save resolves, the roles keys are invalidated and the user is reloaded.
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['roles'] }))
+    expect(refreshUser).toHaveBeenCalled()
   })
 
   it('Save is disabled while the draft has not changed', async () => {

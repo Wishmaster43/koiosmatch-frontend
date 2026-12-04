@@ -65,11 +65,13 @@ function EditControls({ onSave, onCancel, saveLabel, cancelLabel }: { onSave: ()
  * Not to be confused with the CUSTOMER department on the Links tab
  * (Dutch label "Klantafdeling"); this one is the tenant's own Backoffice/Planning/… .
  */
-export default function DetailsTab({ task, onUpdate, onSubtaskCreated }: {
+export default function DetailsTab({ task, onUpdate, onSubtaskCreated, onSubtasksChanged }: {
   task: TaskDetail
   onUpdate: (patch: Record<string, unknown>) => void
   // SUBTASK-CREATE-1: local-only tally bump, threaded through to SubtasksSection.
   onSubtaskCreated?: () => void
+  // LIVE-DATA-1: a subtask status change, threaded to SubtasksSection.
+  onSubtasksChanged?: () => void
 }) {
   const { t } = useTranslation('tasks')
   // KOIOS-ADVIES-OVERAL-1: the SAME resolver the tasks table's Koios column
@@ -283,7 +285,7 @@ export default function DetailsTab({ task, onUpdate, onSubtaskCreated }: {
 
       {/* SUBTASK-1: own subtasks (fetched with ?parent_id=) and/or a reference to the
           main task when this task itself is a subtask — renders nothing otherwise. */}
-      <SubtasksSection task={task} onSubtaskCreated={onSubtaskCreated} />
+      <SubtasksSection task={task} onSubtaskCreated={onSubtaskCreated} onSubtasksChanged={onSubtasksChanged} />
 
       <div>
         {/* Description — free-text rich block, own pencil (§3A: every prose field gets

@@ -7,8 +7,8 @@ import api, { unwrap, unwrapList } from '@/lib/api'
 import { withIdempotencyKey } from '@/lib/idempotency'
 
 // List campaigns for the active tenant (server-side filter + pagination).
-export const listCampaigns = (params?: Record<string, unknown>) =>
-  api.get('/outreach-campaigns', { params }).then(unwrapList)
+export const listCampaigns = (params?: Record<string, unknown>, signal?: AbortSignal) =>
+  api.get('/outreach-campaigns', { params, signal }).then(unwrapList)
 
 // Full campaign detail.
 export const getCampaign = (id: string) => api.get(`/outreach-campaigns/${id}`).then(unwrap)

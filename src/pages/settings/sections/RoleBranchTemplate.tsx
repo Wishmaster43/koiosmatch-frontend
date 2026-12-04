@@ -6,6 +6,7 @@
  */
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import api, { unwrapList } from '@/lib/api'
 import { notifyError } from '@/lib/notify'
 import ChipMultiSelect from '@/components/ui/ChipMultiSelect'
@@ -18,6 +19,7 @@ import { PageSubtitle } from '@/components/ui/typography'
 export function RoleBranchTemplate({ roleId }: { roleId: Role['id'] }) {
   const { t } = useTranslation('settings')
   const locationOptions = useLocations()
+  const queryClient = useQueryClient()
   const [branchIds, setBranchIds] = useState<string[]>([])
   const [loading,   setLoading]   = useState(true)
   const [saving,    setSaving]    = useState(false)
@@ -45,6 +47,8 @@ export function RoleBranchTemplate({ roleId }: { roleId: Role['id'] }) {
     setSaving(true)
     try {
       await api.put(`/roles/${roleId}/branches`, { location_ids: next } satisfies UpdateBranchesBody)
+      // LIVE-DATA-1: the user-form branch template reads this key.
+      void queryClient.invalidateQueries({ queryKey: ['roles', roleId, 'branches'] })
     } catch {
       setBranchIds(prev)
       notifyError(t('roles.branchesSaveFailed'))

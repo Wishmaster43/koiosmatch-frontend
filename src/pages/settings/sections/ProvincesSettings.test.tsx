@@ -8,12 +8,14 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import apiClient from '@/lib/api'
+import { invalidateCachedLookup } from '@/lib/useCachedLookup'
 import ProvincesSettings from './ProvincesSettings'
 
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual('@/lib/api')
   return { ...actual, default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }
 })
+vi.mock('@/lib/useCachedLookup', async orig => ({ ...(await orig<typeof import('@/lib/useCachedLookup')>()), invalidateCachedLookup: vi.fn() }))
 vi.mock('@/lib/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }))
 
 // The mocked axios instance, typed as its four mocked methods (established pattern).
@@ -132,6 +134,8 @@ describe('ProvincesSettings — icon/colour mark (LOOKUP-CODES-1)', () => {
     await user.click(iconOption)
 
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/provinces/p1', { name: 'Utrecht', icon: 'tag' }))
+    // LIVE-DATA-1: the cached /provinces lookup is invalidated after the PUT resolves.
+    await waitFor(() => expect(invalidateCachedLookup).toHaveBeenCalledWith('/provinces'))
   })
 })
 

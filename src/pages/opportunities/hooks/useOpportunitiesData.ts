@@ -21,11 +21,13 @@
  * customer), gated behind the tenant's own `branch_authz_enabled` axis on the
  * backend (off = no effect either way).
  */
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import api, { unwrap, unwrapList } from '@/lib/api'
 import { notifyError } from '@/lib/notify'
+import { initialsOf } from '@/lib/initials'
+import { OPPORTUNITY_TEXT_CHANNEL } from './useOpportunityTextPopout'
 import { extractApiError } from '@/lib/extractApiError'
 import { useUsers } from '@/lib/queries'
 import { useOpportunityStages } from '@/lib/useOpportunityStages'
@@ -244,6 +246,12 @@ export function useOpportunitiesData(includeArchived: boolean = false, branchIds
     if ('stageValue' in patch) { const m = stageMeta(patch.stageValue as string); local.stage = m.label; local.stageColor = m.color }
     if ('ownerId'    in patch) { const u = users.find(x => x.id === patch.ownerId);     local.owner = u?.name ?? '' }
     if ('clientId'   in patch) { const c = customers.find(x => x.id === patch.clientId); local.client = c?.name ?? '' }
+    // LIVE-DATA-1: initials are derived (title, else client) by mapOpportunity; recompute them so the avatar follows.
+    if ('title' in patch || 'clientId' in patch) {
+      const title = String('title' in local ? local.title : previous?.title ?? '—')
+      const client = String('client' in local ? local.client : previous?.client ?? '—')
+      local.initials = initialsOf([title, client].find(v => v && v !== '—'))
+    }
 
     setRows(prev => prev.map(x => x.id === id ? ({ ...x, ...local } as Opportunity) : x))
     setSelected(prev => (prev && prev.id === id ? ({ ...prev, ...local } as Opportunity) : prev))
@@ -291,6 +299,21 @@ export function useOpportunitiesData(includeArchived: boolean = false, branchIds
       })
     }
   }
+
+  // LIVE-DATA-1: the popped-out description window saves in its own JS context and
+  // announces it here, so the row and the open drawer show the new text at once.
+  const setRowsRef = useRef(setRows)
+  useEffect(() => { setRowsRef.current = setRows })
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel(OPPORTUNITY_TEXT_CHANNEL)
+    channel.onmessage = (e: MessageEvent<{ id: Id; description: string | null }>) => {
+      const { id, description } = e.data
+      setRowsRef.current(prev => prev.map(x => x.id === id ? ({ ...x, description } as Opportunity) : x))
+      setSelected(prev => (prev && prev.id === id ? ({ ...prev, description } as Opportunity) : prev))
+    }
+    return () => channel.close()
+  }, [])
 
   // Post-mutation reload (archive/restore) — a plain wrapper so callers don't
   // need to know this is React Query's refetch under the hood.

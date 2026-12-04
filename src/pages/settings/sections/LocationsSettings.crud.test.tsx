@@ -2,7 +2,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
+import { invalidateCachedLookup } from '@/lib/useCachedLookup'
 // vi.mocked() gives the mocked-module factory's plain vi.fn()s their real Mock typing at every call site.
 const mockedApi = vi.mocked(api, true)
 import { renderPage, st, confirmDelete, location } from './LocationsSettings.testKit'
@@ -17,11 +19,28 @@ const mockModules = vi.hoisted(() => ({ on: new Set<string>() }))
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ hasModule: (k: string) => mockModules.on.has(k), hasPermission: () => true }),
 }))
+vi.mock('@/lib/useCachedLookup', async orig => ({ ...(await orig<typeof import('@/lib/useCachedLookup')>()), invalidateCachedLookup: vi.fn() }))
 vi.mock('@/lib/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }))
 
 afterEach(() => { vi.clearAllMocks(); vi.restoreAllMocks(); mockModules.on.clear() })
 
 describe('LocationsSettings', () => {
+  it('LIVE-DATA-1: a create POSTs, then invalidates the [locations] query and the /locations cached lookup', async () => {
+    const spy = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    mockedApi.get.mockResolvedValue({ data: { data: [] } })
+    mockedApi.post.mockResolvedValue({ data: { data: location({ id: 'loc9', name: 'Live vestiging' }) } })
+    const user = userEvent.setup()
+    renderPage()
+    await waitFor(() => expect(screen.getByText(st('locations.empty'))).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: st('locations.create') }))
+    await user.type(screen.getByLabelText(st('locations.nameLabel')), 'Live vestiging')
+    await user.click(screen.getByRole('button', { name: st('locations.createBtn') }))
+
+    await waitFor(() => expect(mockedApi.post).toHaveBeenCalledWith('/locations', expect.objectContaining({ name: 'Live vestiging' })))
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['locations'] }))
+    expect(invalidateCachedLookup).toHaveBeenCalledWith('/locations')
+  })
+
   it('creating a new location unwraps the resource (not the {"data": …} envelope) into the table', async () => {
     mockedApi.get.mockResolvedValue({ data: { data: [] } })
     mockedApi.post.mockResolvedValue({ data: { data: location({ id: 'loc2', name: 'Nieuwe vestiging' }) } })

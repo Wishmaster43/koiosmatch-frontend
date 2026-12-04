@@ -5,8 +5,9 @@
  * instead of silently collapsing to "no archived tasks" (§13: a red flow is a
  * real finding, tests assert the actual state the hook returns).
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { renderHook, waitFor, act } from '@testing-library/react'
+import { queryClient } from '@/lib/queryClient'
 import { useTasksData, TASKS_MAX_PER_PAGE } from './useTasksData'
 import api from '@/lib/api'
 
@@ -16,6 +17,8 @@ vi.mock('@/lib/api', async () => {
 })
 const mockedGet = vi.mocked(api.get)
 
+// The hook rides the shared query client: no retries, and a clean cache per test.
+beforeEach(() => { queryClient.clear(); queryClient.setDefaultOptions({ queries: { ...queryClient.getDefaultOptions().queries, retry: false, staleTime: 0 } }) })
 afterEach(() => vi.clearAllMocks())
 
 // Minimal lookup stubs — the label/colour resolution itself is out of scope here.
@@ -195,5 +198,18 @@ describe('useTasksData · free-text search (J013-SEARCH-1 J4)', () => {
     await waitFor(() => expect(mockedGet.mock.calls.some(
       c => c[0] === '/tasks' && (c[1] as { params?: Record<string, unknown> })?.params?.q === undefined,
     )).toBe(true))
+  })
+})
+
+// LIVE-DATA-1: the list lives in the query cache, so a row patch is a cache write.
+describe('useTasksData · LIVE-DATA-1 cache-backed list', () => {
+  it('setTasks patches the cached row and fetches /tasks with the page loop params once', async () => {
+    mockedGet.mockResolvedValue({ data: { data: [{ id: 't1', title: 'Bellen' }] } })
+    const { result } = renderHook(() => useTasksData({ showArchived: false, ...lookupProps }))
+    await waitFor(() => expect(result.current.tasks).toHaveLength(1))
+    expect(mockedGet).toHaveBeenCalledWith('/tasks', expect.objectContaining({ params: { per_page: TASKS_MAX_PER_PAGE, page: 1 } }))
+    act(() => { result.current.setTasks(prev => prev.map(x => ({ ...x, title: 'Patched' }))) })
+    await waitFor(() => expect(result.current.tasks[0].title).toBe('Patched'))
+    expect(queryClient.getQueryData(['tasks', 'list', 'active', null, null])).toEqual(result.current.tasks)
   })
 })

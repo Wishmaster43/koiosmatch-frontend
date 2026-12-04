@@ -14,6 +14,7 @@ import type { ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Check, Save, Trash2, RefreshCw, Pencil, Plus } from 'lucide-react'
 import api, { unwrap, unwrapList } from '@/lib/api'
+import { invalidateCachedLookup } from '@/lib/useCachedLookup'
 import { notifyError } from '@/lib/notify'
 import { DragList } from '../components/SettingsControls'
 import SearchSelect from '@/components/ui/SearchSelect'
@@ -98,6 +99,7 @@ export default function ProvincesSettings() {
         const res = await api.post('/provinces', { country, name })
         setItems(p => [...p, unwrap<ProvinceItem>(res)])
       }
+      invalidateCachedLookup('/provinces')
       setShowModal(false); setName(''); setEditing(null)
     } catch { notifyError(t('statusList.saveFailed')) } finally { setSaving(false) }
   }
@@ -106,9 +108,10 @@ export default function ProvincesSettings() {
   // carries this province name — keep the row and flag it instead of a silent no-op.
   const remove = (item: ProvinceItem) => {
     if (item.in_use) return
-    confirm(t('statusList.confirmDelete', { name: item.name }), () =>
-      deleteLookupRow('/provinces', item, setItems, setDeleting, (e) => notifyError(apiErrorMessage(e, t, t('statusList.deleteFailed')))),
-    { danger: true })
+    confirm(t('statusList.confirmDelete', { name: item.name }), async () => {
+      const ok = await deleteLookupRow('/provinces', item, setItems, setDeleting, (e) => notifyError(apiErrorMessage(e, t, t('statusList.deleteFailed'))))
+      if (ok) invalidateCachedLookup('/provinces')
+    }, { danger: true })
   }
 
   // LOOKUP-CODES-1 (BE f7b6d529): optimistic per-row icon/colour PATCH, same
@@ -117,13 +120,13 @@ export default function ProvincesSettings() {
   const updateIcon = async (item: ProvinceItem, icon: string) => {
     const previous = items
     setItems(p => p.map(x => x.id === item.id ? { ...x, icon } : x))
-    try { await api.put(`/provinces/${item.id}`, { name: item.name, icon }) }
+    try { await api.put(`/provinces/${item.id}`, { name: item.name, icon }); invalidateCachedLookup('/provinces') }
     catch { setItems(previous); notifyError(t('statusList.saveFailed')) }
   }
   const updateColor = async (item: ProvinceItem, color: string) => {
     const previous = items
     setItems(p => p.map(x => x.id === item.id ? { ...x, color } : x))
-    try { await api.put(`/provinces/${item.id}`, { name: item.name, color }) }
+    try { await api.put(`/provinces/${item.id}`, { name: item.name, color }); invalidateCachedLookup('/provinces') }
     catch { setItems(previous); notifyError(t('statusList.saveFailed')) }
   }
 
@@ -133,6 +136,7 @@ export default function ProvincesSettings() {
     setSaving(true)
     try {
       await api.put('/provinces/reorder', { ids: items.map(x => x.id) })
+      invalidateCachedLookup('/provinces')
       flashSaved()
     } catch { notifyError(t('statusList.saveFailed')) } finally { setSaving(false) }
   }

@@ -160,7 +160,7 @@ function TasksPageInner({ intent }: { intent?: unknown }) {
   // Drawer open/close + single-record mutations (§0.3 split → hook).
   const {
     selected, setSelected, expanded, setExpanded,
-    closeDrawer, selectTask, handleUpdate, handleMove, handleAddLink, handleRemoveLink, restoreTask, restoring, bumpSubtaskTotal,
+    closeDrawer, selectTask, handleUpdate, handleMove, handleAddLink, handleRemoveLink, restoreTask, restoring, bumpSubtaskTotal, refreshSubtaskProgress,
   } = useTaskDrawerActions({ setTasks, archivedTasks, setArchivedTasks, decorate, t })
 
   // Open a task drawer when arriving via a cross-entity link ({ open: id }, candidate → task).
@@ -280,6 +280,7 @@ function TasksPageInner({ intent }: { intent?: unknown }) {
         onAddLink={handleAddLink}
         onRemoveLink={handleRemoveLink}
         onSubtaskCreated={bumpSubtaskTotal}
+        onSubtasksChanged={refreshSubtaskProgress}
         // Restore is update-class (reversible, BE gates tasks.update) — same signal as archive.
         onRestore={canUpdateTasks ? restoreTask : undefined}
         // ONIX N-007: disables the restore button while its own request runs.

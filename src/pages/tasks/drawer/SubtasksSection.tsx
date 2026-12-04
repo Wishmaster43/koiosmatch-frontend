@@ -56,11 +56,13 @@ const rowBtnStyle = {
 
 // Renders a task's subtask list (with a per-row quick view) and owns the
 // freshness-guarded fetch that backs it.
-export default function SubtasksSection({ task, onSubtaskCreated }: {
+export default function SubtasksSection({ task, onSubtaskCreated, onSubtasksChanged }: {
   task: TaskDetail
   // Local-only tally bump on the HOST task's own `subtaskProgress` (see file
   // header) — optional so tests/callers that never create a subtask stay unchanged.
   onSubtaskCreated?: () => void
+  // LIVE-DATA-1: a subtask's status changed in the quick view, so the host refreshes its done/total.
+  onSubtasksChanged?: () => void
 }) {
   const { t } = useTranslation('tasks')
   const { openEntity } = useNavigation()
@@ -177,7 +179,7 @@ export default function SubtasksSection({ task, onSubtaskCreated }: {
           immediately, so closing it must refetch this list (mirrors fetchSubtasks
           already used as the retry handler above). */}
       {quickViewId != null && (
-        <SubtaskQuickView id={quickViewId} onClose={() => setQuickViewId(null)} onChanged={fetchSubtasks} />
+        <SubtaskQuickView id={quickViewId} onClose={() => setQuickViewId(null)} onChanged={() => { fetchSubtasks(); onSubtasksChanged?.() }} />
       )}
     </div>
   )

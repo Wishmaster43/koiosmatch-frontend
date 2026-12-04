@@ -28,7 +28,7 @@ import type { Campaign } from './hooks/useOutreachCampaigns'
 import { useOutreachArchivedCampaigns } from './hooks/useOutreachArchivedCampaigns'
 import { useOutreachFilters } from './hooks/useOutreachFilters'
 import { useOutreachInsights } from './hooks/useOutreachInsights'
-import { useOutreachFleetStats } from './hooks/useOutreachFleetStats'
+import { useOutreachFleetStats, invalidateOutreachStats } from './hooks/useOutreachFleetStats'
 import { updateCampaign, deleteCampaign, restoreCampaign } from './data/outreachApi'
 import OutreachToolbar from './parts/OutreachToolbar'
 import OutreachList from './OutreachList'
@@ -160,7 +160,8 @@ export default function OutreachPage({ intent }: { intent?: unknown } = {}) {
   // Kanban drag = a status-only update (optimistic; revert via reload on failure).
   const handleMove = (id: string, status: string) => {
     patch(id, { status })
-    updateCampaign(id, { status }).catch(() => { notifyError(t('moveError')); reload() })
+    // The status donuts/KPIs move with the row: refresh the fleet stats once the PATCH resolved.
+    updateCampaign(id, { status }).then(() => invalidateOutreachStats()).catch(() => { notifyError(t('moveError')); reload() })
   }
 
   // ── Bulk selection + mutations (active table only) ──
@@ -174,6 +175,7 @@ export default function OutreachPage({ intent }: { intent?: unknown } = {}) {
     const results = await Promise.allSettled(ids.map((id) => updateCampaign(id, { status })))
     if (results.some((r) => r.status === 'rejected')) { notifyError(t('bulk.mutateError')); reload() }
     else notifySuccess(t('bulk.done', { count: ids.length }))
+    invalidateOutreachStats()
   }
   // Bulk archive (soft-delete via the per-id DELETE); drop the rows optimistically.
   const bulkArchive = async () => {
@@ -183,6 +185,9 @@ export default function OutreachPage({ intent }: { intent?: unknown } = {}) {
     const results = await Promise.allSettled(ids.map((id) => deleteCampaign(id)))
     if (results.some((r) => r.status === 'rejected')) { notifyError(t('bulk.archiveError')); reload() }
     else notifySuccess(t('bulk.done', { count: ids.length }))
+    // The archived view and the fleet stats follow the archive once the requests resolved.
+    refetchArchived()
+    invalidateOutreachStats()
   }
 
   // Enkelstuks-sweep (BE 9170e40): un-archive ONE campaign via the per-id restore.
@@ -193,6 +198,7 @@ export default function OutreachPage({ intent }: { intent?: unknown } = {}) {
       const restored = await restoreCampaign(id)
       removeArchived(id)
       add(restored as Campaign)
+      invalidateOutreachStats()
       setOpenId(null)
       notifySuccess(t('drawer.archivedBanner.restored'))
     } catch {
@@ -207,15 +213,15 @@ export default function OutreachPage({ intent }: { intent?: unknown } = {}) {
   // shared preview-modal state; a mark/unmark refetches the soft-deleted list.
   const trash = useTrashFlow({
     entityPath: 'outreach-campaigns',
-    onMarked: () => { setOpenId(null); refetchArchived() },
-    onUnmarked: () => { setOpenId(null); refetchArchived() },
+    onMarked: () => { setOpenId(null); refetchArchived(); invalidateOutreachStats() },
+    onUnmarked: () => { setOpenId(null); refetchArchived(); invalidateOutreachStats() },
   })
 
   return (
     <>
       {/* + Bellijst is a MODAL over the list (Danny 27-07: "geen popup???") —
           the list stays mounted behind it instead of being swapped out. */}
-      {creating && <OutreachCreate onClose={() => setCreating(false)} onCreated={add} />}
+      {creating && <OutreachCreate onClose={() => setCreating(false)} onCreated={(c) => { add(c); invalidateOutreachStats() }} />}
       <ListPageShell aside={
         // Per-bellijst drill-down (the call list itself) — row click opens it. An
         // archived row feeds the drawer its banner + name/status fallbacks; W2
@@ -226,7 +232,11 @@ export default function OutreachPage({ intent }: { intent?: unknown } = {}) {
           // DRILL-REFRESH-AUDIT-1: an owner change patches the row instantly; every
           // other drawer mutation marks the list stale — one reload on close, so a
           // call session of 50 ticks never fires 50 list fetches.
-          onMutated={delta => { if (delta?.owner !== undefined && openId) patch(openId, { owner: delta.owner }); else drawerDirtyRef.current = true }}
+          onMutated={delta => {
+            // Row keys the table reads patch at once; target edits change server counts, so they mark the list stale.
+            if (delta && openId && Object.keys(delta).length) patch(openId, delta); else drawerDirtyRef.current = true
+            invalidateOutreachStats()
+          }}
           archived={Boolean(openRow?.archived)} archivedAt={openRow?.deleted_at ?? null}
           fallbackName={openRow?.name} fallbackStatus={openRow?.status}
           onRestore={canRestore ? restoreOne : undefined}

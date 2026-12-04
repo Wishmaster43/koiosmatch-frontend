@@ -37,6 +37,9 @@ export interface OutreachTarget {
 
 // The { updated, skipped } id lists assignTargets() reports back (§13 — an honest
 // result summary, never a bare "done").
+// Row keys a drawer edit can patch straight into the table (the columns read these).
+export type OutreachRowDelta = Partial<Pick<Campaign, 'owner' | 'name' | 'channel'>>
+
 export interface AssignResult { updated: string[]; skipped: string[] }
 export interface CampaignDetail extends Campaign { targets?: OutreachTarget[] }
 
@@ -45,7 +48,7 @@ export interface CampaignDetail extends Campaign { targets?: OutreachTarget[] }
 // upstream — with a row DELTA when the table shows the field directly (owner),
 // or without one as a "list is stale" signal (target status/outcome/notes/
 // assignments change server-computed counts the drawer cannot derive).
-export function useOutreachDetail(id: string | null, onMutated?: (delta?: { owner?: { id: string; name: string } | null }) => void) {
+export function useOutreachDetail(id: string | null, onMutated?: (delta?: OutreachRowDelta) => void) {
   const { t } = useTranslation('outreach')
   const [detail,  setDetail]  = useState<CampaignDetail | null>(null)
   const [loading, setLoading] = useState(false)
@@ -147,7 +150,7 @@ export function useOutreachDetail(id: string | null, onMutated?: (delta?: { owne
       prev = d ? { name: d.name, channel: d.channel } : undefined
       return d ? { ...d, ...patch } : d
     })
-    try { await updateCampaign(campaignId, patch); onMutated?.() }
+    try { await updateCampaign(campaignId, patch); onMutated?.(patch) }
     catch (err) {
       setDetail(d => (d && prev ? { ...d, ...prev } : d))
       // CALLLIST-KEY-1 (+ reference follow-up, 07-10): a same-name (any case) 422 on

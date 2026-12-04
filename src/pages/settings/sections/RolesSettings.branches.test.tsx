@@ -16,6 +16,9 @@ vi.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth() }))
 // Controllable per test (the branch-toggle tests below need real options).
 const mockLocations = vi.fn((): Array<{ value: string; label: string }> => [])
 vi.mock('@/lib/useLocations', () => ({ useLocations: () => mockLocations() }))
+// Spy on the query client so the role-write invalidation can be asserted (LIVE-DATA-1).
+const invalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async orig => ({ ...(await orig<typeof import('@tanstack/react-query')>()), useQueryClient: () => ({ invalidateQueries: invalidate }) }))
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual('@/lib/api')
   return { ...actual, default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }
@@ -61,6 +64,8 @@ describe('RoleBranchTemplate — branch toggle (optimistic PUT + revert on failu
 
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/roles/r1/branches', { location_ids: ['l1'] }))
     expect(chip).toHaveAttribute('aria-pressed', 'true')
+    // LIVE-DATA-1: the user-form branch template key is invalidated after the PUT.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['roles', 'r1', 'branches'] })
   })
 
   it('reverts the toggle and notifies when the PUT fails', async () => {

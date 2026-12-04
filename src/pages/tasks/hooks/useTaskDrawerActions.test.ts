@@ -21,12 +21,11 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import { useState } from 'react'
 import { useTaskDrawerActions } from './useTaskDrawerActions'
+import { t, flush, task, taskDetail, harness } from './useTaskDrawerActions.testKit'
 import api from '@/lib/api'
 import { notifyError } from '@/lib/notify'
-import type { Task, TaskDetail } from '@/types/task'
-import type { Dispatch, SetStateAction } from 'react'
+import type { Task } from '@/types/task'
 
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
@@ -38,7 +37,6 @@ const mockedGet    = vi.mocked(api.get)
 const mockedPatch  = vi.mocked(api.patch)
 const mockedPost   = vi.mocked(api.post)
 const mockedDelete = vi.mocked(api.delete)
-const t = ((k: string) => k) as unknown as import('i18next').TFunction
 
 // The three raw lookup endpoints useTaskLookupIds resolves slugs against (id =
 // uuid FK, value = tenant slug). Empty by default — a test that doesn't care
@@ -70,12 +68,6 @@ const seedAllLookups = () => {
     '/task-priorities': [{ id: 'prio-uuid-normal', value: 'normal' }, { id: 'prio-uuid-high', value: 'high' }],
   }
 }
-
-// A real-timer tick, wrapped in act(): lets useTaskLookupIds' Promise.all().then()
-// chain (and the resulting state update) fully settle before a test dispatches an
-// update — waiting only for the GET calls themselves is one microtask hop too early
-// (mirrors useTaskBulkActions.test.ts / TasksBoard.test.tsx's identical idiom).
-const flush = () => act(async () => { await new Promise(r => setTimeout(r, 0)) })
 
 // A light row as it arrives from the table/board before the detail fetch resolves.
 const lightRow = { id: 't1', title: 'Task 1' } as unknown as Task
@@ -116,34 +108,6 @@ describe('useTaskDrawerActions · selectTask error signalling', () => {
     expect(notifyError).not.toHaveBeenCalled()
   })
 })
-
-// Minimal Task fixture — only the fields the mutations under test read/write.
-const task = (overrides: Partial<Task> = {}): Task => ({
-  id: 't1', title: 'Task', typeKey: 'call', typeLabel: '', typeColor: null,
-  statusKey: 'todo', statusLabel: '', statusColor: null, statusIsDone: false,
-  priorityKey: 'normal', priorityLabel: '', priorityColor: null,
-  assigneeId: null, assignee: null, owner: { name: '' }, due: '', dueTime: '', completedAt: '',
-  tags: [], links: [], linkLabel: '', commentCount: 0, createdAt: '', archived: false, archivedAt: null,
-  ...overrides,
-} as Task)
-
-const taskDetail = (overrides: Partial<TaskDetail> = {}): TaskDetail => ({
-  ...task(overrides), description: '', comments: [], activity: [], customFields: {},
-  ...overrides,
-} as TaskDetail)
-
-// Harness with real state so the optimistic write → revert-on-failure is observable
-// (mirrors useApplicationDrawerActions.test.ts's harness).
-function harness(initialTasks: Task[]) {
-  return renderHook(() => {
-    const [tasks, setTasks] = useState<Task[]>(initialTasks)
-    const [archivedTasks, setArchivedTasks] = useState<Task[]>([])
-    const actions = useTaskDrawerActions({
-      setTasks: setTasks as Dispatch<SetStateAction<Task[]>>, archivedTasks, setArchivedTasks, decorate: x => x, t,
-    })
-    return { tasks, actions }
-  })
-}
 
 describe('useTaskDrawerActions · handleUpdate', () => {
   it('PATCHes the resolved uuid body and keeps the new value when the server accepts', async () => {
