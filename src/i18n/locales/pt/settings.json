@@ -2359,6 +2359,7 @@
   "modules": {
     "refreshError": "Não foi possível atualizar os módulos. As definições mostradas podem estar desatualizadas.",
     "loading": "A carregar pacote…",
+    "noTenant": "Escolha primeiro uma agência para mostrar o pacote.",
     "superAdminTitle": "Visível apenas para super admins",
     "superAdminDesc": "Alterar o pacote afeta diretamente a fatura do cliente. Cada alteração é registada.",
     "tierHeading": "Pacote",

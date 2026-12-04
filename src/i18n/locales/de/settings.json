@@ -2083,6 +2083,7 @@
   "modules": {
     "refreshError": "Die Module konnten nicht aktualisiert werden. Die angezeigten Einstellungen sind möglicherweise veraltet.",
     "loading": "Paket wird geladen…",
+    "noTenant": "Wählen Sie zuerst ein Büro, um das Paket anzuzeigen.",
     "superAdminTitle": "Nur für Super-Admins sichtbar",
     "superAdminDesc": "Eine Paketänderung wirkt sich direkt auf die Kundenrechnung aus. Jede Änderung wird protokolliert.",
     "pkgCol": "Paket",

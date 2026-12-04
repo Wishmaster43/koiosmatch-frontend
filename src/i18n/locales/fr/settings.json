@@ -2083,6 +2083,7 @@
   "modules": {
     "refreshError": "Les modules n’ont pas pu être actualisés. Les réglages affichés peuvent être obsolètes.",
     "loading": "Chargement du forfait…",
+    "noTenant": "Choisissez d’abord une agence pour afficher son forfait.",
     "superAdminTitle": "Visible uniquement par les super admins",
     "superAdminDesc": "Changer le forfait affecte directement la facture client. Chaque changement est enregistré.",
     "pkgCol": "Forfait",

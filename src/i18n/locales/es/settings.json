@@ -2083,6 +2083,7 @@
   "modules": {
     "refreshError": "No se pudieron actualizar los módulos. Los ajustes mostrados pueden estar desactualizados.",
     "loading": "Cargando paquete…",
+    "noTenant": "Elige primero una agencia para mostrar su paquete.",
     "superAdminTitle": "Visible solo para superadministradores",
     "superAdminDesc": "Cambiar el paquete afecta directamente a la factura del cliente. Cada cambio se registra.",
     "pkgCol": "Paquete",

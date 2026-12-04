@@ -159,6 +159,13 @@ export default function ModulesSettings() {
     setSaving(false)
   }
 
+  // PKG-NO-TENANT-1 (Danny 03-12, live): without an active bureau (a super admin before the bureau pick) the load
+  // effect never runs, so the screen used to show "fetching" forever; an honest notice instead of a fake wait.
+  if (!activeTenant?.id) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
+      <BodyText style={{ color: 'var(--text-muted)' }}>{t('modules.noTenant')}</BodyText>
+    </div>
+  )
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
       <BodyText style={{ color: 'var(--text-muted)' }}>{t('modules.loading')}</BodyText>

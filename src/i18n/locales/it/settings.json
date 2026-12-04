@@ -2359,6 +2359,7 @@
   "modules": {
     "refreshError": "Impossibile aggiornare i moduli. Le impostazioni mostrate potrebbero essere obsolete.",
     "loading": "Recupero pacchetto…",
+    "noTenant": "Scegli prima un’agenzia per mostrare il pacchetto.",
     "superAdminTitle": "Visibile solo ai super admin",
     "superAdminDesc": "Modificare il pacchetto influisce direttamente sulla fattura del cliente. Ogni modifica viene registrata.",
     "tierHeading": "Pacchetto",

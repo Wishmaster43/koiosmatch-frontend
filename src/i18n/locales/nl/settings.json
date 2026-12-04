@@ -2359,6 +2359,7 @@
   "modules": {
     "refreshError": "De modules konden niet worden ververst. De getoonde instellingen kunnen verouderd zijn.",
     "loading": "Pakket ophalen…",
+    "noTenant": "Kies eerst een bureau om het pakket te tonen.",
     "superAdminTitle": "Alleen zichtbaar voor super admins",
     "superAdminDesc": "Pakket wijzigen heeft direct invloed op de klantfactuur. Elke wijziging wordt gelogd.",
     "tierHeading": "Pakket",

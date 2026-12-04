@@ -2359,6 +2359,7 @@
   "modules": {
     "refreshError": "The modules could not be refreshed. The settings shown may be out of date.",
     "loading": "Loading package…",
+    "noTenant": "Choose a bureau first to show its package.",
     "superAdminTitle": "Visible to super admins only",
     "superAdminDesc": "Changing the package directly affects the customer invoice. Every change is logged.",
     "tierHeading": "Package",

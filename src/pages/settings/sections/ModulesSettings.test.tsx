@@ -21,7 +21,9 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 vi.mock('./tiers/BillingTiersCard', () => ({ default: () => <div data-testid="billing-tiers-card" /> }))
 vi.mock('@/i18n', () => ({ LOCALE_BY_LANG: { nl: 'nl-NL', en: 'en-GB' } }))
 const mockRefreshUser = vi.fn()
-vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ activeTenant: { id: 't1' }, refreshUser: mockRefreshUser }) }))
+// The active bureau of the session; null = a super admin before the bureau pick (PKG-NO-TENANT-1).
+let mockTenant: { id: string } | null = { id: 't1' }
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ activeTenant: mockTenant, refreshUser: mockRefreshUser }) }))
 
 const invalidate = vi.fn()
 // Render inside a QueryClientProvider whose invalidation is observed.
@@ -31,9 +33,18 @@ const renderPage = () => {
   return render(<QueryClientProvider client={qc}><ModulesSettings /></QueryClientProvider>)
 }
 
-beforeEach(() => { mockGet.mockReset(); mockPut.mockReset(); mockRefreshUser.mockReset(); invalidate.mockReset() })
+beforeEach(() => { mockGet.mockReset(); mockPut.mockReset(); mockRefreshUser.mockReset(); invalidate.mockReset(); mockTenant = { id: 't1' } })
 
 describe('ModulesSettings', () => {
+  // PKG-NO-TENANT-1: without an active bureau the screen says so instead of fetching forever.
+  it('shows the no-bureau notice instead of the loading line when no bureau is active, and fetches nothing', () => {
+    mockTenant = null
+    renderPage()
+    expect(screen.getByText('modules.noTenant')).toBeInTheDocument()
+    expect(screen.queryByText('modules.loading')).not.toBeInTheDocument()
+    expect(mockGet).not.toHaveBeenCalled()
+  })
+
   it('renders the seeded tier as the checked SegmentedControl radio', async () => {
     mockGet.mockResolvedValue({ data: { package: 'pro', addons: ['reports'] } })
     renderPage()
