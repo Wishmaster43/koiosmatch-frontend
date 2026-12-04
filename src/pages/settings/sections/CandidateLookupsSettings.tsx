@@ -31,6 +31,7 @@ import api, { unwrap } from '@/lib/api'
 import { notifyError } from '@/lib/notify'
 import { extractApiError, apiErrorMessage } from '@/lib/extractApiError'
 import { useConfirm } from '@/hooks/useConfirm'
+import { useLookupRefresh } from '../lib/useLookupRefresh'
 import { deleteLookupRow } from '../lib/deleteLookupRow'
 import { DragList, DefaultToggle } from '../components/SettingsControls'
 import LookupValueMark from './LookupValueMark'
@@ -80,6 +81,8 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
   const [settingDefaultId, setSettingDefaultId] = useState<string | number | null>(null)
   // House confirmation dialog (§0 restschuld) — replaces the native window.confirm() below.
   const { confirm, dialog } = useConfirm()
+  // Reloads lookup consumers after every successful write (LIVE-DATA-1).
+  const refresh = useLookupRefresh(BASE)
 
   // Per-item flag location: is_applicant on statuses, requires_appointment on the funnel.
   const isStatusBlock = slug === 'statuses'
@@ -136,7 +139,7 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
         await api.put(`${BASE}/${slug}/${modal.id}`, { label: modal.label.trim(), color: modal.color, ...flagFields }, ...quiet409)
         setItems(p => p.map(x => x.id === modal.id ? { ...x, label: modal.label.trim(), color: modal.color, ...flagFields } : x))
       }
-      setModal(null)
+      refresh(); setModal(null)
     } catch (e) {
       // 409 open_placements: the write would move is_match off a stage that still has open placements; show the count, keep the modal open.
       const res = (e as { response?: { status?: number; data?: { open_placements?: number } } }).response
@@ -154,7 +157,7 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
     setItems(p => p.map(x => x.id === it.id ? { ...x, color } : x))
     // Revert the optimistic colour on failure — otherwise the row keeps showing an
     // unsaved colour as if it had persisted (§3: no silent state drift).
-    try { await api.put(`${BASE}/${slug}/${it.id}`, { label: it.label, color }) }
+    try { await api.put(`${BASE}/${slug}/${it.id}`, { label: it.label, color }); refresh() }
     catch (e) { setItems(previous); notifyError(extractApiError(e, t('statusList.saveFailed'))) }
   }
 
@@ -162,7 +165,7 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
   const updateIcon = async (it: LookupItem, icon: string) => {
     const previous = items
     setItems(p => p.map(x => x.id === it.id ? { ...x, icon } : x))
-    try { await api.put(`${BASE}/${slug}/${it.id}`, { label: it.label, color: it.color, icon }) }
+    try { await api.put(`${BASE}/${slug}/${it.id}`, { label: it.label, color: it.color, icon }); refresh() }
     catch (e) { setItems(previous); notifyError(extractApiError(e, t('statusList.saveFailed'))) }
   }
 
@@ -176,6 +179,7 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
     setItems(p => p.map(x => ({ ...x, is_default: x.id === it.id })))
     try {
       await api.put(`${BASE}/${slug}/${it.id}`, { label: it.label, color: it.color, is_default: true })
+      refresh()
     } catch (e) {
       // Audit r4: revert alone read as "saved" — tell the user, like the siblings.
       setItems(previous)
@@ -196,7 +200,7 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
   const remove = (it: LookupItem) => {
     if (inUse(it)) return
     confirm(t('lookups.confirmDelete', { name: it.label }), () =>
-      deleteLookupRow(`${BASE}/${slug}`, it, setItems, setDeleting, e => notifyError(apiErrorMessage(e, t, t('statusList.deleteFailed')))),
+      deleteLookupRow(`${BASE}/${slug}`, it, setItems, setDeleting, e => notifyError(apiErrorMessage(e, t, t('statusList.deleteFailed')))).then(ok => { if (ok) refresh() }),
     { danger: true })
   }
 
@@ -206,7 +210,7 @@ export function LookupBlock({ slug, title, subtitle, items, setItems, readOnly =
     setItems(next)
     // Revert the optimistic order on failure — otherwise the list shows an order
     // that was never actually saved (§3: no silent state drift).
-    try { await api.put(`${BASE}/${slug}/reorder`, { ids: next.map(x => x.id) }) }
+    try { await api.put(`${BASE}/${slug}/reorder`, { ids: next.map(x => x.id) }); refresh() }
     catch (e) { setItems(previous); notifyError(extractApiError(e, t('statusList.saveFailed'))) }
   }
 

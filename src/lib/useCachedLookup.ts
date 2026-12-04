@@ -38,6 +38,18 @@ const inFlight = new Map<string, Promise<AxiosResponse>>()
 // the CURRENT tenant, mirroring how the axios interceptor derives X-Tenant.
 const tenantCacheKey = (url: string) => `${getActiveTenantId() ?? 'none'}:${url}`
 
+// Mounted consumers listen here so a settings write refetches them now (LIVE-DATA-1).
+const subscribers = new Set<(prefix: string) => void>()
+
+// Clears cached entries whose url starts with the prefix (all when omitted) and tells mounted consumers to refetch.
+export function invalidateCachedLookup(urlPrefix = ''): void {
+  const tenantPrefix = tenantCacheKey('')
+  for (const key of [...cache.keys()]) {
+    if (key.startsWith(tenantPrefix) && key.slice(tenantPrefix.length).startsWith(urlPrefix)) cache.delete(key)
+  }
+  subscribers.forEach(fn => fn(urlPrefix))
+}
+
 interface CachedLookupResult<T> {
   data: T
   loading: boolean
@@ -89,6 +101,15 @@ export function useCachedLookup<T>(
   const hit = cache.has(key)
   const [data,    setData]    = useState<T>(hit ? (cache.get(key) as T) : fallback)
   const [loading, setLoading] = useState(!hit)
+  // Bumped by invalidateCachedLookup so the fetch effect re-runs for this consumer.
+  const [version, setVersion] = useState(0)
+
+  // Subscribe to invalidations that match this url.
+  useEffect(() => {
+    const onInvalidate = (prefix: string) => { if (url.startsWith(prefix)) setVersion(v => v + 1) }
+    subscribers.add(onInvalidate)
+    return () => { subscribers.delete(onInvalidate) }
+  }, [url])
 
   // Fetch once per tenant+URL, ever (until invalidate()); de-dupe concurrent mounts
   // onto one in-flight request. `mapFn`/`requestConfig` are treated as stable per
@@ -116,7 +137,7 @@ export function useCachedLookup<T>(
 
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mapFn/requestConfig are stable per call site; only `url` should re-trigger.
-  }, [url])
+  }, [url, version])
 
   const invalidate = () => cache.delete(tenantCacheKey(url))
   return { data, loading, invalidate }

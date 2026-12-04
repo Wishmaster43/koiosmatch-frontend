@@ -61,6 +61,7 @@ import { extractApiError, apiErrorMessage } from '@/lib/extractApiError'
 import { notifyError } from '@/lib/notify'
 import { useConfirm } from '@/hooks/useConfirm'
 import { deleteLookupRow } from '../lib/deleteLookupRow'
+import { useLookupRefresh } from '../lib/useLookupRefresh'
 import { DragList } from '../components/SettingsControls'
 import DrawerAddButton from '@/components/drawer/DrawerAddButton'
 import { PageTitle, PageSubtitle } from '@/components/ui/typography'
@@ -122,6 +123,8 @@ export default function StatusListEditor({
   const [busyDefaultKey, setBusyDefaultKey] = useState<string | null>(null)
   // House confirmation dialog (§0 restschuld) — replaces the native window.confirm() below.
   const { confirm, dialog } = useConfirm()
+  // Reloads lookup consumers after every successful write (LIVE-DATA-1).
+  const refresh = useLookupRefresh(endpoint)
   // SETTINGS-INCON-B2: the create/edit modal is the shared FloatingPanel now —
   // it arms its own focus trap (Escape-to-close, focus-restore) internally, so
   // this container no longer owns a modalPanelRef.
@@ -183,6 +186,7 @@ export default function StatusListEditor({
         const res = await api.post(endpoint, withValueSlug ? { ...body, value: slugify(draft.name) } : body)
         setItems(p => [...p, unwrap(res) as StatusListItem])
       }
+      refresh()
       setShowModal(false); setDraft(emptyDraft()); setEditing(null)
     } catch (e) {
       // Surface the server's validation reason when there is one (e.g. portie-5
@@ -196,7 +200,7 @@ export default function StatusListEditor({
   const remove = (item: StatusListItem) => {
     if (inUse(item) || item.is_system === true) return
     confirm(t('statusList.confirmDelete', { name: labelOf(item) }), () =>
-      deleteLookupRow(endpoint, item, setItems, setDeleting, (e) => notifyError(apiErrorMessage(e, t, t('statusList.deleteFailed')))),
+      deleteLookupRow(endpoint, item, setItems, setDeleting, (e) => notifyError(apiErrorMessage(e, t, t('statusList.deleteFailed')))).then(ok => { if (ok) refresh() }),
     { danger: true })
   }
 
@@ -204,7 +208,7 @@ export default function StatusListEditor({
   const updateIcon = async (item: StatusListItem, icon: string) => {
     const previous = items
     setItems(p => p.map(x => x.id === item.id ? { ...x, icon } : x))
-    try { await api.put(`${endpoint}/${item.id}`, { ...item, icon }) }
+    try { await api.put(`${endpoint}/${item.id}`, { ...item, icon }); refresh() }
     catch (e) { setItems(previous); notifyError(extractApiError(e, t('statusList.saveFailed'))) }
   }
 
@@ -214,7 +218,7 @@ export default function StatusListEditor({
     setItems(p => p.map(x => x.id === item.id ? { ...x, color } : x))
     // Revert the optimistic colour on failure — otherwise the row keeps showing an
     // unsaved colour as if it had persisted (§3: no silent state drift).
-    try { await api.put(`${endpoint}/${item.id}`, { ...item, color }) }
+    try { await api.put(`${endpoint}/${item.id}`, { ...item, color }); refresh() }
     catch (e) { setItems(previous); notifyError(extractApiError(e, t('statusList.saveFailed'))) }
   }
 
@@ -233,6 +237,7 @@ export default function StatusListEditor({
     setItems(p => p.map(x => (x.id === item.id ? { ...x, [key]: next } : (next ? { ...x, [key]: false } : x))))
     try {
       await api.put(`${endpoint}/${item.id}`, { ...item, [key]: next })
+      refresh()
     } catch (e) {
       setItems(previous)
       notifyError(extractApiError(e, t('statusList.saveFailed')))
@@ -246,6 +251,7 @@ export default function StatusListEditor({
   const persistOrder = async (nextItems: StatusListItem[], previousItems: StatusListItem[]) => {
     try {
       await api.put(`${endpoint}/reorder`, { ids: nextItems.map(x => x.id) })
+      refresh()
     } catch (e) {
       setItems(previousItems)
       notifyError(extractApiError(e, t('statusList.saveFailed')))

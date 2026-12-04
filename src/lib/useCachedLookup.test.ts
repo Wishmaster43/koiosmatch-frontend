@@ -9,10 +9,10 @@
  * cache/inFlight maps never leak state between tests (no vi.resetModules needed).
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor, act } from '@testing-library/react'
 import type { AxiosResponse } from 'axios'
 import api, { getActiveTenantId } from './api'
-import { useCachedLookup, dedupedGet } from './useCachedLookup'
+import { useCachedLookup, dedupedGet, invalidateCachedLookup } from './useCachedLookup'
 
 // This project's tsconfig has no @types/node (browser-only lib/types); Node's real
 // `process` global exists at test runtime regardless, so declare just the two
@@ -274,5 +274,26 @@ describe('dedupedGet · per-caller signal', () => {
     dedupedGet(url, { signal: new AbortController().signal })
     expect(mockedGet).toHaveBeenCalledTimes(1)
     expect((mockedGet.mock.calls[0][1] as { signal?: unknown }).signal).toBeUndefined()
+  })
+})
+
+// LIVE-DATA-1: invalidateCachedLookup clears the entry and refetches mounted consumers.
+describe('invalidateCachedLookup', () => {
+  it('refetches a mounted consumer whose url matches the prefix', async () => {
+    mockedGet.mockResolvedValueOnce({ data: { value: 'one' } } as AxiosResponse)
+    const { result } = renderHook(() => useCachedLookup('/inv-test/items', mapValue, 'seed'))
+    await waitFor(() => expect(result.current.data).toBe('one'))
+    mockedGet.mockResolvedValueOnce({ data: { value: 'two' } } as AxiosResponse)
+    act(() => invalidateCachedLookup('/inv-test'))
+    await waitFor(() => expect(result.current.data).toBe('two'))
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a non-matching consumer untouched', async () => {
+    mockedGet.mockResolvedValueOnce({ data: { value: 'keep' } } as AxiosResponse)
+    const { result } = renderHook(() => useCachedLookup('/inv-other/items', mapValue, 'seed'))
+    await waitFor(() => expect(result.current.data).toBe('keep'))
+    act(() => invalidateCachedLookup('/inv-test'))
+    expect(mockedGet).toHaveBeenCalledTimes(1)
   })
 })

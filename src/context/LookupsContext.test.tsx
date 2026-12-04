@@ -88,3 +88,17 @@ describe('LookupsContext · bureau gate (ONIX B-003 tenant_required)', () => {
     await waitFor(() => expect(mockedGet).toHaveBeenCalledTimes(2))
   })
 })
+
+// LIVE-DATA-1: reload() re-issues the GET and replaces the data without a remount.
+describe('LookupsContext · reload', () => {
+  it('re-runs the GET and swaps in the new rows', async () => {
+    mockedGet.mockResolvedValueOnce({ data: { candidate_types: [{ value: 'a', label: 'Old' }] } })
+    const { result } = renderHook(() => useLookups(), { wrapper })
+    await waitFor(() => expect(result.current.typeMeta('a').label).toBe('Old'))
+    mockedGet.mockResolvedValueOnce({ data: { candidate_types: [{ value: 'a', label: 'New' }] } })
+    result.current.reload()
+    await waitFor(() => expect(result.current.typeMeta('a').label).toBe('New'))
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+    expect(mockedGet).toHaveBeenLastCalledWith('/settings/candidate-lookups?active=1')
+  })
+})

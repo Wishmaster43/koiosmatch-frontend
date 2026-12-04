@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- a context module exports its provider and its hooks together by design (§2: contexts live in context/); moving the hooks would change every consumer import for a dev-only HMR nicety */
-import { createContext, useContext, useState, useEffect, useMemo } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -64,6 +64,8 @@ interface LookupsValue {
   statuses: LookupItem[]
   availability: LookupItem[]
   loading: boolean
+  // Re-runs the lookups GET on the current scope; keeps current data until the response lands.
+  reload: () => void
   typeMeta: (v?: string | null) => LookupItem
   phaseMeta: (v?: string | null) => LookupItem
   funnelMeta: (v?: string | null) => LookupItem
@@ -203,6 +205,9 @@ export function LookupsProvider({ children }: { children: ReactNode }) {
   const [statusesRaw,       setStatuses]       = useState<LookupItem[]>(DEFAULT_STATUSES)
   const [availabilityRaw] = useState<LookupItem[]>(DEFAULT_AVAILABILITY)
   const [loading,        setLoading]        = useState(true)
+  // Bumped by reload() so the fetch effect runs again.
+  const [reloadTick, setReloadTick] = useState(0)
+  const reload = useCallback(() => setReloadTick(n => n + 1), [])
   // The shared bureau gate (TENANT-GATE-FE-1): keep the seeds before login and before the bureau
   // pick, reload per login / pick / tenant switch.
   const { ready, scopeKey } = useBureauScope()
@@ -226,7 +231,7 @@ export function LookupsProvider({ children }: { children: ReactNode }) {
     // /availability-options endpoint was removed backend-side — keep the seed
     // default and stop fetching (kills the 404). Full removal of the axis is C-39.
     return () => { alive = false }
-  }, [ready, scopeKey])
+  }, [ready, scopeKey, reloadTick])
 
   // Seeded defaults render in the user language; a tenant value stays as typed (LOOKUP-I18N-1).
   const candidateTypes = useMemo(() => translateSeedList(t, 'candidateTypes', candidateTypesRaw, i18n), [candidateTypesRaw, t, i18n])
@@ -252,7 +257,7 @@ export function LookupsProvider({ children }: { children: ReactNode }) {
   const availabilityMeta = makeMetaResolver(availability, '#9CA3AF')
 
   const value: LookupsValue = {
-    candidateTypes, phases, funnelTypes, statuses, availability, loading,
+    candidateTypes, phases, funnelTypes, statuses, availability, loading, reload,
     typeMeta, phaseMeta, funnelMeta, statusMeta, availabilityMeta,
   }
 
