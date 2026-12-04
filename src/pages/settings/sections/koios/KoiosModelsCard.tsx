@@ -30,6 +30,7 @@ import SaveButton from '@/components/ui/SaveButton'
 import { SectionTitle, Caption, Mono, PageSubtitle } from '@/components/ui/typography'
 import type { TFn } from '@/types/koios'
 import type { KeyChecker } from '@/lib/labelOrRaw'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Frozen empty lists so a missing payload keeps one stable identity (memo deps).
 const EMPTY_SELECTABLE: string[] = []
@@ -74,7 +75,7 @@ export default function KoiosModelsCard({ models, t, i18n, onChanged }: KoiosMod
   const [pendingPick, setPendingPick] = useState<string | null>(null)
   // SETTINGS-INCON-B1b: transient "saved" flash after a successful persist (SaveButton,
   // §4 success pair) — mirrors the other settings screens' saved-state feedback.
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   // MODEL-IDS PLATFORM-ONLY: only a super admin sees the raw vendor id — Danny's
   // own platform config, never a tenant fact (mirrors the SettingsPage/AppsSettings
   // isSuperAdmin() gate).
@@ -129,8 +130,7 @@ export default function KoiosModelsCard({ models, t, i18n, onChanged }: KoiosMod
       await updateKoiosModel(model)
       onChanged?.(model)
       // Flash the shared saved-state (SaveButton, §4 success pair) briefly after a real persist.
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch {
       setError(t('models.saveError'))
     }

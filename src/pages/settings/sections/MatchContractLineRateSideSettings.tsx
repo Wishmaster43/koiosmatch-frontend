@@ -24,6 +24,7 @@ import SaveButton from '@/components/ui/SaveButton'
 import { notifyError } from '@/lib/notify'
 import { useAllSettings, getStringSetting, saveSettingsKeys } from '@/lib/settings/useAllSettings'
 import { PageTitle, PageSubtitle } from '@/components/ui/typography'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 const KEY = 'match_contract_line_rate_side'
 const SALE = 'sale'
@@ -44,7 +45,7 @@ export default function MatchContractLineRateSideSettings() {
   const [side, setSide] = useState<Side>(() => resolveSide(getStringSetting(values, KEY, PURCHASE)))
   const [saving, setSaving] = useState(false)
   // SETTINGS-INCON-B1b: transient saved-state flash (SaveButton, §4 success pair) after a real persist.
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
 
   // Stay in sync with the shared /settings cache (e.g. a save made in another tab).
   useEffect(() => { setSide(resolveSide(getStringSetting(values, KEY, PURCHASE))) }, [values])
@@ -59,8 +60,7 @@ export default function MatchContractLineRateSideSettings() {
     try {
       await saveSettingsKeys({ [KEY]: next })
       // Flash the shared saved-state (SaveButton, §4 success pair) briefly after a real persist.
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch {
       setSide(prev)
       notifyError(t('matchContractLineRateSide.saveFailed'))

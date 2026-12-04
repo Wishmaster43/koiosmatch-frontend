@@ -32,6 +32,7 @@ import EmailProviderCard from './email/EmailProviderCard'
 import EmailSenderCard from './email/EmailSenderCard'
 import EmailSmtpCard from './email/EmailSmtpCard'
 import EmailSignatureCard from './email/EmailSignatureCard'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Props: which context (customers/candidates/planning) this tab configures; the settings keys,
 // the BE routes, the test-mail body and the OAuth callback all carry it (SETTINGS-ALIAS-RETIRE-1).
@@ -58,7 +59,7 @@ export default function EmailSettings({ context = 'customers' }: EmailSettingsPr
   const [smtpSecure,   setSmtpSecure]    = useState('tls')
   const [signature,    setSignature]     = useState('')
   const [showPass,     setShowPass]      = useState(false)
-  const [saved,        setSaved]         = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   const [saving,       setSaving]        = useState(false)
   const [loading,      setLoading]       = useState(true)
   const [testing,      setTesting]       = useState(false)
@@ -161,8 +162,7 @@ export default function EmailSettings({ context = 'customers' }: EmailSettingsPr
       }
       if (smtpPass) payload[`${K}smtp_pass`] = smtpPass
       await saveSettings(payload)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      flashSaved()
       await loadConnStatus()
     } catch { notifyError(t('statusList.saveFailed')) }
     setSaving(false)

@@ -17,6 +17,7 @@ import SaveButton from '@/components/ui/SaveButton'
 import { SectionTitle, BodyText, Mono, pageSubtitleStyle } from '@/components/ui/typography'
 import { notifyError } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 // audit r2-ui-states-3: a failed save must tell the admin, not silently revert (the api client's toast is DEV-only).
 
 // hand-written: the spec carries no 2xx schema for GET/PUT /webhook-subscriptions/{id}
@@ -61,7 +62,7 @@ export default function WebhookDetail({ subId, listRow, onBack, onPatch, onDelet
   const [form, setForm]       = useState<Partial<WebhookSubscription>>(listRow ?? { name: '', url: '' })
   const [events, setEvents]   = useState<string[]>(listRow?.events ?? [])
   const [savingEv, setSavingEv] = useState(false)
-  const [savedEv, setSavedEv]   = useState(false)
+  const [savedEv, flashSavedEv] = useTimedFlag(1800)
   const [secret, setSecret]   = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
 
@@ -97,7 +98,7 @@ export default function WebhookDetail({ subId, listRow, onBack, onPatch, onDelet
   // Save the event filter. A rejected save must tell the admin (§0/§13).
   const saveEvents = async () => {
     setSavingEv(true)
-    try { await applyUpdate({ events }); setSavedEv(true); setTimeout(() => setSavedEv(false), 1800) }
+    try { await applyUpdate({ events }); flashSavedEv() }
     catch (err) { notifyError(extractApiError(err, t('common:actionFailed'))) }
     setSavingEv(false)
   }

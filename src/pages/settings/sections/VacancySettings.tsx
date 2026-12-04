@@ -12,6 +12,7 @@ import { resolveGenericLookupIcon } from './lookupIcons'
 import SaveButton from '@/components/ui/SaveButton'
 import Button from '@/components/ui/Button'
 import { PageSubtitle } from '@/components/ui/typography'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Curated icon subset for job boards — channels are web portals/career listings,
 // so scope the picker to web/portal-ish glyphs instead of the full generic set
@@ -37,10 +38,10 @@ export function VacancyApplicationDefaultsSettings() {
   const [prev, setPrev] = useState(JSON.stringify(saved))
   const key = JSON.stringify(saved)
   if (key !== prev) { setPrev(key); setDraft(saved) }
-  const [ok, setOk] = useState(false)
+  const [ok, flashOk] = useTimedFlag(1500)
 
   const setField = (f: string, val: AppFieldValue) => setDraft(d => ({ ...d, [f]: val }))
-  const save = async () => { await saveSettingsKeys({ [VACANCY_APP_DEFAULTS_KEY]: draft }); setOk(true); setTimeout(() => setOk(false), 1500) }
+  const save = async () => { await saveSettingsKeys({ [VACANCY_APP_DEFAULTS_KEY]: draft }); flashOk() }
 
   const valueOptions = ['required', 'optional', 'hidden'].map(v => ({ value: v, label: t(`vacancies:publishing.values.${v}`) }))
 

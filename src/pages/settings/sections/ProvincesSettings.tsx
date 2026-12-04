@@ -31,6 +31,7 @@ import { FALLBACK_SWATCH } from './statusListEditorTypes'
 import { GENERIC_LOOKUP_ICON_NAMES, resolveGenericLookupIcon } from './lookupIcons'
 import { deleteLookupRow } from '../lib/deleteLookupRow'
 import { apiErrorMessage } from '@/lib/extractApiError'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // One province row (Province model: country + name + position + active, plus
 // the optional BE-served ISO 3166-2 `code` and the icon/colour mark).
@@ -59,7 +60,7 @@ export default function ProvincesSettings() {
   const [editing, setEditing] = useState<ProvinceItem | null>(null) // null = create; item = edit
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   const [deleting, setDeleting] = useState<string | number | null>(null)
 
   // Fetch the selected country's provinces. An alive guard drops a stale response
@@ -132,7 +133,7 @@ export default function ProvincesSettings() {
     setSaving(true)
     try {
       await api.put('/provinces/reorder', { ids: items.map(x => x.id) })
-      setSaved(true); setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch { notifyError(t('statusList.saveFailed')) } finally { setSaving(false) }
   }
 

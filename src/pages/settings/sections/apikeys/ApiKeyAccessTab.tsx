@@ -10,6 +10,7 @@ import type { ScopeMap } from './ScopeEditor'
 import { useScopeEntityLevels } from './useScopeEntityLevels'
 import SaveButton from '@/components/ui/SaveButton'
 import { PageSubtitle } from '@/components/ui/typography'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 interface ApiKeyAccessTabProps {
   scopes?: ScopeMap
@@ -21,7 +22,7 @@ export default function ApiKeyAccessTab({ scopes, onSave }: ApiKeyAccessTabProps
   const levelsByEntity = useScopeEntityLevels()
   const [draft, setDraft]   = useState(() => ({ ...(scopes ?? {}) }))
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved]   = useState(false)
+  const [saved, flashSaved] = useTimedFlag(1800)
 
   // Dirty when the draft scope map differs from the persisted one.
   const dirty = JSON.stringify(draft) !== JSON.stringify(scopes ?? {})
@@ -31,8 +32,7 @@ export default function ApiKeyAccessTab({ scopes, onSave }: ApiKeyAccessTabProps
     setSaving(true)
     try {
       await onSave(draft)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 1800)
+      flashSaved()
     } catch { /* surfaced by the detail container */ }
     setSaving(false)
   }

@@ -5,12 +5,12 @@
  * code chip + copy button), extended with an "open in a new tab" action and an
  * optional inactive notice so the career-site public/feed URLs share one look.
  */
-import { useState } from 'react'
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { notifyError } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
 import { useTranslation } from 'react-i18next'
 import Button from '@/components/ui/Button'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 // audit r2-ui-states-3: a failed save must tell the admin, not silently revert (the api client's toast is DEV-only).
 
 interface UrlRowProps {
@@ -29,15 +29,14 @@ interface UrlRowProps {
 export default function UrlRow({ label, url, notice, disabledOpen, copyLabel, copiedLabel, openLabel }: UrlRowProps) {
   // Error copy for a failed save (shared common namespace).
   const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
+  const [copied, flashCopied] = useTimedFlag(2000)
 
   // Copy the URL with a 2s "copied" confirmation; guard environments without the Clipboard API
   // (older browsers / non-secure contexts) instead of throwing on click.
   const copy = () => {
     if (!navigator.clipboard) return
     navigator.clipboard.writeText(url).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      flashCopied()
     }).catch(err => notifyError(extractApiError(err, t('common:actionFailed'))))
   }
 

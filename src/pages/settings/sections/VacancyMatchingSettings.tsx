@@ -28,6 +28,7 @@ import { PageTitle, SectionTitle, Mono, PageSubtitle } from '@/components/ui/typ
 import { useQuery } from '@tanstack/react-query'
 import CatalogSection from './CatalogSection'
 import { SETTINGS_MAX_W_WIDE } from '@/pages/settings/components/settingsMetrics'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // The backend strictness is an enum; the slider is a 3-step index onto it.
 const LEVELS = ['lenient', 'balanced', 'strict']
@@ -40,7 +41,7 @@ export default function VacancyMatchingSettings() {
   const [leadsNotifyMode, setLeadsNotifyMode] = useState('owner') // owner | team
   const [leadsNotifyRole, setLeadsNotifyRole] = useState('recruiter') // role name
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved]   = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   const [loading, setLoading] = useState(true)
   // A failed or unusable GET must never let the hardcoded defaults above pass as the
   // tenant's real saved values — a persistent banner + disabled controls stop the
@@ -95,8 +96,7 @@ export default function VacancyMatchingSettings() {
     try {
       await api.put('/settings/matching', { strictness: LEVELS[level] })
       await saveSettingsKeys({ vacancy_leads_notify_mode: leadsNotifyMode, vacancy_leads_notify_role: leadsNotifyRole })
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch { notifyError(t('statusList.saveFailed')) } finally { setSaving(false) }
   }
 

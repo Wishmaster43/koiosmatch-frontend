@@ -35,6 +35,7 @@ import ActionRuleDetailPanel from './actionrules/ActionRuleDetailPanel'
 import ActionRuleLegend from './actionrules/ActionRuleLegend'
 import ActionRuleSaveBar from './actionrules/ActionRuleSaveBar'
 import CatalogSection from './CatalogSection'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 type Phase = 'loading' | 'error' | 'ready'
 // The three domain sub-tabs — one grid (or section) each; content only, no data split.
@@ -51,7 +52,7 @@ export default function ActionRulesSettings() {
   const [draft, setDraft] = useState<Record<string, Effect>>({})
   const [popupCodes, setPopupCodes] = useState<Record<string, string | null>>({})
   const [saving, setSaving] = useState(false)
-  const [savedOk, setSavedOk] = useState(false)
+  const [savedOk, flashSavedOk] = useTimedFlag(2500)
   const [selectedCell, setSelectedCell] = useState<SelectedCell | null>(null)
   const [activeTab, setActiveTab] = useState<MatrixTab>('candidate')
   const { confirm, dialog } = useConfirm()
@@ -131,7 +132,7 @@ export default function ActionRulesSettings() {
       const effects: Record<string, Effect> = {}
       rows.forEach((row) => { effects[cellKey(row.action, row.condition)] = row.effect })
       setServerEffects(effects); setDraft(effects)
-      setSavedOk(true); setTimeout(() => setSavedOk(false), 2500)
+      flashSavedOk()
     } catch {
       notifyError(t('actionRules.saveBar.saveFailed'))
     } finally {

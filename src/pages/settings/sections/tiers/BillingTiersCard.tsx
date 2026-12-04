@@ -27,6 +27,7 @@ import type {
   AdminTenantBillingTiersUpdate, BillingAiTier, BillingWorkflowTier, BillingOverageConfig,
   BillingPackageBaseline, BillingPackageKey, BillingTierRef,
 } from '@/types/billingTiers'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 type Phase = 'loading' | 'ready' | 'error' | 'unavailable'
 
@@ -52,7 +53,7 @@ export default function BillingTiersCard() {
   const [saving, setSaving] = useState(false)
   // Danny 09-09 ("deze pagina is te lang"): the five sections are sub-tabs; one Save serves them all.
   const [section, setSection] = useState<'ai' | 'workflow' | 'overage' | 'includes' | 'tenants'>('ai')
-  const [savedOk, setSavedOk] = useState(false)
+  const [savedOk, flashSavedOk] = useTimedFlag(2500)
 
   // Per-key dirty patches for the two tier catalogs and the per-package includes —
   // only the fields present here differ from the last-loaded `data`. `monthly` is
@@ -165,9 +166,8 @@ export default function BillingTiersCard() {
       setWorkflowDirty({})
       setBaselineDirty({})
       setPlatformDirty({})
-      setSavedOk(true)
+      flashSavedOk()
       notifySuccess(t('billingTiers.saved'))
-      setTimeout(() => setSavedOk(false), 2500)
     } catch (err) {
       notifyError(extractApiError(err, t('billingTiers.saveFailed')))
     } finally {

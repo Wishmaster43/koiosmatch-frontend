@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { extractApiError } from '@/lib/extractApiError'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 /**
  * useCardDraft — shared state management for koiosmodels cards: draft state,
@@ -16,7 +17,7 @@ export function useCardDraft<T, R = unknown>(
   const { t } = useTranslation('settings')
   const [draft, setDraft] = useState(initialData)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   const [error, setError] = useState<string | null>(null)
 
   const dirty = isDirtyCheck(draft, initialData)
@@ -27,8 +28,7 @@ export function useCardDraft<T, R = unknown>(
     try {
       const result = await onSave(draft)
       onSuccess?.(result)
-      setSaved(true)
-      window.setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch (err) {
       setError(extractApiError(err, t('koiosModelsAdmin.saveFailed')))
     }

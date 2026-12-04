@@ -27,6 +27,7 @@ import PlatformPricingCard from './PlatformPricingCard'
 import BillingBudgetsCard from './BillingBudgetsCard'
 import BillingUsersCard from './BillingUsersCard'
 import BillingTiersCard from './tiers/BillingTiersCard'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Sub-tab ids for the SubTabBar switcher below.
 type ModulesSubTab = 'pricing' | 'tiers' | 'budgets' | 'package' | 'users'
@@ -85,7 +86,7 @@ export default function ModulesSettings() {
   const [subTab, setSubTab] = useState<ModulesSubTab>('pricing')
   const [loading, setLoading] = useState(true)
   const [saving,  setSaving]  = useState(false)
-  const [savedOk, setSavedOk] = useState(false)
+  const [savedOk, flashSavedOk] = useTimedFlag(2500)
   const [loadError, setLoadError] = useState(false)
   // A failed focus refetch (the screen keeps its last data, so it is a banner, not the full error state).
   const [refreshError, setRefreshError] = useState(false)
@@ -154,7 +155,7 @@ export default function ModulesSettings() {
         queryClient.invalidateQueries({ queryKey: ['integrations'] }),
         queryClient.invalidateQueries({ queryKey: ['integrations', 'health'] }),
       ])
-      setSavedOk(true); setTimeout(() => setSavedOk(false), 2500)
+      flashSavedOk()
     } catch { notifyError(t('statusList.saveFailed')) }
     setSaving(false)
   }

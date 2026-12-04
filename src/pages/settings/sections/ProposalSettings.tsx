@@ -25,6 +25,7 @@ import { fieldInputStyle } from '@/components/forms/fieldMetrics'
 import { PageTitle, Mono, BodyText, PageSubtitle } from '@/components/ui/typography'
 import { tintBg, tintBorder } from '@/lib/tint'
 import type { User } from '@/types/api'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // VOORSTEL-AFZENDER-FE-1: the tenant-wide default sender — a bare uuid string
 // saved through the generic settings passthrough, never inside the JSON
@@ -94,7 +95,7 @@ export default function ProposalSettings() {
   const [subject, setSubject] = useState(persisted.subject_template)
   const [body, setBody] = useState(persisted.body_template)
   const [templateSaving, setTemplateSaving] = useState(false)
-  const [templateSaved, setTemplateSaved] = useState(false)
+  const [templateSaved, flashTemplateSaved] = useTimedFlag(2000)
 
   // Persists the buffered subject/body template only on explicit save, then flashes the shared saved-state for 2s.
   const saveTemplate = async () => {
@@ -102,8 +103,7 @@ export default function ProposalSettings() {
     try {
       await saveSettingsKeys({ [SETTINGS_KEY]: { ...persisted, subject_template: subject, body_template: body } })
       invalidateAllSettingsCache()
-      setTemplateSaved(true)
-      setTimeout(() => setTemplateSaved(false), 2000)
+      flashTemplateSaved()
     } catch {
       notifyError(t('proposal.saveFailed'))
     } finally {

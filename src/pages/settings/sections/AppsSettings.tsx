@@ -15,6 +15,7 @@ import { Caption, PageSubtitle } from '@/components/ui/typography'
 import SubTabBar from '@/components/drawer/SubTabBar'
 import { readableOn } from '@/hooks/useTenantTheme'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // Connector toggles gated on super-admin + package: shows an honest disabled state, never a clickable 403.
 export default function AppsSettings() {
@@ -28,7 +29,7 @@ export default function AppsSettings() {
   // practice, but hasPermission stays a safe no-op if it ever were.
   const hasPermission               = auth?.hasPermission ?? (() => false)
   const [saving, setSaving]         = useState(false)
-  const [saved,  setSaved]          = useState(false)
+  const [saved, flashSaved] = useTimedFlag(2000)
   // Toggles only edit this draft; ONE Save persists it (Danny 09-09: activating on every
   // toggle made the switch wait for the backend, and Pakketkeuze already saves with a button).
   const [draft, setDraft]           = useState(enabled)
@@ -63,7 +64,7 @@ export default function AppsSettings() {
       // drop the integrations caches; the menu then appears without a reload.
       await auth?.refreshUser?.()
       await queryClient.invalidateQueries({ queryKey: ['integrations'] })
-      setSaved(true); setTimeout(() => setSaved(false), 2000)
+      flashSaved()
     } catch (err) {
       // Surface the real reason (422 invalid slug / 403 no super-admin/package / the coded 409
       // connector_required_by_reporting, translated); the silent noop hid the hf-slug 422 entirely (Danny 23-07).

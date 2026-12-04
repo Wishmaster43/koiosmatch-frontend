@@ -5,7 +5,6 @@
  * — the secret itself is never persisted client-side by either caller, and this
  * component holds no state beyond the transient "copied" flash.
  */
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Check, Copy } from 'lucide-react'
 import CalloutBox from '@/components/ui/CalloutBox'
@@ -13,6 +12,7 @@ import Button from '@/components/ui/Button'
 import SaveButton from '@/components/ui/SaveButton'
 import { Mono } from '@/components/ui/typography'
 import { tintBorder } from '@/lib/tint'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 interface OneTimeSecretRevealProps {
   title: string
@@ -27,13 +27,12 @@ interface OneTimeSecretRevealProps {
 
 // One-time secret display + copy-to-clipboard (2s "copied" flash) + optional hint + a Done action.
 export default function OneTimeSecretReveal({ title, secret, copyLabel, copiedLabel, doneLabel, onDone, hint }: OneTimeSecretRevealProps) {
-  const [copied, setCopied] = useState(false)
+  const [copied, flashCopied] = useTimedFlag(2000)
 
   // Copies the secret to the clipboard and flashes a copied confirmation for 2s.
   const copySecret = () => {
     navigator.clipboard.writeText(secret ?? '')
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    flashCopied()
   }
 
   return (

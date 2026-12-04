@@ -24,6 +24,7 @@ import { PageTitle, SectionTitle, PageSubtitle } from '@/components/ui/typograph
 import { fieldInputStyle } from '@/components/forms/fieldMetrics'
 import { cardHead } from '@/components/ui/modalCards'
 import Row from './settingsFormRow'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 // The full settings shape (matches PUT /admin/invoice-settings request body 1:1).
 interface InvoiceSettingsForm {
@@ -62,7 +63,7 @@ export default function InvoiceCompanySettings() {
   const [saved, setSaved] = useState<InvoiceSettingsForm>(EMPTY)
   const [phase, setPhase] = useState<'loading' | 'error' | 'ready'>('loading')
   const [saving, setSaving] = useState(false)
-  const [justSaved, setJustSaved] = useState(false)
+  const [justSaved, flashJustSaved] = useTimedFlag(2000)
 
   // Load the current knobs once — a fresh install returns the seeded defaults.
   useEffect(() => {
@@ -88,8 +89,7 @@ export default function InvoiceCompanySettings() {
     try {
       await api.put('/admin/invoice-settings', form)
       setSaved(form)
-      setJustSaved(true)
-      setTimeout(() => setJustSaved(false), 2000)
+      flashJustSaved()
     } catch (err) {
       setForm(saved)
       notifyError(extractApiError(err, t('invoiceSettings.saveFailed')))

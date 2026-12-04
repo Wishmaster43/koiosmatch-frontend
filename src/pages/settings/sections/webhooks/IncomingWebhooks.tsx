@@ -26,6 +26,7 @@ import { useDateFormat } from '@/lib/datetime'
 import { publicApiUrl } from '@/lib/publicApiUrl'
 import { notifyError } from '@/lib/notify'
 import { extractApiError } from '@/lib/extractApiError'
+import { useTimedValue } from '@/hooks/useTimedValue'
 // audit r2-ui-states-3: a failed save must tell the admin, not silently revert (the api client's toast is DEV-only).
 
 // hand-written: the spec carries no 2xx schema for GET/POST /webhooks (responses: never).
@@ -68,7 +69,7 @@ export default function IncomingWebhooks() {
   const [name,     setName]     = useState('')
   const [desc,     setDesc]     = useState('')
   const [creating, setCreating] = useState(false)
-  const [copied,   setCopied]   = useState<string | null>(null)
+  const [copied, flashCopied] = useTimedValue<string>(2000)
   const [editId,   setEditId]   = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [editDesc, setEditDesc] = useState('')
@@ -159,8 +160,7 @@ export default function IncomingWebhooks() {
   // Copies the full webhook URL to the clipboard and shows temporary "copied" feedback.
   const copyUrl = (token: string) => {
     navigator.clipboard.writeText(`${BASE_URL}/${token}`)
-    setCopied(token)
-    setTimeout(() => setCopied(null), 2000)
+    flashCopied(token)
   }
 
   return (

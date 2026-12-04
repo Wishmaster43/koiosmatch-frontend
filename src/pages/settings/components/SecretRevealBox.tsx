@@ -6,11 +6,11 @@
  * in a monospace field with success-tinted border + a copy button with
  * 2-second confirmation flash. The parent supplies the CalloutBox wrapper.
  */
-import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Mono } from '@/components/ui/typography'
 import { tintBorder } from '@/lib/tint'
 import Button from '@/components/ui/Button'
+import { useTimedFlag } from '@/hooks/useTimedFlag'
 
 interface SecretRevealBoxProps {
   secret: string
@@ -24,13 +24,12 @@ export default function SecretRevealBox({
   copyLabel,
   copiedLabel,
 }: SecretRevealBoxProps) {
-  const [copied, setCopied] = useState(false)
+  const [copied, flashCopied] = useTimedFlag(2000)
 
   // Copy the secret and flash a confirmation for 2 seconds.
   const handleCopy = () => {
     navigator.clipboard.writeText(secret ?? '')
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    flashCopied()
   }
 
   return (
