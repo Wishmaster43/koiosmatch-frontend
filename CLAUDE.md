@@ -1338,6 +1338,22 @@ Be honest. If something is not done, say so — do not pretend.
     pill row in the title bar — the atom `components/ui/TitleBarPills` (CHIP-TINT-1
     recipe, optional colour dot, active = tint 16/50 + 600) — never two
     variants side by side and never a dropdown for such a short mode choice.
+  · **CONSISTENT-STATUS-1 (Danny 04-12, screenshot of the Shiftmanager connection card, verbatim:
+    "Verbinding werkt en actief niet consistent!!! maak ook regel in claude.md alles moet consistent
+    zijn!!" (translated: "Connection works and active are not consistent!!! also make a rule in claude.md,
+    everything must be consistent!!")):** every status fact on a surface renders through the ONE atom
+    `components/ui/StatusLine` (tone icon + the state as SectionTitle in the tone colour + a same-row
+    "when" caption + an optional reason caption under it); the tone names are the §4 token names
+    (success / danger / warning / muted). Measured on that card before the fix: four hand-rolled idioms for
+    the same kind of fact (the health badge, its clone in the webhook block, a muted caption with a dot
+    separator for the sync stamp, a caption sentence with "Getest op" on its own line under a block test).
+    Rules: (1) a status LABEL names its subject ("Verbinding werkt", "Synchronisatie actief"), never a bare
+    adjective ("Actief") that reads as a verdict on its neighbour; (2) the "when" is lowercase meta on the
+    same row ("gecontroleerd op …", "laatst gesynchroniseerd op …", "getest op …"), one phrasing shape per
+    screen; (3) two facts of the same kind on one screen that differ in atom, icon set, weight, separator
+    or date shape are a finding on sight, and the general form is Danny's own sentence: everything that
+    means the same kind of thing looks the same, app-wide; whoever touches a screen aligns the siblings
+    they come across (the §3/§4 touch rule).
 - **Subagent model policy (Danny 2026-07-22 — supersedes 2026-07-08/15/17; fallback updated 2026-07-24):**
   The MANAGER runs **Fable 5 at reasoning effort high**; when Fable's budget is
   exhausted, **Opus 5 (`claude-opus-5`) at high** takes over as the TEMPORARY

@@ -6,8 +6,8 @@
  * the wire, so this component branches on which one it received rather than
  * on the connector.
  */
-import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
 import CalloutBox from '@/components/ui/CalloutBox'
+import StatusLine, { type StatusTone } from '@/components/ui/StatusLine'
 import { BodyText, Caption, SectionTitle } from '@/components/ui/typography'
 import type { TestFailure, TestSuccess, DualTestResult, DualTestOutcome, TestReasonCode } from './integrationsApi'
 
@@ -24,26 +24,30 @@ function failureText(t: Props['t'], outcome: DualTestOutcome): string {
   return outcome.message ? t('integrations.connection.testFailedDetail', { reason, message: outcome.message }) : reason
 }
 
-// One dual-result line: ok/failed icon (house lucide pair, colour via §4
-// success/danger tokens — never ad-hoc hex), the API's own title, and either
-// the connected-as name or the translated reason + server message.
+// One dual-result line through the shared StatusLine idiom (CONSISTENT-STATUS-1): the API's own
+// title above it, the state as the label ("Connected as …" / "Test failed"), the optional "tested
+// on" meta on the same row, and the translated reason + server message as the detail under it.
 // SM-TEST-PER-BLOCK-1: exported for the per-block footer, which sits under a group label that
 // already names the API and therefore passes showTitle={false}.
-export function ResultLine({ titleKey, outcome, t, showTitle = true }: { titleKey: string; outcome: DualTestOutcome; t: Props['t']; showTitle?: boolean }) {
+export function ResultLine({ titleKey, outcome, t, showTitle = true, meta }: {
+  titleKey: string; outcome: DualTestOutcome; t: Props['t']; showTitle?: boolean
+  // The "tested on …" stamp of the block, rendered as the line's meta (ConnectionBlockTest).
+  meta?: string
+}) {
   // A cap hit is a calm warning (BE L-13: the probe could not run), every other failure stays danger.
-  const tone = outcome.ok ? 'success' : outcome.reason_code === 'limit_reached' ? 'warning' : 'danger'
-  const Icon = tone === 'success' ? CheckCircle2 : tone === 'warning' ? AlertTriangle : XCircle
+  const tone: StatusTone = outcome.ok ? 'success' : outcome.reason_code === 'limit_reached' ? 'warning' : 'danger'
+  const okLabel = outcome.connected_as
+    ? t('integrations.connection.testOk', { name: outcome.connected_as })
+    : t('integrations.connection.testOk', { name: '' }).trim()
   return (
-    <div data-tone={tone} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '4px 0' }}>
-      <Icon size={16} color={`var(--color-${tone}-text)`} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-      <div>
-        {showTitle && <SectionTitle as="div">{t(titleKey)}</SectionTitle>}
-        <Caption as="p">
-          {outcome.ok
-            ? (outcome.connected_as ? t('integrations.connection.testOk', { name: outcome.connected_as }) : t('integrations.connection.testOk', { name: '' }).trim())
-            : failureText(t, outcome)}
-        </Caption>
-      </div>
+    <div style={{ padding: '4px 0' }}>
+      {showTitle && <SectionTitle as="div">{t(titleKey)}</SectionTitle>}
+      <StatusLine
+        tone={tone}
+        label={outcome.ok ? okLabel : t('integrations.connection.testFailed')}
+        meta={meta}
+        detail={outcome.ok ? undefined : failureText(t, outcome)}
+      />
     </div>
   )
 }

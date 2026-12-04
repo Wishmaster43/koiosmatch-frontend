@@ -33,7 +33,8 @@ interface Props {
 // The newer of two ISO stamps: the server's persisted time against the client clock of this session's run.
 const newest = (a?: string | null, b?: string | null): string | undefined => (a && b ? (a >= b ? a : b) : a ?? b ?? undefined)
 
-// One group footer: the test button, then the block's own ok/failed line, its stamp and its correlation id.
+// One group footer: the test button, then the block's own ok/failed line (the stamp as its meta,
+// CONSISTENT-STATUS-1) and its correlation id.
 export default function ConnectionBlockTest({ titleKey, outcome, persisted, testing, disabled, onTest, t }: Props) {
   const { formatDateTime } = useDateFormat()
   // The line to paint: this session's outcome (message + reference) over the persisted record of the last test.
@@ -51,8 +52,8 @@ export default function ConnectionBlockTest({ titleKey, outcome, persisted, test
       </div>
       {line && (
         <div>
-          <ResultLine titleKey={titleKey} outcome={line} t={t} showTitle={false} />
-          {testedAt && <Caption as="p">{t('integrations.connection.testedAt', { date: formatDateTime(testedAt) })}</Caption>}
+          <ResultLine titleKey={titleKey} outcome={line} t={t} showTitle={false}
+            meta={testedAt ? t('integrations.connection.testedAt', { date: formatDateTime(testedAt) }) : undefined} />
           {outcome?.correlation_id && <Caption>{t('integrations.connection.correlation', { id: outcome.correlation_id })}</Caption>}
         </div>
       )}

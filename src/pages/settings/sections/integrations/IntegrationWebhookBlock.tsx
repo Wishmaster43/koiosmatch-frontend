@@ -4,8 +4,8 @@
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, AlertTriangle, CircleDashed } from 'lucide-react'
-import { SectionTitle, Caption } from '@/components/ui/typography'
+import { Caption } from '@/components/ui/typography'
+import StatusLine, { type StatusTone } from '@/components/ui/StatusLine'
 import Button from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/context/AuthContext'
@@ -13,11 +13,8 @@ import { useDateFormat } from '@/lib/datetime'
 import type { ConnectorId, IntegrationSummary } from './integrationsApi'
 import { useHelloflexWebhook } from './useHelloflexWebhook'
 
-const TONE = {
-  registered: { color: 'var(--color-success-text)', Icon: CheckCircle2 },
-  paused: { color: 'var(--color-warning-text)', Icon: AlertTriangle },
-  notRegistered: { color: 'var(--text-muted)', Icon: CircleDashed },
-} as const
+// Webhook state → status tone (the §4 token names, CONSISTENT-STATUS-1).
+const TONE: Record<'registered' | 'paused' | 'notRegistered', StatusTone> = { registered: 'success', paused: 'warning', notRegistered: 'muted' }
 
 interface Props {
   webhook: IntegrationSummary['webhook']
@@ -25,7 +22,7 @@ interface Props {
   onChanged?: () => void
 }
 
-// Icon + text in the health-badge idiom; paused wins over registered. The live status wins over the row.
+// The shared StatusLine idiom (CONSISTENT-STATUS-1); paused wins over registered. The live status wins over the row.
 export default function IntegrationWebhookBlock({ webhook, connector, onChanged }: Props) {
   const { t } = useTranslation('settings')
   const { formatDateTime } = useDateFormat()
@@ -37,7 +34,6 @@ export default function IntegrationWebhookBlock({ webhook, connector, onChanged 
   if (!row || typeof row !== 'object') return null
   const paused = (webhook?.paused ?? false)
   const state = paused ? 'paused' : row.registered ? 'registered' : 'notRegistered'
-  const { color, Icon } = TONE[state]
   const verifiedAt = live?.verified_at ?? null
   // Last-received detail only for a registered, running webhook.
   const detail = state === 'registered'
@@ -48,11 +44,7 @@ export default function IntegrationWebhookBlock({ webhook, connector, onChanged 
   const canAct = connector === 'helloflex' && (auth?.hasPermission('settings.update') ?? false)
   return (
     <div data-testid="integration-webhook" style={{ marginBottom: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color }}>
-        <Icon size={14} aria-hidden="true" />
-        <SectionTitle as="span" style={{ color }}>{t(`integrations.webhook.${state}`)}</SectionTitle>
-        {detail && <Caption>{detail}</Caption>}
-      </div>
+      <StatusLine tone={TONE[state]} label={t(`integrations.webhook.${state}`)} meta={detail ?? undefined} />
       {row.registered && live && (
         <Caption as="p" style={{ marginTop: 2 }}>
           {verifiedAt

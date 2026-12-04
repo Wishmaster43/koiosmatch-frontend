@@ -18,7 +18,8 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
+import StatusLine from '@/components/ui/StatusLine'
 import Button from '@/components/ui/Button'
 import SaveButton from '@/components/ui/SaveButton'
 import CalloutBox from '@/components/ui/CalloutBox'
@@ -207,29 +208,20 @@ export default function IntegrationConnectionCard({ connector }: { connector: Co
       {/* ONIX G-012: a saved Shiftmanager connection is "not active yet" until a sync ran.
           SM-SYNC-STAMP-1: the stamp is this GET's own `last_synced_at` (the connection row, the
           column the dashboard reads too); only an ACTIVE row shows it, as the dashboard lists
-          active rows only, so an inactive row keeps "not active yet". */}
+          active rows only, so an inactive row keeps "not active yet".
+          CONSISTENT-STATUS-1 (Danny 04-12): the same StatusLine idiom as the health line above. */}
       {connector === 'shiftmanager' && (settings.connected_as || settings.has_api_key || settings.has_auth_token) && (
-        <Caption as="p" data-testid="connection-state" style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
-          {settings.active ? (
-            <>
-              <CheckCircle2 size={14} color="var(--color-success-text)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <span>{t('integrations.connection.activeState')}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {settings.last_synced_at
-                  ? t('integrations.connection.lastSyncedAt', { date: formatDateTime(settings.last_synced_at) })
-                  : t('integrations.connection.noSyncYet')}
-              </span>
-            </>
-          ) : (
-            <>
-              <XCircle size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              <span>{t('integrations.connection.inactiveState')}</span>
-              <span aria-hidden="true">·</span>
-              <span>{t('integrations.connection.notActiveYet')}</span>
-            </>
-          )}
-        </Caption>
+        <StatusLine
+          testId="connection-state"
+          tone={settings.active ? 'success' : 'muted'}
+          label={settings.active ? t('integrations.connection.activeState') : t('integrations.connection.inactiveState')}
+          meta={settings.active
+            ? (settings.last_synced_at
+              ? t('integrations.connection.lastSyncedAt', { date: formatDateTime(settings.last_synced_at) })
+              : t('integrations.connection.noSyncYet'))
+            : t('integrations.connection.notActiveYet')}
+          style={{ marginTop: 4 }}
+        />
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, margin: '16px 0 20px' }}>
