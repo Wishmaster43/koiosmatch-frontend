@@ -54,6 +54,13 @@ export default defineConfig(({ mode }) => {
     },
     // `vite preview` serves the production build locally: same headers as the dev server.
     preview: { headers: STATIC_HOST_SECURITY_HEADERS },
+    // DEV-ICON-CHUNKS-1 (measured 04-12-2026 on the login page, dev only): pre-bundling
+    // lucide-react/dynamicIconImports (src/lib/lazyLucide.ts, 1500+ lazy icon thunks) made the
+    // optimizer emit one chunk per icon and the browser fetch all 1731 of them on EVERY page
+    // (login: 1980 requests, 1035 ms warm). Excluded, the thunks stay lazy ESM imports resolved
+    // only when an icon slug is actually rendered. The production build is untouched (Rollup
+    // code-splits the same thunks on its own).
+    optimizeDeps: { exclude: ['lucide-react/dynamicIconImports'] },
     // Use the automatic JSX runtime everywhere (incl. test files), so test JSX
     // doesn't need an explicit `import React`.
     esbuild: { jsx: 'automatic' },
