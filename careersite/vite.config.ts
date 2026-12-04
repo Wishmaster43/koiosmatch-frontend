@@ -3,6 +3,9 @@ import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { STATIC_HOST_SECURITY_HEADERS } from '../src/lib/securityHeaders.ts'
+import { buildCareerCsp } from '../src/lib/csp.ts'
+import { cspMetaPlugin } from '../src/lib/cspPlugin.ts'
+import { resolveCareerApiBase } from './src/apiBase.ts'
 
 // Standalone public career site — its OWN Vite app inside the repo, entirely
 // separate from the admin build. `root` is pinned to this directory because
@@ -21,7 +24,9 @@ export default defineConfig(({ mode }) => {
     root: careersiteDir,
     // Configurable deploy path (e.g. a tenant-scoped subpath); '/' for a plain domain root.
     base: env.VITE_CAREER_BASE ?? '/',
-    plugins: [react()],
+    // CAREERSITE-CSP-META-1: the production build carries its own CSP <meta> (build-only, dev keeps none for
+    // HMR) that allows exactly the API origin api.ts fetches; frame-ancestors stays the static host's header.
+    plugins: [react(), cspMetaPlugin(buildCareerCsp({ apiBase: resolveCareerApiBase(env.VITE_CAREER_API_URL) }))],
     // Fixed dev port so the public site never collides with the admin app (:5173).
     // L-004-DEV-1: dev and preview send the static-host security headers; in production the hosting
     // widens frame-ancestors to the bureau's embed_origins (CAREER-EMBED-1), dev keeps 'none'.

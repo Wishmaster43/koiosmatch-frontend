@@ -5,33 +5,20 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 import { buildCsp } from './src/lib/csp.ts'
+import { cspMetaPlugin } from './src/lib/cspPlugin.ts'
 import { STATIC_HOST_SECURITY_HEADERS } from './src/lib/securityHeaders.ts'
 
-// Injects the production Content-Security-Policy <meta> tag into index.html.
-// Build-only (`apply: 'build'`): dev keeps no CSP because Vite's HMR client
-// needs an inline-script/eval-ish runtime a strict policy would break, and the
-// dev server never serves real tenant data. `env` comes from `loadEnv` below,
-// not `process.env` — Vite does not auto-load .env files into process.env.
+// The production Content-Security-Policy <meta> of index.html: the policy comes from buildCsp (the admin
+// app's measured hosts), the build-only insertion from the shared cspMetaPlugin the career site uses too
+// (CAREERSITE-CSP-META-1); dev keeps no CSP (HMR). `env` comes from `loadEnv` below, not `process.env`:
+// Vite does not auto-load .env files into process.env.
 function cspPlugin(env) {
-  return {
-    name: 'koios-csp',
-    apply: 'build',
-    transformIndexHtml(html) {
-      const policy = buildCsp({
-        VITE_API_URL: env.VITE_API_URL,
-        VITE_WORKFLOW_API_URL: env.VITE_WORKFLOW_API_URL,
-        VITE_CSRF_URL: env.VITE_CSRF_URL,
-        VITE_MAP_TILE_URL: env.VITE_MAP_TILE_URL,
-      })
-      const tag = `<meta http-equiv="Content-Security-Policy" content="${policy}" />`
-      // Insert right after the opening <head> tag (not before </head>): a
-      // meta-delivered CSP only governs parsing from the point it appears, and
-      // the entry <script type="module"> plus every modulepreload link follows
-      // immediately in the built HTML — appending at </head> left the app's
-      // own entry graph outside the policy.
-      return html.replace(/<head>/, `<head>\n    ${tag}`)
-    },
-  }
+  return cspMetaPlugin(buildCsp({
+    VITE_API_URL: env.VITE_API_URL,
+    VITE_WORKFLOW_API_URL: env.VITE_WORKFLOW_API_URL,
+    VITE_CSRF_URL: env.VITE_CSRF_URL,
+    VITE_MAP_TILE_URL: env.VITE_MAP_TILE_URL,
+  }))
 }
 
 // https://vite.dev/config/

@@ -6,7 +6,8 @@
 # non-root (uid 101, never 10001/10002, which are the api and gateway users), listening on 8080, pid and temp files
 # under /tmp, so a container runs with a read-only root filesystem plus tmpfs on /tmp and /var/cache/nginx.
 # Build-time configuration: VITE_* values are PUBLIC (CLAUDE.md §7) and are baked into the bundle and into the CSP
-# <meta> that vite.config.js writes at build time, so there is ONE IMAGE PER ENVIRONMENT, tagged per environment:
+# <meta> that vite.config.js (app) and careersite/vite.config.ts (career, CAREERSITE-CSP-META-1) write at build time,
+# so there is ONE IMAGE PER ENVIRONMENT, tagged per environment:
 #   docker build -f docker/Dockerfile --target app --build-arg VITE_API_URL=https://api.example.nl/api \
 #     [--build-arg VITE_WORKFLOW_API_URL=… --build-arg VITE_CSRF_URL=… --build-arg VITE_MAP_TILE_URL=… \
 #      --build-arg VITE_MAP_TILE_ATTRIBUTION=…] -t koiosmatch-app:<env> .

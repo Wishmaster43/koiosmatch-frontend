@@ -7,12 +7,13 @@ import type {
   VacancyDetail,
   VacancySummary,
 } from './types'
+import { resolveCareerApiBase } from './apiBase'
 
 // Public, unauthenticated API client — no cookies/credentials, no bearer token
 // (CLAUDE.md §7: this surface never carries session state). Base URL is tenant-scoped:
-// {VITE_CAREER_API_URL or a local dev default}/public/{tenant}.
-const DEFAULT_API_BASE = 'http://koiosmatch-api.test/api'
-const API_BASE = import.meta.env.VITE_CAREER_API_URL ?? DEFAULT_API_BASE
+// {VITE_CAREER_API_URL or a local dev default}/public/{tenant}; the base is resolved by the
+// same helper the build-time CSP uses (CAREERSITE-CSP-META-1), so the policy allows this origin.
+const API_BASE = resolveCareerApiBase(import.meta.env.VITE_CAREER_API_URL)
 
 // Thrown for any non-2xx response — carries the HTTP status but never the raw
 // server body, so a caller can never accidentally render an unsanitized server message.

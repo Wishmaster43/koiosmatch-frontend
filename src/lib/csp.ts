@@ -1,7 +1,9 @@
 /**
- * csp — builds the production Content-Security-Policy string injected into
- * index.html at build time (vite.config.js). Pure function of the resolved
- * VITE_* env, so it is unit-testable without spinning up Vite. Dev never gets
+ * csp: builds the production Content-Security-Policy strings injected into
+ * index.html at build time: buildCsp for the admin app (vite.config.js) and
+ * buildCareerCsp for the public career site (careersite/vite.config.ts), both
+ * written by the shared cspPlugin.ts. Pure functions of the resolved
+ * VITE_* env, so they are unit-testable without spinning up Vite. Dev never gets
  * this meta tag: Vite's HMR client needs an inline websocket/eval-ish runtime
  * that a strict CSP would break; the Vite dev server itself serves no data,
  * it only proxies /api and /sanctum to the local backend (vite.config.js).
@@ -98,4 +100,39 @@ export function buildCsp(env: CspEnv): string {
     // koiosmatch-api/docs/SERVERS.md §9 (ONIX L-002 follow-up, 01-10), never this file.
   ]
   return directives.join('; ')
+}
+
+// Input of the career site's policy: the ONE API base careersite/src/apiBase.ts resolves (the configured
+// VITE_CAREER_API_URL or the local dev default), so the policy allows exactly the origin api.ts fetches.
+export interface CareerCspInput {
+  apiBase: string
+}
+
+/**
+ * Builds the public career site's policy (CAREERSITE-CSP-META-1). Measured on careersite/src (04-12-2026):
+ * the app fetches ONE origin (api.ts, credentials omitted), shows the bureau logo from a signed URL on that
+ * same API origin (CareerSiteController logo_url), previews the applicant's photo through a blob: URL
+ * (PhotoField.tsx createObjectURL), sets the brand colour through the CSSOM (theme.tsx setProperty, which
+ * style-src does not govern), renders no iframe, no map, no third-party script and no web font; its
+ * JSON-LD block is a non-executable data script that script-src does not govern. 'unsafe-inline' stays on
+ * style-src only: the sanitised vacancy description (SafeHtml.tsx, DOMPurify keeps the style attribute)
+ * may carry a bureau editor's inline styles. data: covers an asset Vite inlines below its size limit. A
+ * map or an embed added later names its host here, never a wildcard.
+ */
+export function buildCareerCsp(input: CareerCspInput): string {
+  const api = originOf(input.apiBase)
+  // The API origin joins a directive only when the base is absolute; a relative base already resolves against 'self'.
+  const withApi = (sources: string[]): string => (api ? [...sources, api] : sources).join(' ')
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${withApi(["'self'", 'data:', 'blob:'])}`,
+    "font-src 'self'",
+    `connect-src ${withApi(["'self'"])}`,
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ')
 }
