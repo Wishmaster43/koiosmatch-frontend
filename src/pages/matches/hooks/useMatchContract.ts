@@ -214,6 +214,8 @@ export function useMatchContract(
           })
         }
       }
+      // LIVE-DATA-1: the board card / table read functionTitle, so a saved function_title patches the list row too.
+      if ('function_title' in patch) onUpdate?.(matchId, { functionTitle: patch.function_title ?? null })
       // The echoed row lets the caller sync list-row keys the server resolved (contract_form → chip).
       return picked
     } catch (err) {

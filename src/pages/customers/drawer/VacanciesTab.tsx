@@ -258,7 +258,7 @@ export default function VacanciesTab({ customerId, customerName, params }: { cus
         <VacancyLookupsProvider>
         <AddVacancyModal
           onClose={() => setAdding(false)}
-          onCreated={() => { setAdding(false); queryClient.invalidateQueries({ queryKey: ['customers', customerId, 'vacancies'] }) }}
+          onCreated={() => { setAdding(false); queryClient.invalidateQueries({ queryKey: ['customers'] }) }}
           lockCustomerId={customerId != null ? String(customerId) : undefined}
           lockCustomerName={customerName}
         />

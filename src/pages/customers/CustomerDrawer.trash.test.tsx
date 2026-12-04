@@ -12,6 +12,12 @@ import { customerPhasesValue } from './CustomerDrawer.testKit'
 // fake affordance); api.get is only here so any accidental stray call resolves.
 // TRASH-OVERAL-2: post + unwrap serve the shared TrashLifecycleSection
 // (deletion-preview GET, mark/unmark POSTs) rendered via the `trash` prop.
+// LIVE-DATA-1: the hook under test reads the query client only to invalidate after a write.
+const mockInvalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual<object>('@tanstack/react-query')),
+  useQueryClient: () => ({ invalidateQueries: mockInvalidate }),
+}))
 vi.mock('@/lib/api', () => ({
   default: {
     get: vi.fn(() => Promise.resolve({ data: {} })),

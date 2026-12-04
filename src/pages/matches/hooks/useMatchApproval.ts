@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import api, { unwrap } from '@/lib/api'
+import { invalidateMatchesStats } from './useMatchesStats'
 import { withIdempotencyKey } from '@/lib/idempotency'
 import { notify } from '@/lib/notify'
 import type { MatchRow } from '@/types/match'
@@ -53,6 +54,7 @@ export function useMatchApproval(match: MatchRow | null, onUpdate?: (id: MatchRo
       // One Idempotency-Key per click (IDEMP-KEY-BODYLESS-1): the approve POST carries no body,
       // so it needs an explicit key so a double click never approves twice at the server.
       await api.post(`/matches/${match.id}/approve`, undefined, withIdempotencyKey())
+      void invalidateMatchesStats()
     } catch (err) {
       handleError(err, match.id, prev)
     } finally { setBusy(false) }
@@ -68,6 +70,7 @@ export function useMatchApproval(match: MatchRow | null, onUpdate?: (id: MatchRo
     setReason(trimmed)
     try {
       await api.post(`/matches/${match.id}/reject`, { reason: trimmed })
+      void invalidateMatchesStats()
       setRejectOpen(false)
     } catch (err) {
       setReason(match.approval_rejected_reason || '')

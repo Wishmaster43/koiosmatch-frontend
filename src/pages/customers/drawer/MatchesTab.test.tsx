@@ -39,6 +39,12 @@ const statuses = [
   // eslint-disable-next-line no-restricted-syntax -- test fixture hex, not a UI colour
   { value: 'confirmed', label: 'Bevestigd', color: '#789ABC', is_closed: true },
 ]
+// LIVE-DATA-1: the hook under test reads the query client only to invalidate after a write.
+const mockInvalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual<object>('@tanstack/react-query')),
+  useQueryClient: () => ({ invalidateQueries: mockInvalidate }),
+}))
 vi.mock('@/lib/useMatchStatuses', () => ({ useMatchStatuses: () => ({ statuses, metaOf }) }))
 // Neither backoffice system enabled by default — BackofficeCouplingIndicator
 // stays out of the header (mirrors a tenant running neither connector).

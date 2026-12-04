@@ -15,6 +15,7 @@
 import { useTranslation } from 'react-i18next'
 import type { Dispatch, SetStateAction } from 'react'
 import api from '@/lib/api'
+import { invalidateMatchesStats } from './useMatchesStats'
 import { notify } from '@/lib/notify'
 import { initialsOf } from '@/lib/initials'
 import { mergePatch } from '@/lib/mergePatch'
@@ -69,7 +70,7 @@ export function useMatchMutations({ rows, selected, updateMatch, setSelected }: 
   const setStatus = (id: MatchRow['id'], status: string) => {
     if (id == null) return
     const revert = applyOptimistic(id, { status })
-    api.patch(`/matches/${id}`, { status }).catch(() => { revert(); notify('error', t('bulk.mutateError')) })
+    api.patch(`/matches/${id}`, { status }).then(() => { void invalidateMatchesStats() }).catch(() => { revert(); notify('error', t('bulk.mutateError')) })
   }
 
   // MATCH-OWNER-1: reassign the match's owner. PATCH /matches/{id} accepts
@@ -77,15 +78,15 @@ export function useMatchMutations({ rows, selected, updateMatch, setSelected }: 
   // via placementOwnerBelongsToTenant), so this is a real persistence path — the
   // drawer's owner was a dead read-only box until now. Writes all four owner display
   // fields optimistically so the header AND the table row update in one go.
-  const setOwner = (id: MatchRow['id'], user: OwnerCandidate) => {
-    if (id == null || user?.id == null) return
-    const revert = applyOptimistic(id, {
-      ownerId: user.id,
-      owner: user.name ?? '',
-      ownerInitials: initialsOf(user.name),
-      ownerColor: user.avatar_color ?? null,
-    })
-    api.patch(`/matches/${id}`, { owner_id: user.id }).catch(() => { revert(); notify('error', t('bulk.mutateError')) })
+  const setOwner = (id: MatchRow['id'], user: OwnerCandidate | null) => {
+    if (id == null) return
+    // A null user clears the owner: persist owner_id null and null all four owner display keys the table reads.
+    const patch: Partial<MatchRow> = user
+      ? { ownerId: user.id, owner: user.name ?? '', ownerInitials: initialsOf(user.name), ownerColor: user.avatar_color ?? null }
+      : { ownerId: null, owner: '', ownerInitials: '', ownerColor: null }
+    if (user && user.id == null) return
+    const revert = applyOptimistic(id, patch)
+    api.patch(`/matches/${id}`, { owner_id: user ? user.id : null }).then(() => { void invalidateMatchesStats() }).catch(() => { revert(); notify('error', t('bulk.mutateError')) })
   }
 
   // Extra tab's tenant custom fields: merge the partial patch into the full map

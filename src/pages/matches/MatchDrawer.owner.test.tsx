@@ -108,16 +108,15 @@ describe('MatchDrawer · owner picker (MATCH-OWNER-1)', () => {
   })
 })
 
-// DROPDOWN-CLEAR-1 (B2): the header owner picker's clear X unsets the owner through the
-// onUpdate path ({ ownerId: null }) — never through onSetOwner, which carries a picked user.
+// DROPDOWN-CLEAR-1 (B2): the header owner picker's clear X unsets the owner through onSetOwner(null), which persists owner_id null.
 describe('MatchDrawer · owner picker clear (DROPDOWN-CLEAR-1)', () => {
-  it('clears the owner via the X and hands { ownerId: null } to onUpdate', async () => {
+  it('clears the owner via the X and hands null to onSetOwner', async () => {
     const user = userEvent.setup()
     const onSetOwner = vi.fn(); const onUpdate = vi.fn()
     render(<MatchDrawer match={owned()} onClose={vi.fn()} onSetOwner={onSetOwner} onUpdate={onUpdate} />)
     await user.click(screen.getByRole('button', { name: /wissen$/ }))
-    expect(onUpdate).toHaveBeenCalledWith('m1', { ownerId: null })
-    expect(onSetOwner).not.toHaveBeenCalled()
+    expect(onSetOwner).toHaveBeenCalledWith(null)
+    expect(onUpdate).not.toHaveBeenCalled()
   })
 
   it('shows no clear X on an ownerless match (placeholder state)', () => {

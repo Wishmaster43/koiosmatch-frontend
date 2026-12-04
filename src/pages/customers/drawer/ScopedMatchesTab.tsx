@@ -150,7 +150,7 @@ export default function ScopedMatchesTab({ scope, id, customerId }: {
           initialCustomerLocationId={scope === 'location' ? id : undefined}
           initialCustomerDepartmentId={scope === 'department' ? id : undefined}
           onClose={() => setAdding(false)}
-          onCreated={() => queryClient.invalidateQueries({ queryKey: [`${scope}-matches`, '/matches', paramName, id] })}
+          onCreated={() => { queryClient.invalidateQueries({ queryKey: [`${scope}-matches`, '/matches', paramName, id] }); queryClient.invalidateQueries({ queryKey: ['customers'] }) }}
         />
       )}
     </>

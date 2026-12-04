@@ -13,7 +13,8 @@
  * string "true"). Archived rows ride ALONGSIDE the active set (mirrors vacancies),
  * not an isolated view — the table chip (MatchesTable) is what tells them apart.
  */
-import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import api from '@/lib/api'
 import { initialsOf } from '@/lib/initials'
 import { backofficeLinkOf } from '@/lib/backofficeLink'
@@ -26,6 +27,10 @@ export const MATCHES_MAX_PER_PAGE = 100
 // Safety cap on the fetch-all loop below — same 1000-row scale as tasks/outreach
 // (MATCHES_MAX_PAGES * MATCHES_MAX_PER_PAGE), kept at 1000 now the BE clamps pages to 100.
 const MATCHES_MAX_PAGES = 10
+
+// Shared prefix of every matches list key; stats live under ['matches','stats'].
+export const MATCHES_LIST_KEY = ['matches', 'list'] as const
+const EMPTY_ROWS: MatchRow[] = []
 
 // Map a raw API match → the flat shape the table renders (snake_case-tolerant).
 export function mapMatch(m: RawMatch): MatchRow {
@@ -153,67 +158,59 @@ export function mapMatch(m: RawMatch): MatchRow {
 // `expiring` (ONIX S-004): the horizon the reports-hub card counted, sent as expiring_within_days (amount) + expiring_within_unit.
 export interface ExpiringWindow { days: number; unit?: string }
 export function useMatches(ref: string | null = null, includeArchived: boolean = false, approvalStatus?: string, expiring?: ExpiringWindow | null) {
-  const [rows,    setRows]    = useState<MatchRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error,   setError]   = useState(false)
-  // Bumping the tick re-runs the fetch — used after creating a match (the
-  // server derives stage/status/rate fields, so a refetch beats hand-mapping) and
-  // after an archive/restore (useMatchArchive) so a just-archived row drops out of
-  // the list and a just-restored one comes back.
-  const [refreshTick, setRefreshTick] = useState(0)
-  // Primitives keep the effect stable when a caller passes a fresh window object each render.
+  // Primitives keep the key stable when a caller passes a fresh window object each render.
   const expiringDays = expiring?.days
   const expiringUnit = expiring?.unit
+  // LIVE-DATA-1: the list lives in react-query under a stable key, so staleTime and refetch-on-focus reach it.
+  const queryKey = [...MATCHES_LIST_KEY, ref, includeArchived, approvalStatus ?? null, expiringDays ?? null, expiringUnit ?? null]
 
   // Loads the full match set (paginating past the server cap) so KPIs/board never undercount, unless a reference-number query narrows it to one exact lookup.
-  useEffect(() => {
-    let alive = true
-    setLoading(true)
-    // Fetch the FULL set: the default 25-row page made every KPI/board undercount
-    // (Danny: "84 vs 25" — 25 wás de bug). per_page is server-capped at
-    // MATCHES_MAX_PER_PAGE (422 above it), so follow last_page and accumulate;
-    // safety cap at MATCHES_MAX_PAGES pages. include_archived rides on every page
-    // request (numeric 1, not a JS boolean).
-    const base: Record<string, unknown> = { per_page: MATCHES_MAX_PER_PAGE }
-    if (includeArchived) base.include_archived = 1
-    if (approvalStatus) base.approval_status = approvalStatus
-    if (expiringDays != null) {
-      base.expiring_within_days = expiringDays
-      if (expiringUnit) base.expiring_within_unit = expiringUnit
-    }
-    const loadAll = async () => {
-      // A reference-number query (NUMMER-1) is an exact server-side lookup — one
-      // request, no pagination loop; the server ignores other filters when `ref` is set.
-      if (ref) {
-        const refParams: Record<string, unknown> = { ref }
-        if (includeArchived) refParams.include_archived = 1
-        if (approvalStatus) refParams.approval_status = approvalStatus
-        const r = await api.get('/matches', { params: refParams })
-        return (r.data?.data ?? []) as RawMatch[]
+  const query = useQuery({
+    queryKey,
+    queryFn: async ({ signal }): Promise<MatchRow[]> => {
+      // Fetch the FULL set: the default 25-row page made every KPI/board undercount; per_page is capped at MATCHES_MAX_PER_PAGE, so follow last_page.
+      const base: Record<string, unknown> = { per_page: MATCHES_MAX_PER_PAGE }
+      if (includeArchived) base.include_archived = 1
+      if (approvalStatus) base.approval_status = approvalStatus
+      if (expiringDays != null) {
+        base.expiring_within_days = expiringDays
+        if (expiringUnit) base.expiring_within_unit = expiringUnit
       }
-      const all: RawMatch[] = []
-      for (let pageNo = 1; pageNo <= MATCHES_MAX_PAGES; pageNo++) {
-        const r = await api.get('/matches', { params: { ...base, page: pageNo } })
-        all.push(...(r.data?.data ?? []))
-        const last = r.data?.meta?.last_page ?? 1
-        if (pageNo >= last) break
+      try {
+        // A reference-number query (NUMMER-1) is an exact server-side lookup: one request, no loop.
+        if (ref) {
+          const refParams: Record<string, unknown> = { ref }
+          if (includeArchived) refParams.include_archived = 1
+          if (approvalStatus) refParams.approval_status = approvalStatus
+          const r = await api.get('/matches', { params: refParams, signal })
+          return ((r.data?.data ?? []) as RawMatch[]).map(mapMatch)
+        }
+        const all: RawMatch[] = []
+        for (let pageNo = 1; pageNo <= MATCHES_MAX_PAGES; pageNo++) {
+          const r = await api.get('/matches', { params: { ...base, page: pageNo }, signal })
+          all.push(...(r.data?.data ?? []))
+          const last = r.data?.meta?.last_page ?? 1
+          if (pageNo >= last) break
+        }
+        return all.map(mapMatch)
+      } catch (e) {
+        // A missing endpoint (404) or a status-less failure is an empty list, not an error.
+        const status = (e as { response?: { status?: number } })?.response?.status
+        if (status && status !== 404) throw e
+        return []
       }
-      return all
-    }
-    loadAll()
-      .then(raw => { if (alive) setRows(raw.map(mapMatch)) })
-      .catch(e => { if (alive && e?.response?.status && e.response.status !== 404) setError(true) })
-      .finally(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
-  }, [refreshTick, ref, includeArchived, approvalStatus, expiringDays, expiringUnit])
+    },
+  }, queryClient)
 
-  // Patch one match in place (optimistic board drag / stage change / archive flag).
+  // Patch one match in place on the active key (optimistic board drag / stage change / archive flag).
   // ZZP-MERGE-1: deep-merge (never shallow-spread) so a patch touching only part of
   // a nested object (e.g. customFieldValues) keeps that object's other keys.
   const updateMatch = (id: MatchRow['id'], patch: Partial<MatchRow>) =>
-    setRows(prev => prev.map(r => (r.id === id ? mergePatch(r as unknown as Record<string, unknown>, patch) as unknown as MatchRow : r)))
+    queryClient.setQueryData<MatchRow[]>(queryKey, prev =>
+      prev?.map(r => (r.id === id ? mergePatch(r as unknown as Record<string, unknown>, patch) as unknown as MatchRow : r)))
 
-  const reload = () => setRefreshTick(t => t + 1)
+  // Refetch the active list (after create / archive / restore).
+  const reload = () => { void query.refetch() }
 
-  return { rows, loading, error, updateMatch, reload }
+  return { rows: query.data ?? EMPTY_ROWS, loading: query.isLoading, error: query.isError, updateMatch, reload }
 }

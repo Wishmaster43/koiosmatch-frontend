@@ -183,19 +183,19 @@ export default function CustomerDrawer({
   // state bump — 'locationsCount' etc. aren't in useCustomerRecord's FIELD_MAP, so
   // this never fires a stray PATCH /customers/{id}).
   useEffect(() => {
-    if (c) onUpdate?.(c.id, { locationsCount: locationsApi.locations.length })
+    if (c && !locationsApi.loading && !locationsApi.error) onUpdate?.(c.id, { locationsCount: locationsApi.locations.length })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locationsApi.locations.length])
+  }, [locationsApi.locations.length, locationsApi.loading, locationsApi.error])
   // Mirror the live department count into the list/KPI cache, same reasoning as the locations effect above.
   useEffect(() => {
-    if (c) onUpdate?.(c.id, { departmentsCount: departmentsApi.departments.length })
+    if (c && !departmentsApi.loading && !departmentsApi.error) onUpdate?.(c.id, { departmentsCount: departmentsApi.departments.length })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [departmentsApi.departments.length])
+  }, [departmentsApi.departments.length, departmentsApi.loading, departmentsApi.error])
   // Mirror the live contact count into the list/KPI cache, same reasoning as the locations effect above.
   useEffect(() => {
-    if (c) onUpdate?.(c.id, { contactsCount: contactsApi.contacts.length })
+    if (c && !contactsApi.loading && !contactsApi.error) onUpdate?.(c.id, { contactsCount: contactsApi.contacts.length })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contactsApi.contacts.length])
+  }, [contactsApi.contacts.length, contactsApi.loading, contactsApi.error])
 
   if (!c) return null
 

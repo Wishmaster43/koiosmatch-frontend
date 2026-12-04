@@ -7,6 +7,7 @@
  */
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAllSettings, getBoolSetting } from '@/lib/settings/useAllSettings'
 import { useCustomerPhases } from '@/lib/useCustomerPhases'
 import { initialsOf } from '@/lib/initials'
@@ -113,12 +114,15 @@ export function useCustomerDrawerActions({ c, onUpdate, onClose, users, statuses
   // Flags `archived` locally (never a stray PATCH — 'archived' isn't in
   // useCustomerRecord's FIELD_MAP, mirrors the locationsCount bumps above) so the
   // page's existing archived-view filter hides the row immediately, then closes.
+  const queryClient = useQueryClient()
   const requestDelete = () => {
     if (!c) return
     confirm(t('drawer.deleteConfirm', { name: c.name }), () => {
       api.delete(`/customers/${c.id}`).then(() => {
         notifySuccess(t('drawer.deletedNamed', { name: c.name }))
         onUpdate?.(c.id, { archived: true })
+        // LIVE-DATA-1: refetch the list (total) and the KPI stats after the soft-delete.
+        queryClient.invalidateQueries({ queryKey: ['customers'] })
         onClose()
       }).catch(err => {
         const status = (err as { response?: { status?: number } })?.response?.status

@@ -12,6 +12,7 @@
  */
 import { useState } from 'react'
 import api, { unwrap } from '@/lib/api'
+import { invalidateMatchesStats } from './useMatchesStats'
 import { mapMatch } from './useMatches'
 import type { MatchRow } from '@/types/match'
 
@@ -34,6 +35,8 @@ export function useMatchRenew(
     try {
       const r = await api.post(`/matches/${matchId}/renew`, payload)
       const updated = mapMatch(unwrap(r))
+      // LIVE-DATA-1: a renewal moves the expiry KPIs.
+      void invalidateMatchesStats()
       onUpdate?.(matchId, updated)
       return updated
     } finally {

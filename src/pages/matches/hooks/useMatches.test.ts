@@ -8,11 +8,13 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { useMatches, mapMatch, MATCHES_MAX_PER_PAGE } from './useMatches'
 import api from '@/lib/api'
+import { act } from '@testing-library/react'
+import { queryClient } from '@/lib/queryClient'
 
 vi.mock('@/lib/api', () => ({ default: { get: vi.fn() } }))
 const mockedGet = vi.mocked(api.get)
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => { vi.clearAllMocks(); queryClient.clear() })
 
 // An avatar_color value straight off the API payload under test — DATA, not UI styling.
 // eslint-disable-next-line no-restricted-syntax -- API fixture value, never rendered as a style literal
@@ -232,21 +234,21 @@ describe('useMatches · MATCH-ARCHIVED-LIST-1', () => {
     mockedGet.mockResolvedValue({ data: { data: [], meta: { last_page: 1 } } })
     const { result } = renderHook(() => useMatches())
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/matches', { params: expect.not.objectContaining({ include_archived: expect.anything() }) })
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: expect.not.objectContaining({ include_archived: expect.anything() }) }))
   })
 
   it('sends include_archived: 1 (numeric, not a JS boolean) when the toggle is on', async () => {
     mockedGet.mockResolvedValue({ data: { data: [], meta: { last_page: 1 } } })
     const { result } = renderHook(() => useMatches(null, true))
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/matches', { params: expect.objectContaining({ include_archived: 1 }) })
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: expect.objectContaining({ include_archived: 1 }) }))
   })
 
   it('also rides include_archived on the exact ref-number lookup', async () => {
     mockedGet.mockResolvedValue({ data: { data: [], meta: { last_page: 1 } } })
     const { result } = renderHook(() => useMatches('M-00042', true))
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/matches', { params: { ref: 'M-00042', include_archived: 1 } })
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: { ref: 'M-00042', include_archived: 1 } }))
   })
 
   // MATCH-APPROVAL-QUICKVIEW: the 'Te beoordelen' quick view sends approval_status
@@ -255,14 +257,14 @@ describe('useMatches · MATCH-ARCHIVED-LIST-1', () => {
     mockedGet.mockResolvedValue({ data: { data: [], meta: { last_page: 1 } } })
     const { result } = renderHook(() => useMatches(null, false, 'pending'))
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/matches', { params: expect.objectContaining({ approval_status: 'pending' }) })
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: expect.objectContaining({ approval_status: 'pending' }) }))
   })
 
   it('never sends approval_status when the quick view is off', async () => {
     mockedGet.mockResolvedValue({ data: { data: [], meta: { last_page: 1 } } })
     const { result } = renderHook(() => useMatches())
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/matches', { params: expect.not.objectContaining({ approval_status: expect.anything() }) })
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: expect.not.objectContaining({ approval_status: expect.anything() }) }))
   })
 })
 
@@ -281,7 +283,7 @@ describe('useMatches · per_page cap (MATCHES_MAX_PER_PAGE, seam-harness 2026-08
     mockedGet.mockResolvedValue({ data: { data: [], meta: { last_page: 1 } } })
     const { result } = renderHook(() => useMatches())
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/matches', { params: { per_page: MATCHES_MAX_PER_PAGE, page: 1 } })
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: { per_page: MATCHES_MAX_PER_PAGE, page: 1 } }))
   })
 
   it('never exceeds per_page=100 across a multi-page fetch, even with many pages available', async () => {
@@ -366,7 +368,7 @@ describe('useMatches · expiring window (ONIX S-004)', () => {
     mockedGet.mockResolvedValue({ data: { data: [], meta: { last_page: 1 } } })
     const { result } = renderHook(() => useMatches(null, false, undefined, { days: 2, unit: 'weeks' }))
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/matches', { params: expect.objectContaining({ expiring_within_days: 2, expiring_within_unit: 'weeks' }) })
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: expect.objectContaining({ expiring_within_days: 2, expiring_within_unit: 'weeks' }) }))
   })
 
   it('sends neither param without a window', async () => {
@@ -376,5 +378,23 @@ describe('useMatches · expiring window (ONIX S-004)', () => {
     const params = mockedGet.mock.calls[0][1]?.params as Record<string, unknown>
     expect(params).not.toHaveProperty('expiring_within_days')
     expect(params).not.toHaveProperty('expiring_within_unit')
+  })
+})
+
+describe('useMatches · react-query list (LIVE-DATA-1)', () => {
+  it('requests GET /matches with per_page and page 1', async () => {
+    mockedGet.mockResolvedValue({ data: { data: [{ id: 'm1' }], meta: { last_page: 1 } } })
+    const { result } = renderHook(() => useMatches())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(mockedGet).toHaveBeenCalledWith('/matches', expect.objectContaining({ params: { per_page: MATCHES_MAX_PER_PAGE, page: 1 } }))
+  })
+
+  it('updateMatch merges a patch into the returned rows', async () => {
+    mockedGet.mockResolvedValue({ data: { data: [{ id: 'm1', status: 'open' }, { id: 'm2' }], meta: { last_page: 1 } } })
+    const { result } = renderHook(() => useMatches())
+    await waitFor(() => expect(result.current.rows).toHaveLength(2))
+    act(() => { result.current.updateMatch('m1', { status: 'closed', functionTitle: 'Planner' }) })
+    await waitFor(() => expect(result.current.rows[0]).toMatchObject({ id: 'm1', status: 'closed', functionTitle: 'Planner' }))
+    expect(result.current.rows[1].id).toBe('m2')
   })
 })

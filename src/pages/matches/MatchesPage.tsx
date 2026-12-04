@@ -35,7 +35,7 @@ import ListToolbarCore from '@/components/ui/ListToolbarCore'
 import QuickViewToggle from '@/components/ui/QuickViewToggle'
 import { useMatchesDeepLink } from './hooks/useMatchesDeepLink'
 import { useMatches, MATCHES_MAX_PER_PAGE } from './hooks/useMatches'
-import { useMatchesStats } from './hooks/useMatchesStats'
+import { useMatchesStats, invalidateMatchesStats } from './hooks/useMatchesStats'
 import { useMatchesListFilters } from './hooks/useMatchesListFilters'
 import { useMatchesBulkActions } from './hooks/useMatchesBulkActions'
 import { useMatchMutations } from './hooks/useMatchMutations'
@@ -86,10 +86,8 @@ export default function MatchesPage({ intent }: { intent?: unknown } = {}) {
     () => (Number.isFinite(expiringDays) && expiringDays > 0 ? { days: expiringDays, unit: typeof expiringUnit === 'string' ? expiringUnit : undefined } : null),
     [expiringDays, expiringUnit])
   const { rows, loading, error, updateMatch, reload } = useMatches(refQuery, showArchived || showTrash, undefined, expiring)
-  // MATCH-APPROVAL-QUICKVIEW: bumped alongside `reload()` so the /matches/stats
-  // KPI refetches whenever the row list does (create / archive / restore).
-  const [statsRefreshTick, setStatsRefreshTick] = useState(0)
-  const reloadAll = () => { reload(); setStatsRefreshTick(x => x + 1) }
+  // MATCH-APPROVAL-QUICKVIEW: the /matches/stats KPI refetches whenever the row list does (create / archive / restore).
+  const reloadAll = () => { reload(); void invalidateMatchesStats() }
   const { registerFilters, unregisterFilters } = useRightPanel()
   // Match statuses drive the board columns + donut (R-1b lookup; the funnel is
   // an APPLICATION axis — the match resource no longer carries a stage).
@@ -125,7 +123,7 @@ export default function MatchesPage({ intent }: { intent?: unknown } = {}) {
 
   // MATCH-APPROVAL-QUICKVIEW (bundle G): the 'Te beoordelen' KPI reads
   // GET /matches/stats.pending_approval server-side, like every other server KPI.
-  const { pendingApproval: pendingApprovalCount } = useMatchesStats(showArchived || showTrash, statsRefreshTick)
+  const { pendingApproval: pendingApprovalCount } = useMatchesStats(showArchived || showTrash)
 
   // Donut/KPI aggregation + right-panel filter-group wiring (§0.3 split).
   const {
@@ -298,7 +296,7 @@ export default function MatchesPage({ intent }: { intent?: unknown } = {}) {
         canApprove={hasPermission('matches.update')}
         // Approve/reject patches the row (the client predicate drops it from the queue
         // at once) and refetches the server-side tile.
-        onApprovalChange={(id, patch) => { patchRow(id, patch); setStatsRefreshTick(x => x + 1) }}
+        onApprovalChange={(id, patch) => { patchRow(id, patch); void invalidateMatchesStats() }}
         onUpdate={patchRow}
         onUpdateCustomFields={updateCustomFields}
         // ARCHIVE-1: per-id delete/restore (§7 — UI-only gate; the backend re-checks

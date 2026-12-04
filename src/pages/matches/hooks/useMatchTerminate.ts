@@ -10,6 +10,7 @@
  */
 import { useState } from 'react'
 import api, { unwrap } from '@/lib/api'
+import { invalidateMatchesStats } from './useMatchesStats'
 import { mapMatch } from './useMatches'
 import type { MatchRow } from '@/types/match'
 
@@ -35,6 +36,8 @@ export function useMatchTerminate(
     try {
       const r = await api.post(`/matches/${matchId}/terminate`, payload)
       const updated = mapMatch(unwrap(r))
+      // LIVE-DATA-1: a termination moves the status KPIs.
+      void invalidateMatchesStats()
       onUpdate?.(matchId, updated)
       return updated
     } finally {

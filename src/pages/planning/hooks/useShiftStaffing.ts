@@ -15,6 +15,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api, { unwrap, unwrapList } from '@/lib/api'
 import { useCachedLookup } from '@/lib/useCachedLookup'
 import type { AxiosResponse } from 'axios'
+import { invalidateCustomerPlanning } from './usePlanningShifts'
 import type { LookupOption } from '@/types/common'
 
 // ── Eligible candidates for one shift (GET /planning/shifts/{shift}/candidates) ──
@@ -117,6 +118,7 @@ export function useShiftStaffingMutations(shiftId: string | null) {
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['planning', 'board'] })
     qc.invalidateQueries({ queryKey: ['planning', 'shift-candidates', shiftId] })
+    invalidateCustomerPlanning(qc)
   }
 
   // Assign — delegates to the standalone useAssignShiftCandidate so both

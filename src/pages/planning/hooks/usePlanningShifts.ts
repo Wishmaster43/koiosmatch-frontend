@@ -8,6 +8,7 @@
  * page's local, in-memory `onAdd` sink.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import api, { unwrap } from '@/lib/api'
 import type { Id } from '@/types/common'
 
@@ -35,6 +36,11 @@ export interface PlanningShiftRow {
   notes: string | null
 }
 
+// LIVE-DATA-1: customer drawers read ['customers', id, 'open-shifts'|'planning-summary'].
+export function invalidateCustomerPlanning(qc: QueryClient) {
+  qc.invalidateQueries({ predicate: q => q.queryKey[0] === 'customers' && (q.queryKey[2] === 'open-shifts' || q.queryKey[2] === 'planning-summary') })
+}
+
 /** POST /planning/shifts — creates the shift, then invalidates the board so the
  * calendar shows it without a manual refresh (the board's query key carries a
  * dynamic from/to window, so invalidation matches on the shared ['planning',
@@ -43,6 +49,9 @@ export function useCreatePlanningShift() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (body: PlanningShiftInput) => unwrap<PlanningShiftRow>(await api.post('/planning/shifts', body)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['planning', 'board'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['planning', 'board'] })
+      invalidateCustomerPlanning(queryClient)
+    },
   })
 }

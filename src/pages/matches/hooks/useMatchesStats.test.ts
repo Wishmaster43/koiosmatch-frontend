@@ -5,27 +5,28 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import { useMatchesStats } from './useMatchesStats'
+import { useMatchesStats, invalidateMatchesStats, MATCHES_STATS_KEY } from './useMatchesStats'
+import { queryClient } from '@/lib/queryClient'
 import api from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({ default: { get: vi.fn() } }))
 const mockedGet = vi.mocked(api.get)
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => { vi.clearAllMocks(); queryClient.clear() })
 
 describe('useMatchesStats', () => {
   it('reads pending_approval off GET /matches/stats', async () => {
     mockedGet.mockResolvedValue({ data: { total: 5, pending_approval: 3, by_origin: { direct: 5, application: 0 } } })
     const { result } = renderHook(() => useMatchesStats())
     await waitFor(() => expect(result.current.pendingApproval).toBe(3))
-    expect(mockedGet).toHaveBeenCalledWith('/matches/stats', { params: {} })
+    expect(mockedGet).toHaveBeenCalledWith('/matches/stats', expect.objectContaining({ params: {} }))
   })
 
   it('sends include_archived: 1 when the archived/trash view is on, never approval_status', async () => {
     mockedGet.mockResolvedValue({ data: { total: 0, pending_approval: 0, by_origin: { direct: 0, application: 0 } } })
     renderHook(() => useMatchesStats(true))
     await waitFor(() => expect(mockedGet).toHaveBeenCalled())
-    expect(mockedGet).toHaveBeenCalledWith('/matches/stats', { params: { include_archived: 1 } })
+    expect(mockedGet).toHaveBeenCalledWith('/matches/stats', expect.objectContaining({ params: { include_archived: 1 } }))
   })
 
   it('stays null (never a fabricated 0) and reports the error on a failing/missing endpoint (§3)', async () => {
@@ -45,11 +46,13 @@ describe('useMatchesStats', () => {
     expect(result.current.pendingApproval).toBeNull()
   })
 
-  it('refetches when refreshTick bumps', async () => {
+  it('refetches the stats when invalidateMatchesStats runs (exact key)', async () => {
     mockedGet.mockResolvedValue({ data: { total: 1, pending_approval: 1, by_origin: { direct: 1, application: 0 } } })
-    const { rerender } = renderHook(({ tick }) => useMatchesStats(false, tick), { initialProps: { tick: 0 } })
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    renderHook(() => useMatchesStats(false))
     await waitFor(() => expect(mockedGet).toHaveBeenCalledTimes(1))
-    rerender({ tick: 1 })
+    await invalidateMatchesStats()
+    expect(spy).toHaveBeenCalledWith({ queryKey: MATCHES_STATS_KEY })
     await waitFor(() => expect(mockedGet).toHaveBeenCalledTimes(2))
   })
 })

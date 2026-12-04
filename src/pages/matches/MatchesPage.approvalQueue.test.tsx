@@ -17,6 +17,7 @@ import userEvent from '@testing-library/user-event'
 import '@/i18n'
 import i18n from '@/i18n'
 import MatchesPage from './MatchesPage'
+import { queryClient } from '@/lib/queryClient'
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: {}, hasPermission: () => true }) }))
 vi.mock('@/context/RightPanelContext', () => ({ useRightPanel: () => ({ registerFilters: vi.fn(), unregisterFilters: vi.fn() }) }))
@@ -85,7 +86,8 @@ vi.mock('./MatchesTable', () => ({
   ),
 }))
 
-beforeEach(() => { __resetPageMemoryForTests(); lastKpis = []; mockedGet.mockClear(); mockApprovalMode.mockReturnValue({ approvalMode: 'always' }) })
+// LIVE-DATA-1: the lists and stats live in the shared query cache, so each test starts cold.
+beforeEach(() => { queryClient.clear(); __resetPageMemoryForTests(); lastKpis = []; mockedGet.mockClear(); mockApprovalMode.mockReturnValue({ approvalMode: 'always' }) })
 
 describe('MatchesPage · "Te beoordelen" quick-view toggle + KPI (MATCH-APPROVAL-QUICKVIEW)', () => {
   it('shows the toggle, and clicking it narrows the table CLIENT-SIDE (no approval_status param on GET /matches)', async () => {

@@ -67,7 +67,7 @@ interface MatchDrawerProps {
   onSetStatus?: (status: string) => void
   // MATCH-OWNER-1: reassign the match's owner (PATCH owner_id). Omitting it — or an
   // archived match — renders the owner as an honest read-only value, never a dead picker.
-  onSetOwner?: (user: OwnerCandidate) => void
+  onSetOwner?: (user: OwnerCandidate | null) => void
   // Approval workflow (§7 — UI-only gate; the backend re-checks matches.update).
   canApprove?: boolean
   onApprovalChange?: (id: MatchRow['id'], patch: Partial<MatchRow>) => void
@@ -174,8 +174,8 @@ export default function MatchDrawer({
   const handleOwnerChange = (value: string) => {
     if (value === '__current') return
     if (value === '') {
-      // DROPDOWN-CLEAR-1: clearing the owner passes null to the update path.
-      onUpdate?.(match.id, { ownerId: null })
+      // DROPDOWN-CLEAR-1: clearing the owner persists owner_id null and patches all four owner keys the table reads.
+      onSetOwner?.(null)
       return
     }
     const user = users.find(u => String(u.id) === value)

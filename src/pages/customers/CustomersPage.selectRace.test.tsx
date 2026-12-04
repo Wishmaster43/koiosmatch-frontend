@@ -13,6 +13,12 @@ import CustomersPage from './CustomersPage'
 
 // Captures the exact props CustomersPage passes to CustomersTable.
 let lastTableProps: Record<string, unknown> = {}
+// LIVE-DATA-1: the hook under test reads the query client only to invalidate after a write.
+const mockInvalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual<object>('@tanstack/react-query')),
+  useQueryClient: () => ({ invalidateQueries: mockInvalidate }),
+}))
 vi.mock('./CustomersTable', () => ({
   default: (props: Record<string, unknown>) => {
     lastTableProps = props

@@ -26,6 +26,7 @@
  * — when this tab is the active one, same as every other customer drawer tab.
  */
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import SectionCard from '@/components/ui/SectionCard'
 import DrawerAddButton from '@/components/drawer/DrawerAddButton'
@@ -43,6 +44,8 @@ import type { Id } from '@/types/common'
 
 // Customer-scoped read-only matches tab (see the module doc above): lazily mounted, with the same search+status toolbar order as the sibling sub-entity lists.
 export default function MatchesTab({ customerId }: { customerId?: Id }) {
+  // LIVE-DATA-1: a created match refreshes the customer row counters.
+  const queryClient = useQueryClient()
   const { t } = useTranslation(['customers', 'candidates', 'matches'])
   // Match lifecycle lookup (R-1b) — resolves the title's fase from the status
   // slug, same source the candidate card and the matches page table use.
@@ -112,7 +115,7 @@ export default function MatchesTab({ customerId }: { customerId?: Id }) {
       {/* Point 1: direct match, already scoped to this customer (a prefill, never
           a lock — the cascade pickers below stay fully editable). */}
       {adding && (
-        <MatchModal initialCustomerId={customerId} onClose={() => setAdding(false)} onCreated={reload} />
+        <MatchModal initialCustomerId={customerId} onClose={() => setAdding(false)} onCreated={() => { reload(); queryClient.invalidateQueries({ queryKey: ['customers'] }) }} />
       )}
     </div>
   )

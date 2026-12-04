@@ -15,6 +15,7 @@ import type { NoteActionItemWire } from '@/components/drawer/tabs/NotesTab'
 // the two hooks' actual bodies (customer CRUD + notes vs task CRUD + polymorphic links)
 // share no logic to extract.
 import { useState, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Dispatch, SetStateAction } from 'react'
 import type { TFunction } from 'i18next'
 import api, { unwrap } from '@/lib/api'
@@ -151,6 +152,9 @@ const mapCustomerDetail = (raw: ApiCustomer): Customer =>
 // Owns the selected customer + its fetched detail, the optimistic single-record
 // PATCH, restore, create flow and notes CRUD, keeping CustomersPage presentational.
 export function useCustomerRecord({ setCustomers, setTotal, users, t }: Args) {
+  // LIVE-DATA-1: write paths refresh the KPI/stats query after the server confirms.
+  const queryClient = useQueryClient()
+  const refreshStats = () => { queryClient.invalidateQueries({ queryKey: ['customers', 'stats'] }) }
   const [selected,       setSelected]       = useState<Customer | null>(null)
   const [detail,         setDetail]         = useState<Customer | null>(null)
   const [drawerExpanded, setDrawerExpanded] = useState(false)
@@ -212,7 +216,7 @@ export function useCustomerRecord({ setCustomers, setTotal, users, t }: Args) {
     const body: Record<string, unknown> = {}
     Object.keys(patch).forEach(k => { if (FIELD_MAP[k]) body[FIELD_MAP[k]] = patch[k] })
     if (!Object.keys(body).length) return Promise.resolve(true)
-    return api.patch(`/customers/${id}`, body).then(() => true).catch(err => {
+    return api.patch(`/customers/${id}`, body).then(() => { refreshStats(); return true }).catch(err => {
       if (beforeCustomer) setCustomers(prev => prev.map(c => c.id === id ? ({ ...c, ...beforeCustomer } as Customer) : c))
       if (beforeSelected) setSelected(prev => (prev && prev.id === id ? ({ ...prev, ...beforeSelected } as Customer) : prev))
       if (beforeDetail)   setDetail(prev   => (prev && prev.id === id ? ({ ...prev, ...beforeDetail } as Customer) : prev))
@@ -231,6 +235,7 @@ export function useCustomerRecord({ setCustomers, setTotal, users, t }: Args) {
     api.post(`/customers/${id}/restore`, undefined, withIdempotencyKey())
       .then(() => {
         notifySuccess(t('changelog.actions.restored'))
+        refreshStats()
         const clear = { archived: false, archivedAt: null, lifecycle: 'active', pendingEraseAt: null }
         setCustomers(prev => prev.map(c => c.id === id ? ({ ...c, ...clear } as Customer) : c))
         setSelected(prev => (prev && prev.id === id ? ({ ...prev, ...clear } as Customer) : prev))
@@ -268,7 +273,7 @@ export function useCustomerRecord({ setCustomers, setTotal, users, t }: Args) {
       const v = form[formKey as keyof CreateForm]
       if (typeof v === 'string' && v.trim() !== '') body[apiKey as string] = v.trim()
     })
-    return api.post('/customers', body).then(r => { const c = mapCustomerDetail(unwrap<ApiCustomer>(r)); setCustomers(prev => prev.map(x => x.id === optimistic.id ? c : x)); return c })
+    return api.post('/customers', body).then(r => { const c = mapCustomerDetail(unwrap<ApiCustomer>(r)); setCustomers(prev => prev.map(x => x.id === optimistic.id ? c : x)); refreshStats(); return c })
       .catch(err => { setCustomers(prev => prev.filter(x => x.id !== tmpId)); setTotal(tt => tt - 1); throw err })
   }
 

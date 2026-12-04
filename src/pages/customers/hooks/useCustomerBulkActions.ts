@@ -104,6 +104,7 @@ export function useCustomerBulkActions({ customers, setCustomers, setTotal, sele
   // Archive every selected customer after a danger-confirm; drops the archived rows from the list and adjusts the total.
   const bulkArchive = bulkArchivePost({
     entity: 'customers', idsKey: 'customer_ids', selectedIds, setSelectedIds, setItems: setCustomers, setTotal, confirm, notify, t,
+    statsKey: ['customers', 'stats'], queryClient,
   })
 
   // GEO-REGEOCODE-1: manual "PDOK opnieuw ophalen" for the selection. Queued +

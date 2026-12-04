@@ -141,6 +141,7 @@ describe('useCustomerBulkActions · bulkArchive', () => {
   it('POSTs /customers/bulk/archive with the exact customer_ids after confirm, removing archived rows', async () => {
     post.mockResolvedValue({ data: { archived: [1] } })
     const r = harness([customer({ id: 1 }), customer({ id: 2 })])
+    const invalidateSpy = vi.spyOn(r.queryClient, 'invalidateQueries')
     act(() => r.result.current.setSelectedIds(new Set([1, 2])))
     act(() => r.result.current.actions.bulkArchive())
     expect(post).not.toHaveBeenCalled() // not yet — waiting on confirm
@@ -148,6 +149,8 @@ describe('useCustomerBulkActions · bulkArchive', () => {
     act(() => r.result.current.actions.dialog.props.onConfirm())
     expect(post).toHaveBeenCalledWith('/customers/bulk/archive', { customer_ids: [1, 2] })
     await waitFor(() => expect(notify).toHaveBeenCalledWith('success', 'bulk.archived'))
+    // LIVE-DATA-1: a bulk archive refreshes the KPI/stats query.
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['customers', 'stats'] })
     expect(r.result.current.customers).toHaveLength(1)
     expect(r.result.current.total).toBe(1)
   })

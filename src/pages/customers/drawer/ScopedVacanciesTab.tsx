@@ -127,7 +127,7 @@ export default function ScopedVacanciesTab({ scope, id, customerId, customerName
         <VacancyLookupsProvider>
           <AddVacancyModal
             onClose={() => setAdding(false)}
-            onCreated={() => { setAdding(false); queryClient.invalidateQueries({ queryKey: [`${scope}-vacancies`, '/vacancies', paramName, id] }) }}
+            onCreated={() => { setAdding(false); queryClient.invalidateQueries({ queryKey: [`${scope}-vacancies`, '/vacancies', paramName, id] }); queryClient.invalidateQueries({ queryKey: ['customers'] }) }}
             lockCustomerId={customerId != null ? String(customerId) : undefined}
             lockCustomerName={customerName}
             initialCustomerLocationId={scope === 'location' && id != null ? String(id) : undefined}

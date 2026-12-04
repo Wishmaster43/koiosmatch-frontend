@@ -12,6 +12,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { useMatchMutations } from './useMatchMutations'
+import { MATCHES_STATS_KEY } from './useMatchesStats'
+import { queryClient } from '@/lib/queryClient'
 import type { MatchRow } from '@/types/match'
 
 vi.mock('@/lib/api', async () => {
@@ -172,5 +174,24 @@ describe('useMatchMutations · updateCustomFields (Extra tab)', () => {
     const { result } = renderHook(() => useHarness([row({ customFieldValues: { colour: 'blue', size: 'M' } })]))
     act(() => { result.current.updateCustomFields('m1', { colour: 'red' }) })
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/matches/m1', { custom_fields: { colour: 'red', size: 'M' } }))
+  })
+})
+
+describe('useMatchMutations · owner clear + stats invalidation (LIVE-DATA-1)', () => {
+  it('clearing the owner PATCHes owner_id null and nulls all four owner keys', async () => {
+    patch.mockResolvedValue({})
+    const { result } = renderHook(() => useHarness([row({ owner: 'Jan Jansen', ownerId: 'u-1', ownerInitials: 'JJ', ownerColor: OWNER_COLOR_OLD })]))
+    act(() => { result.current.setOwner('m1', null) })
+    expect(result.current.rows[0]).toMatchObject({ ownerId: null, owner: '', ownerInitials: '', ownerColor: null })
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/matches/m1', { owner_id: null }))
+  })
+
+  it('invalidates the exact matches stats key after a status PATCH resolves', async () => {
+    patch.mockResolvedValue({})
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useHarness([row()]))
+    act(() => { result.current.setStatus('m1', 'closed') })
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: MATCHES_STATS_KEY }))
+    expect(patch).toHaveBeenCalledWith('/matches/m1', { status: 'closed' })
   })
 })

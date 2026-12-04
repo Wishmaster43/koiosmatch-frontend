@@ -5,6 +5,12 @@ import { useState } from 'react'
 import { useCustomerRecord } from './useCustomerRecord'
 import type { Customer } from '@/types/customer'
 
+// LIVE-DATA-1: the hook under test reads the query client only to invalidate after a write.
+const mockInvalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual<object>('@tanstack/react-query')),
+  useQueryClient: () => ({ invalidateQueries: mockInvalidate }),
+}))
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
   return { ...actual, default: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() } }
@@ -68,6 +74,8 @@ describe('useCustomerRecord · customer phase (KLANT-FASE-1)', () => {
     })
 
     expect(vi.mocked(api.post)).toHaveBeenCalledWith('/customers', expect.objectContaining({ phase: 'klant' }))
+    // LIVE-DATA-1: create refreshes the KPI/stats query once the POST resolves.
+    expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['customers', 'stats'] })
   })
 
   it('omits phase from the create body when none was picked — an empty slug would be a 422', async () => {
@@ -188,6 +196,8 @@ describe('useCustomerRecord · restoreCustomer (TRASH-OVERAL-2)', () => {
     await waitFor(() => expect(r.result.current.customers[0].archived).toBe(false))
     expect(r.result.current.customers[0].lifecycle).toBe('active')
     expect(r.result.current.customers[0].archivedAt).toBeNull()
+    // LIVE-DATA-1: restore refreshes the KPI/stats query.
+    expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['customers', 'stats'] })
   })
 
   it('keeps the archived state and reports failure when the POST is refused', async () => {

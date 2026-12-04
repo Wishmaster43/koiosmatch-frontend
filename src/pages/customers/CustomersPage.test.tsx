@@ -35,6 +35,12 @@ interface FilterGroup { key: string; selected: string[]; onToggle: (v: string) =
 // Various child components (drawer, tables) fire their own unconditional
 // fetches (custom-fields, etc.) — mocked so this test never makes a real,
 // unmocked network call (mirrors OverviewTab.test.tsx's approach).
+// LIVE-DATA-1: the hook under test reads the query client only to invalidate after a write.
+const mockInvalidate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual<object>('@tanstack/react-query')),
+  useQueryClient: () => ({ invalidateQueries: mockInvalidate }),
+}))
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
   return { ...actual, default: { get: vi.fn(() => Promise.resolve({ data: { data: [] } })) } }
