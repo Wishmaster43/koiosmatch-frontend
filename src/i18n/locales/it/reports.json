@@ -375,6 +375,12 @@
       "range": "Periodo"
     },
     "drawer": {
+      "shifts": "Turni",
+      "schedules": "Turni pianificati",
+      "customers": "Clienti",
+      "vacancies": "Posizioni",
+      "applications": "Candidature",
+      "records": "Record",
       "startedColon": "Avviato:",
       "candidates": "Candidati",
       "candidate": "Candidato",

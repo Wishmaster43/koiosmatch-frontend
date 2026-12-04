@@ -55,14 +55,14 @@ export function useWorkflowEditor({ workflow, onSave, initialRunId = null }: {
   // (§3, split at ~400 lines) since this composer stays focused on wiring.
   const {
     running, runError, setRunError, runBudget, runningNodeId,
-    activeRunId, liveRun, liveRunActive, runConflict, handleStopped, handleRun,
+    activeRunId, liveRun, liveRunActive, runConflict, handleStopped, handleRun, lastRun,
   } = useWorkflowRunControl({ workflowId: workflow.id, initialRunId, onRunStarted: panels.openLogsOnRun })
 
   // Run-viewer output-seeding (extracted hook): once the polled run is terminal,
   // copies each step's output onto its matching node so the VariablePicker and the
   // ConfigPanel "Uitvoering" tab (OutputTree) get real data instead of only whatever
   // a manual per-node test-run produced.
-  useOutputSeeding(liveRun, graph.setNodes)
+  useOutputSeeding(liveRun, graph.setNodes, lastRun)
 
   // WF-R3: map the polled run's steps (step_id → status) onto the nodes so the
   // canvas shows real per-step progress (running/success/failed) live.
@@ -83,7 +83,11 @@ export function useWorkflowEditor({ workflow, onSave, initialRunId = null }: {
     ;(liveRun?.steps ?? []).forEach(s => {
       const id = s.step_id != null ? String(s.step_id) : undefined
       if (!id) return
-      if (s.status) status[id] = String(s.status)
+      // RING-SPIN-2 (SM-SYNC-PAGES-1 continue_self): between two chunks the engine parks a step as
+      // `pending` with its progress kept; while the run is live that step is still working, so the
+      // canvas keeps its running ring instead of dropping to the queued state.
+      const parkedMidway = s.status === 'pending' && runActive && (s.progress?.done ?? 0) > 0
+      if (s.status) status[id] = parkedMidway ? 'running' : String(s.status)
       if (s.progress && s.progress.total > 0) progress[id] = s.progress
       if (typeof s.items_total === 'number') itemsTotal[id] = s.items_total
       if (s.id != null) inspectStepId[id] = s.id

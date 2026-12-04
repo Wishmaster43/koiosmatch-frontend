@@ -375,6 +375,12 @@
       "range": "Zeitraum"
     },
     "drawer": {
+      "shifts": "Einsätze",
+      "schedules": "Geplante Einsätze",
+      "customers": "Kunden",
+      "vacancies": "Stellen",
+      "applications": "Bewerbungen",
+      "records": "Datensätze",
       "startedColon": "Gestartet:",
       "candidates": "Kandidaten",
       "candidate": "Kandidat",

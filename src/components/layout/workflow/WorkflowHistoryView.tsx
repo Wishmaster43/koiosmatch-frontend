@@ -8,10 +8,12 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
-import { History, Play, Clock as ClockIcon, ChevronRight, ChevronDown, Users, Clock } from 'lucide-react'
+import { History, Play, Clock as ClockIcon, ChevronRight, ChevronDown, Clock } from 'lucide-react'
 import { useReportList } from '@/components/reports/useReportList'
 import { resolveWorkflowBaseURL } from '@/lib/workflowApi'
-import { useDateFormat } from '@/lib/datetime'
+import { useDateFormat, useLocale } from '@/lib/datetime'
+import { formatNumber } from '@/lib/formatters'
+import { runSubjectTile } from '@/components/reports/runSubjectTile'
 import { formatDuration, StatusBadge, DryRunBanner } from '@/components/reports/runFormat'
 import { blockedReason } from '@/components/reports/blockedReason'
 import { runReasonLabel } from '@/components/reports/runReason'
@@ -47,6 +49,8 @@ export default function WorkflowHistoryView({ workflowId, vacancyId, initialRun 
   initialRun?: { row: RunRow } | null
 }) {
   const { t } = useTranslation('reports')
+  // GETALLEN-1: the tile count renders through the house formatter on the active locale.
+  const locale = useLocale()
   // WORKFLOW-NAME-RAW-SCREENS-FE-1: the per-vacancy workflow column shows the seeded name in the user language.
   const displayNameOf = useWorkflowDisplayName()
   // Runs are scoped to this workflow; the drawer opens above the editor overlay.
@@ -187,14 +191,15 @@ export default function WorkflowHistoryView({ workflowId, vacancyId, initialRun 
                       <td colSpan={forVacancy ? 6 : 5} style={{ ...TD, background: 'var(--hover-bg)', padding: '14px 16px 18px 44px' }}>
                         <div style={{ display: 'flex', gap: 1, marginBottom: 14, maxWidth: 320 }}>
                           {[
-                            { label: t('runs.drawer.candidates'), value: r.candidates_count ?? r.candidates ?? '—', Icon: Users },
+                            // RUN-COUNT-LABEL-1: the count is named after the start module's entity (shared helper).
+                            runSubjectTile(r, steps, t),
                             { label: t('runs.drawer.duration'), value: formatDuration(r.duration_ms ?? r.duration), Icon: Clock },
                           ].map(b => (
                             <div key={b.label} style={{ flex: 1, padding: '8px 14px', textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                                 <b.Icon size={11} color="var(--text-muted)" />
                                 {/* eslint-disable-next-line huisstijlLegacy/no-restricted-syntax -- a stat-block NUMBER readout, not a page/section title */}
-                                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{b.value}</span>
+                                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{typeof b.value === 'number' ? formatNumber(b.value, locale) : b.value}</span>
                               </div>
                               <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>{b.label}</div>
                             </div>

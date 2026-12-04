@@ -33,7 +33,12 @@ export function seedOutputsFromSteps(nds: FlowNode[], steps: RunStep[]): FlowNod
 
 // Feeds a finished run's step outputs back onto the canvas nodes, so the editor shows what
 // each step actually produced instead of an empty output panel after the run ends.
-export function useOutputSeeding(liveRun: RunRow | null, setNodes: (updater: (nds: FlowNode[]) => FlowNode[]) => void) {
+export function useOutputSeeding(
+  liveRun: RunRow | null,
+  setNodes: (updater: (nds: FlowNode[]) => FlowNode[]) => void,
+  // WFOUTPUT-1: the newest finished run adopted on open (useWorkflowRunControl.lastRun); seeded silently.
+  historicalRun?: RunRow | null,
+) {
   const { t } = useTranslation('workflows')
   // Guards this effect so a terminal run is only processed once (react-query stops
   // polling at that point, but this stays defensive against re-renders).
@@ -54,4 +59,15 @@ export function useOutputSeeding(liveRun: RunRow | null, setNodes: (updater: (nd
       notifyError(failedStep.error_message || failedStep.error || failedStep.message || t('common:actionFailed'))
     }
   }, [liveRun, setNodes, t])
+
+  // WFOUTPUT-1: the finished run adopted on open seeds the same node outputs, once and without a
+  // toast (its failure is history the run list already shows); a live run's seeding always wins.
+  const historicalSeededRef = useRef<string | number | null>(null)
+  useEffect(() => {
+    if (!historicalRun || historicalRun.id == null) return
+    if (historicalSeededRef.current === historicalRun.id || seededRunIdRef.current != null) return
+    historicalSeededRef.current = historicalRun.id
+    const steps = stepsOf(historicalRun)
+    if (steps.length) setNodes(nds => seedOutputsFromSteps(nds, steps))
+  }, [historicalRun, setNodes])
 }

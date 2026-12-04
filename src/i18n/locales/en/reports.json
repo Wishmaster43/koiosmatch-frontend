@@ -375,6 +375,12 @@
       "range": "Period"
     },
     "drawer": {
+      "shifts": "Shifts",
+      "schedules": "Scheduled shifts",
+      "customers": "Customers",
+      "vacancies": "Vacancies",
+      "applications": "Applications",
+      "records": "Records",
       "startedColon": "Started:",
       "candidates": "Candidates",
       "candidate": "Candidate",

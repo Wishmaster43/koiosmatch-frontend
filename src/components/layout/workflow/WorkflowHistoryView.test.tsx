@@ -142,6 +142,24 @@ describe('WorkflowHistoryView', () => {
 })
 
 // VAC-RUNS-TAB-1: the vacancy mode reads the vacancy-filtered run list and names the workflow per row.
+// RUN-COUNT-LABEL-1 (Danny 04-12: "ik zit bij sync diensten maar zie de uitvoeringen van kandidaten???"):
+// the expanded tile names the start module's entity and, for a shifts sync, shows its real total.
+describe('WorkflowHistoryView · run count tile per start module', () => {
+  it('labels the expanded count after the start module and reads the sm_sync shift total', async () => {
+    const shiftsRun = { ...run, candidates_count: 100, step_results: [
+      { step_id: 's1', step_order: 1, module_type: 'sm_shifts', label: 'Shifts sync', status: 'success', output: { sm_sync: { shifts: 1194 } } },
+    ] }
+    vi.mocked(api.get).mockResolvedValue({ data: [shiftsRun] })
+    render(<WorkflowHistoryView workflowId={1} />)
+    await screen.findByText('manual')
+    fireEvent.click(screen.getByRole('button', { name: 'runs.cols.expand' }))
+    expect(await screen.findByText('runs.drawer.shifts')).toBeInTheDocument()
+    // The nl locale of the mocked i18n: 1194 renders as 1.194 (GETALLEN-1), never the processed count 100.
+    expect(screen.getByText('1.194')).toBeInTheDocument()
+    expect(screen.queryByText('runs.drawer.candidates')).not.toBeInTheDocument()
+  })
+})
+
 describe('WorkflowHistoryView · vacancyId mode', () => {
   beforeEach(() => { vi.mocked(api.get).mockReset() })
 

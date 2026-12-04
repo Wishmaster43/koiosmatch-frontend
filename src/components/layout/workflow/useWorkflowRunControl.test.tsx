@@ -345,3 +345,23 @@ describe('useWorkflowRunControl · adoption under StrictMode', () => {
     expect(onRunStarted).toHaveBeenCalled()
   })
 })
+
+// WFOUTPUT-1 (Danny 04-12 "ik mis de uitvoeringen"): without a live run the newest FINISHED run is
+// kept as history only, so the editor can seed the nodes' execution data on open.
+describe('useWorkflowRunControl · last finished run on open', () => {
+  it('keeps the newest terminal run as lastRun, never polls it and never opens the viewer', async () => {
+    mockedGet.mockImplementation((url: string) => Promise.resolve(
+      url === '/workflows/w9/runs'
+        ? { data: { data: [
+            { id: 'r6', status: 'failed', started_at: '2026-12-03T10:00:00Z' },
+            { id: 'r7', status: 'success', started_at: '2026-12-04T10:00:00Z' },
+          ] } }
+        : { data: {} }))
+    const onRunStarted = vi.fn()
+    const { result } = renderHook(() => useWorkflowRunControl({ workflowId: 'w9', onRunStarted }), { wrapper })
+    await waitFor(() => expect(result.current.lastRun?.id).toBe('r7'))
+    expect(result.current.activeRunId).toBeNull()
+    expect(onRunStarted).not.toHaveBeenCalled()
+    expect(mockedGet).not.toHaveBeenCalledWith('/workflow-runs/r7', expect.anything())
+  })
+})

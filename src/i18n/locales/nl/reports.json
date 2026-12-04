@@ -375,6 +375,12 @@
       "range": "Periode"
     },
     "drawer": {
+      "shifts": "Diensten",
+      "schedules": "Ingeplande diensten",
+      "customers": "Klanten",
+      "vacancies": "Vacatures",
+      "applications": "Sollicitaties",
+      "records": "Records",
       "startedColon": "Gestart:",
       "candidates": "Kandidaten",
       "candidate": "Kandidaat",

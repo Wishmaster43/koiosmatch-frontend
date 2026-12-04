@@ -7,7 +7,7 @@
  */
 import { useState, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useWorkflowRun } from './useWorkflowRun'
+import { useWorkflowRun, TERMINAL } from './useWorkflowRun'
 import api from '@/lib/api'
 // DOUBLE-SUBMIT-FE-1 point 2: one Idempotency-Key per click on an irreversible action (BE IDEMP-1 replays).
 import { withIdempotencyKey } from '@/lib/idempotency'
@@ -42,6 +42,10 @@ export function useWorkflowRunControl({ workflowId, initialRunId = null, onRunSt
   // i18n "already running" feedback while the logs panel points
   // at that run.
   const [runConflict,    setRunConflict]    = useState(initialRunId != null)
+  // WFOUTPUT-1 (Danny 04-12 "ik mis de uitvoeringen"): the newest FINISHED run of this workflow when
+  // nothing is live on open; history only (never polled, never opens the viewer), so the editor can
+  // seed the nodes' execution data instead of showing "no output yet" after every reload.
+  const [lastRun,        setLastRun]        = useState<RunRow | null>(null)
 
   // RUN-VISIBILITY-1 (Danny 24-07 "reopen it and you can't see that it's still
   // busy"): on mount, ADOPT a run that is still live for this workflow — the
@@ -59,6 +63,12 @@ export function useWorkflowRunControl({ workflowId, initialRunId = null, onRunSt
         if (live?.id != null) {
           setActiveRunId(live.id)
           onRunStarted?.() // reveal the run viewer so the busy state is visible
+        } else {
+          // No live run: keep the newest finished one (by start time) as history for the output seeding.
+          const finished = rows.filter(r => r.id != null && TERMINAL.has(String(r.status)))
+          const stamp = (r: RunRow) => String(r.started_at ?? r.created_at ?? '')
+          const newest = finished.sort((a, b) => stamp(b).localeCompare(stamp(a)))[0]
+          if (newest) setLastRun(newest)
         }
       })
       .catch(() => { /* quiet — adoption is a convenience, never an error */ })
@@ -216,6 +226,6 @@ export function useWorkflowRunControl({ workflowId, initialRunId = null, onRunSt
 
   return {
     running, runError, setRunError, runBudget, runningNodeId,
-    activeRunId, liveRun, liveRunActive, runConflict, handleStopped, handleRun, runBulk,
+    activeRunId, liveRun, liveRunActive, runConflict, handleStopped, handleRun, runBulk, lastRun,
   }
 }

@@ -87,6 +87,34 @@ describe('useWorkflowEditor · NODE-PROGRESS-1 live progress mapping', () => {
   })
 })
 
+// RING-SPIN-2 (SM-SYNC-PAGES-1 continue_self): between two chunks the engine parks a step as pending
+// with its progress kept; on a live run that step still reads as running on the canvas.
+describe('useWorkflowEditor · RING-SPIN-2 mid-chunk pending step', () => {
+  it('reads a pending step WITH progress on a live run as running, and one without progress as pending', async () => {
+    const run = {
+      id: 'r1', status: 'running',
+      steps: [
+        { step_id: 'n1', status: 'pending', progress: { done: 3, total: 12 }, items_total: null },
+        { step_id: 'n2', status: 'pending', progress: null, items_total: null },
+      ],
+    }
+    vi.mocked(api.get).mockImplementation(async (url: string) =>
+      url.includes('/workflow-runs/') ? { data: { data: run } } : { data: { data: [] } })
+    const steps: WorkflowStep[] = [
+      { id: 'n1', type: 'sm_shifts', config: {}, position: { x: 0, y: 180 }, next: [{ target: 'n2' }] },
+      { id: 'n2', type: 'email', config: {}, position: { x: 220, y: 180 } },
+    ]
+    const { result } = renderHook(
+      () => useWorkflowEditor({ workflow: wf(steps), onSave: vi.fn(), initialRunId: 'r1' }), { wrapper })
+    await waitFor(() => {
+      const n1 = result.current.nodesWithFirst.find(n => n.id === 'n1')
+      const n2 = result.current.nodesWithFirst.find(n => n.id === 'n2')
+      expect(n1?.data).toMatchObject({ status: 'running', isRunning: true, progress: { done: 3, total: 12 } })
+      expect(n2?.data).toMatchObject({ status: 'pending' })
+    })
+  })
+})
+
 describe('useWorkflowEditor · handleNodeRun', () => {
   it('a candidates node test-step calls the generic /workflows/test-module route with module_type and config', async () => {
     const { result } = setup([

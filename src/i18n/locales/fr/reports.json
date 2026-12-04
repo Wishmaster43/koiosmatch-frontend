@@ -375,6 +375,12 @@
       "range": "Période"
     },
     "drawer": {
+      "shifts": "Missions",
+      "schedules": "Missions planifiées",
+      "customers": "Clients",
+      "vacancies": "Postes",
+      "applications": "Candidatures",
+      "records": "Enregistrements",
       "startedColon": "Démarré :",
       "candidates": "Candidats",
       "candidate": "Candidat",

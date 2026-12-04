@@ -9,7 +9,7 @@ import api from '@/lib/api'
 import { resolveWorkflowBaseURL } from '@/lib/workflowApi'
 import { useTranslation } from 'react-i18next'
 import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
-import { Zap, Clock, Users } from 'lucide-react'
+import { Zap, Clock } from 'lucide-react'
 import { formatDT, formatDuration, StatusBadge, DryRunBanner } from './runFormat'
 // GETALLEN-1: formatDuration's own seconds path is locale-aware — pass the active locale.
 import { useLocale } from '@/lib/datetime'
@@ -23,6 +23,8 @@ import RunLineage from './RunLineage'
 import { StopRunButton, CANCELLABLE } from '@/components/layout/workflow/runControl'
 import { GroupLabel, Mono, Caption } from '@/components/ui/typography'
 import ReportStatStrip from './ReportStatStrip'
+import { runSubjectTile } from './runSubjectTile'
+import { formatNumber } from '@/lib/formatters'
 import CopyIconButton from '@/components/ui/CopyIconButton'
 import type { RunRow } from '@/types/reports'
 
@@ -140,6 +142,9 @@ export default function RunDetailDrawer({ run, onClose, zIndex }: {
     </div>
   )
 
+  // RUN-COUNT-LABEL-1: label + value + icon of the count tile, from the run's start step.
+  const subjectTile = runSubjectTile(shown, shown.step_results ?? shown.steps ?? [], t)
+
   // Header icon: Zap workflow icon.
   const headerIcon = <Zap size={15} color="var(--color-primary)" />
 
@@ -153,7 +158,8 @@ export default function RunDetailDrawer({ run, onClose, zIndex }: {
       {/* Metrics */}
       <ReportStatStrip cellPadding="10px 0" style={{ borderBottom: '1px solid var(--border)', margin: '-16px -20px 20px -20px', paddingLeft: 20, paddingRight: 20 }}
         items={[
-          { label: t('runs.drawer.candidates'), value: shown.candidates_count ?? shown.candidates ?? '—', icon: Users },
+          // RUN-COUNT-LABEL-1: the count is named after the start module's entity (shared helper).
+          { label: subjectTile.label, value: typeof subjectTile.value === 'number' ? formatNumber(subjectTile.value, locale) : subjectTile.value, icon: subjectTile.Icon },
           { label: t('runs.drawer.duration'),   value: formatDuration(shown.duration_ms ?? shown.duration, locale), icon: Clock },
         ]} />
 
