@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next'
 import { useRightPanel } from '@/context/RightPanelContext'
 import api, { unwrapList } from '@/lib/api'
 import ErrorBanner from '@/components/ui/ErrorBanner'
-import { isAbortError } from '@/lib/abortError'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import CustomersTable from './CustomersTable'
 import InsightsRow from '@/components/insights/InsightsRow'
 import { SmPaginationBar } from './SmPaginationBar'
@@ -50,16 +51,13 @@ const mapCustomer = (c: RawCustomer): SmCustomerRow => ({
   created:        c.created_at ?? c.created ?? '',
 })
 
+const EMPTY_ROWS: SmCustomerRow[] = []
+
 export default function CustomersPage() {
   // Shared form/table copy with the native customer entity.
   const { t } = useTranslation('customers')
   const { registerFilters, unregisterFilters } = useRightPanel()
 
-  const [customers, setCustomers] = useState<SmCustomerRow[]>([])
-  const [loading,   setLoading]   = useState(true)
-  const [error,     setError]     = useState<string | null>(null)
-  const [lastPage,  setLastPage]  = useState(1)
-  const [total,     setTotal]     = useState(0)
   const [selected,  setSelected]  = useState<SmCustomerRow | null>(null)
   const [page,      setPage]      = useState(1)
   const [pageSize,  setPageSize]  = useState(25)
@@ -69,24 +67,20 @@ export default function CustomersPage() {
   const [selectedAM,     setSelectedAM]     = useState<string[]>([])
   const [selectedCity,   setSelectedCity]   = useState<string[]>([])
 
-  // Fetch this page from the Shiftmanager mirror endpoint on page/size change; an aborted stale request is swallowed, not surfaced as an error.
-  useEffect(() => {
-    const ctrl = new AbortController()
-    setLoading(true)
-    setError(null)
-    api.get('/sm_customers', { params: { page, per_page: pageSize }, signal: ctrl.signal })
-      .then(res => {
-        const { rows, total: rowTotal, lastPage: rowLastPage } = unwrapList<RawCustomer>(res)
-        setCustomers(rows.map(mapCustomer)); setTotal(rowTotal); setLastPage(rowLastPage)
-      })
-      .catch(err => {
-        if (isAbortError(err)) return
-        setError(t('page.loadError'))
-        setCustomers([]); setTotal(0); setLastPage(1)
-      })
-      .finally(() => { if (!ctrl.signal.aborted) setLoading(false) })
-    return () => ctrl.abort()
-  }, [page, pageSize, t])
+  // LIVE-DATA-1: the page lives in react-query under ['sm_customers', page, pageSize]; a sync invalidates the prefix.
+  const query = useQuery({
+    queryKey: ['sm_customers', page, pageSize],
+    queryFn: async ({ signal }) => {
+      const res = await api.get('/sm_customers', { params: { page, per_page: pageSize }, signal })
+      const { rows, total: rowTotal, lastPage: rowLastPage } = unwrapList<RawCustomer>(res)
+      return { rows: rows.map(mapCustomer), total: rowTotal, lastPage: rowLastPage }
+    },
+  }, queryClient)
+  const customers = query.data?.rows ?? EMPTY_ROWS
+  const total     = query.data?.total ?? 0
+  const lastPage  = query.data?.lastPage ?? 1
+  const loading   = query.isPending
+  const error     = query.isError ? t('page.loadError') : null
 
   // ── Filter option lists ──
   const optsFrom = (values: string[]) => {

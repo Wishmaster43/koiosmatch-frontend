@@ -9,13 +9,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import type { ListResult } from '@/types/api'
+import { queryClient } from '@/lib/queryClient'
 import { useOutreachArchivedCampaigns } from './useOutreachArchivedCampaigns'
 import { listCampaigns } from '../data/outreachApi'
 import type { Campaign } from './useOutreachCampaigns'
 
 vi.mock('../data/outreachApi', () => ({ listCampaigns: vi.fn() }))
 
-afterEach(() => vi.clearAllMocks())
+// The hook shares the app's singleton client: clear it between tests.
+afterEach(() => { vi.clearAllMocks(); queryClient.clear() })
 
 // Builds a well-formed listCampaigns() resolution (mirrors unwrapList's shape).
 const listResult = (rows: Campaign[]): ListResult<Campaign> =>
@@ -36,10 +38,9 @@ describe('useOutreachArchivedCampaigns · loading -> success', () => {
     const rows: Campaign[] = [{ id: 'a1', name: 'Oude bellijst', archived: true }]
     vi.mocked(listCampaigns).mockResolvedValue(listResult(rows))
     const { result } = renderHook(() => useOutreachArchivedCampaigns(true, false))
-    // The effect sets loading synchronously, before the (async) fetch resolves.
-    expect(result.current.archLoading).toBe(true)
+    await waitFor(() => expect(result.current.archLoading).toBe(true))
     await waitFor(() => expect(result.current.archLoading).toBe(false))
-    expect(listCampaigns).toHaveBeenCalledWith({ archived: 1 })
+    expect(listCampaigns).toHaveBeenCalledWith({ archived: 1 }, expect.anything())
     expect(result.current.archived).toEqual(rows)
     expect(result.current.archError).toBe(false)
   })
@@ -55,30 +56,15 @@ describe('useOutreachArchivedCampaigns · error state', () => {
   })
 })
 
-describe('useOutreachArchivedCampaigns · stale response never wins', () => {
-  it('discards a late response from a superseded effect run once refetchArchived starts a newer one', async () => {
-    // Deferred promises resolved by hand, in whatever order we choose — proves the
-    // OLD run's response can arrive AFTER the newer one and still lose, instead of
-    // relying on timing.
-    const deferreds: Array<{ resolve: (v: ListResult<Campaign>) => void }> = []
-    vi.mocked(listCampaigns).mockImplementation(() => new Promise((resolve) => { deferreds.push({ resolve }) }))
-
+describe('useOutreachArchivedCampaigns · refetchArchived', () => {
+  it('issues a second GET and swaps in the fresh rows (react-query dedupes an in-flight request)', async () => {
+    vi.mocked(listCampaigns).mockResolvedValueOnce(listResult([{ id: 'old' }])).mockResolvedValueOnce(listResult([{ id: 'fresh' }]))
     const { result } = renderHook(() => useOutreachArchivedCampaigns(true, false))
-    await waitFor(() => expect(deferreds).toHaveLength(1))
+    await waitFor(() => expect(result.current.archived).toEqual([{ id: 'old' }]))
 
-    // Bump `tick` before the first fetch ever resolves — the effect's cleanup runs
-    // (alive=false for run #1) and a fresh run #2 starts (alive=true).
     act(() => { result.current.refetchArchived() })
-    await waitFor(() => expect(deferreds).toHaveLength(2))
-
-    // Run #2's (fresh) response arrives first and wins.
-    act(() => { deferreds[1].resolve(listResult([{ id: 'fresh' }])) })
     await waitFor(() => expect(result.current.archived).toEqual([{ id: 'fresh' }]))
-
-    // Run #1's (stale) response arrives late — must NOT overwrite the fresh state.
-    act(() => { deferreds[0].resolve(listResult([{ id: 'stale' }])) })
-    await Promise.resolve()
-    expect(result.current.archived).toEqual([{ id: 'fresh' }])
+    expect(listCampaigns).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -99,6 +85,16 @@ describe('useOutreachArchivedCampaigns · removeArchived optimistic drop', () =>
     await waitFor(() => expect(result.current.archived).toHaveLength(2))
 
     act(() => { result.current.removeArchived('a1') })
-    expect(result.current.archived).toEqual([{ id: 'a2' }])
+    await waitFor(() => expect(result.current.archived).toEqual([{ id: 'a2' }]))
+  })
+})
+
+describe('useOutreachArchivedCampaigns · trash view request', () => {
+  it('requests archived=1 for the trash view too and keeps its own cache key', async () => {
+    vi.mocked(listCampaigns).mockResolvedValue(listResult([{ id: 't1' }]))
+    const { result } = renderHook(() => useOutreachArchivedCampaigns(false, true))
+    await waitFor(() => expect(result.current.archived).toEqual([{ id: 't1' }]))
+    expect(listCampaigns).toHaveBeenCalledWith({ archived: 1 }, expect.anything())
+    expect(queryClient.getQueryData(['outreach-campaigns', 'archived', true])).toEqual([{ id: 't1' }])
   })
 })

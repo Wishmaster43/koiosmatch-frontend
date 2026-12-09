@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
 import type { ChangeEvent } from 'react'
 import api, { unwrap, unwrapList } from '@/lib/api'
+import { queryClient } from '@/lib/queryClient'
 import { notifyError, notifySuccess } from '@/lib/notify'
 import Slider from '@/components/ui/Slider'
 import CreatableSelect from '@/components/ui/CreatableSelect'
@@ -83,6 +84,9 @@ function MiniWeightBars({ weights }: { weights: Weights }) {
 }
 
 // Match-weight template CRUD, rendering each dimension's weight as the small dot-bar built above.
+// LIVE-DATA-1: the vacancy drawer's template picker reads this key; refetch it after every write.
+const refreshTemplateConsumers = () => { void queryClient.invalidateQueries({ queryKey: ['match-weight-templates'] }) }
+
 export default function MatchTemplatesSettings() {
   const { t } = useTranslation(['settings', 'vacancies'])
   const dimLabel = (d: Dimension) => t(`vacancies:matching.dim.${d}`)
@@ -129,6 +133,7 @@ export default function MatchTemplatesSettings() {
       const payload = { name, weights: newForm.weights, contract_types: newForm.contract_types, function_title: newForm.function_title.trim() || null }
       const res = await api.post('/settings/match-weight-templates', payload)
       setTemplates(p => [...p, unwrap<MatchTemplate>(res)])
+      refreshTemplateConsumers()
       setNewForm({ name: '', weights: buildWeights(), contract_types: [], function_title: '' })
       setAdding(false)
     } catch {
@@ -148,12 +153,14 @@ export default function MatchTemplatesSettings() {
       const res = await api.patch(`/settings/match-weight-templates/${tpl.id}`, payload)
       const updated = unwrap<MatchTemplate>(res)
       setTemplates(p => p.map(x => x.id === tpl.id ? updated : x))
+      refreshTemplateConsumers()
       setExpanded(null)
       const linked = updated.linked_vacancies_count ?? 0
       if (linked > 0) {
         confirm(t('matchTemplatesSettings.applyPrompt', { count: linked }), async () => {
           const applyRes = await api.post(`/settings/match-weight-templates/${tpl.id}/apply`, { all_linked: true })
           const { applied = [], skipped = [] } = (applyRes.data ?? {}) as { applied?: unknown[]; skipped?: unknown[] }
+          refreshTemplateConsumers()
           notifySuccess(t('matchTemplatesSettings.applyResult', { applied: applied.length, skipped: skipped.length }))
         })
       }
@@ -170,6 +177,7 @@ export default function MatchTemplatesSettings() {
       try {
         await api.delete(`/settings/match-weight-templates/${tpl.id}`)
         setTemplates(p => p.filter(x => x.id !== tpl.id))
+        refreshTemplateConsumers()
         if (expanded === tpl.id) setExpanded(null)
       } catch (e) {
         if ((e as { response?: { status?: number } })?.response?.status === 409) {

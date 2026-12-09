@@ -7,7 +7,9 @@
  * that vanished on refetch — a false success, §3).
  */
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import api from '@/lib/api'
+import { queryClient } from '@/lib/queryClient'
 import i18n from '@/i18n'
 import CustomersPage from './CustomersPage'
 
@@ -27,6 +29,8 @@ vi.mock('@/context/RightPanelContext', () => ({
   useRightPanel: () => ({ registerFilters: vi.fn(), unregisterFilters: vi.fn() }),
 }))
 
+afterEach(() => { queryClient.clear() })
+
 describe('shiftmanager/CustomersPage · geen aanmaakknop (spiegelpagina)', () => {
   // Danny 31-07: the trigger is gone. This page mirrors ShiftManager — /sm_customers has
   // GET and /sync only — so a customer is created THERE or on the native Koios customers
@@ -37,5 +41,16 @@ describe('shiftmanager/CustomersPage · geen aanmaakknop (spiegelpagina)', () =>
     render(<CustomersPage />)
     await screen.findByText('Zorggroep Noord')
     expect(screen.queryByRole('button', { name: `+ ${ct('page.add')}` })).not.toBeInTheDocument()
+  })
+})
+
+describe('shiftmanager/CustomersPage · LIVE-DATA-1', () => {
+  it('GETs /sm_customers with page params and a signal, and shows refetched rows after invalidation', async () => {
+    render(<CustomersPage />)
+    await screen.findByText('Zorggroep Noord')
+    expect(api.get).toHaveBeenCalledWith('/sm_customers', expect.objectContaining({ params: { page: 1, per_page: 25 }, signal: expect.anything() }))
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { data: [{ id: 'cust-2', name: 'Havenbedrijf West', status: 'actief', city: 'Breda' }], meta: { total: 1, last_page: 1 } } })
+    await queryClient.invalidateQueries({ queryKey: ['sm_customers'] })
+    await screen.findByText('Havenbedrijf West')
   })
 })

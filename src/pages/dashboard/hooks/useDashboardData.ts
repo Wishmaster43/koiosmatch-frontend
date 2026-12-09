@@ -18,11 +18,15 @@
  * fetches and the /applications/stats attention feed were dropped — nothing
  * renders from them any more (§8 never fetch what nothing renders).
  */
-import { useEffect, useState, useCallback } from 'react'
+import { useCallback } from 'react'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import { unwrap } from '@/lib/api'
 import { heavyGet } from '@/lib/heavyGet'
-import { isAbortError } from '@/lib/abortError'
 import type { Id } from '@/types/common'
+
+// Shared key prefix of every dashboard payload (LIVE-DATA-1: a sync or mutation invalidates by this prefix).
+export const DASHBOARD_KEY = ['dashboard'] as const
 
 // Loose server shapes — the dashboard reads defensively (mirrors the old inline types).
 export interface DashboardServerState<Stats, Opp, Dash, Charts> {
@@ -43,55 +47,46 @@ export function useDashboardData<Stats, Opp, Dash, Charts>({ tenantId, filterPar
   // change is fine: the effect keys on its serialised form to avoid loops.
   filterParams: Record<string, unknown>
 }): DashboardServerState<Stats, Opp, Dash, Charts> {
-  const [stats, setStats] = useState<Stats | null>(null)
-  const [opp,   setOpp]   = useState<Opp | null>(null)
-  const [dash,  setDash]  = useState<Dash | null>(null)
-  const [dashCharts, setDashCharts] = useState<Charts | null>(null)
-  // Per-feed loading/error for the two critical requests, combined below.
-  const [statsLoading, setStatsLoading] = useState(true)
-  const [statsError,   setStatsError]   = useState(false)
-  const [dashLoading,  setDashLoading]  = useState(true)
-  const [dashError,    setDashError]    = useState(false)
-  // Bumping this re-runs every effect below — the "retry" the error notice offers.
-  const [retryKey, setRetryKey] = useState(0)
-  const retry = useCallback(() => setRetryKey(k => k + 1), [])
-
-  // Distributions: /candidates/stats is critical (tracked loading/error);
-  // /opportunities/stats stays best-effort.
-  useEffect(() => {
-    const ctrl = new AbortController()
-    setStatsLoading(true); setStatsError(false)
-    heavyGet('/candidates/stats', { signal: ctrl.signal })
-      .then(r => setStats((unwrap<Stats>(r)) ?? null))
-      .catch(err => { if (!isAbortError(err)) setStatsError(true) })
-      .finally(() => { if (!ctrl.signal.aborted) setStatsLoading(false) })
-    heavyGet('/opportunities/stats', { signal: ctrl.signal })
-      .then(r => setOpp((unwrap<Opp>(r)) ?? null)).catch(() => setOpp(null))
-    return () => ctrl.abort()
-  }, [tenantId, retryKey])
-
-  // Summary + charts — refetched whenever a topbar filter changes (serialised key).
-  // /dashboard is critical (tracked loading/error) and now carries the server-
-  // computed `kpis` block (K-168); /dashboard/charts (dedicated out-timeseries +
-  // net feed) stays fail-soft when absent.
+  // LIVE-DATA-1: the four payloads live in react-query (global staleTime + refetch on focus); no retry, as before.
+  // Critical feeds surface a real error; the two enrichment feeds stay fail-soft (null on failure).
   const filterKey = JSON.stringify(filterParams)
-  // Refetch the summary + charts whenever the serialised filter key changes;
-  // abort in-flight requests on cleanup so a stale filter's response never wins.
-  useEffect(() => {
-    const ctrl = new AbortController()
-    const params = JSON.parse(filterKey) as Record<string, unknown>
-    setDashLoading(true); setDashError(false)
-    heavyGet('/dashboard', { params, signal: ctrl.signal })
-      .then(r => setDash((r.data as Dash) ?? null))
-      .catch(err => { if (!isAbortError(err)) setDashError(true) })
-      .finally(() => { if (!ctrl.signal.aborted) setDashLoading(false) })
-    heavyGet('/dashboard/charts', { params, signal: ctrl.signal })
-      .then(r => setDashCharts((unwrap<Charts>(r)) ?? null)).catch(() => setDashCharts(null))
-    return () => ctrl.abort()
-  }, [tenantId, filterKey, retryKey])
+  const params = filterParams
+  const statsQ = useQuery({
+    queryKey: [...DASHBOARD_KEY, 'candidate-stats', tenantId ?? null],
+    queryFn: async ({ signal }) => unwrap<Stats>(await heavyGet('/candidates/stats', { signal })) ?? null,
+    retry: false,
+  }, queryClient)
+  const oppQ = useQuery({
+    queryKey: [...DASHBOARD_KEY, 'opportunity-stats', tenantId ?? null],
+    queryFn: async ({ signal }) => {
+      try { return unwrap<Opp>(await heavyGet('/opportunities/stats', { signal })) ?? null } catch (err) { if (signal.aborted) throw err; return null }
+    },
+    retry: false,
+  }, queryClient)
+  const dashQ = useQuery({
+    queryKey: [...DASHBOARD_KEY, 'summary', tenantId ?? null, filterKey],
+    queryFn: async ({ signal }) => ((await heavyGet('/dashboard', { params, signal })).data as Dash) ?? null,
+    retry: false,
+    placeholderData: keepPreviousData,
+  }, queryClient)
+  const chartsQ = useQuery({
+    queryKey: [...DASHBOARD_KEY, 'charts', tenantId ?? null, filterKey],
+    queryFn: async ({ signal }) => {
+      try { return unwrap<Charts>(await heavyGet('/dashboard/charts', { params, signal })) ?? null } catch (err) { if (signal.aborted) throw err; return null }
+    },
+    retry: false,
+    placeholderData: keepPreviousData,
+  }, queryClient)
+
+  // The "retry" the error notice offers: refetch every payload.
+  const retry = useCallback(() => {
+    void statsQ.refetch(); void oppQ.refetch(); void dashQ.refetch(); void chartsQ.refetch()
+  }, [statsQ, oppQ, dashQ, chartsQ])
 
   return {
-    stats, opp, dash, dashCharts,
-    loading: statsLoading || dashLoading, error: statsError || dashError, retry,
+    stats: statsQ.data ?? null, opp: oppQ.data ?? null, dash: dashQ.data ?? null, dashCharts: chartsQ.data ?? null,
+    // A filter change shows placeholder data, which still counts as loading for the critical summary.
+    loading: statsQ.isPending || dashQ.isPending || dashQ.isPlaceholderData,
+    error: statsQ.isError || dashQ.isError, retry,
   }
 }

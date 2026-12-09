@@ -26,6 +26,7 @@ import SaveableSectionHeader from '@/components/ui/SaveableSectionHeader'
 import SelectMenu from '@/components/ui/SelectMenu'
 import { PageTitle, SectionTitle, Mono, PageSubtitle } from '@/components/ui/typography'
 import { useQuery } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import CatalogSection from './CatalogSection'
 import { SETTINGS_MAX_W_WIDE } from '@/pages/settings/components/settingsMetrics'
 import { useTimedFlag } from '@/hooks/useTimedFlag'
@@ -95,6 +96,8 @@ export default function VacancyMatchingSettings() {
     setSaving(true)
     try {
       await api.put('/settings/matching', { strictness: LEVELS[level] })
+      // LIVE-DATA-1: readers of the shared matching row (approval badge) refetch at once.
+      void queryClient.invalidateQueries({ queryKey: ['settings', 'matching'] })
       await saveSettingsKeys({ vacancy_leads_notify_mode: leadsNotifyMode, vacancy_leads_notify_role: leadsNotifyRole })
       flashSaved()
     } catch { notifyError(t('statusList.saveFailed')) } finally { setSaving(false) }

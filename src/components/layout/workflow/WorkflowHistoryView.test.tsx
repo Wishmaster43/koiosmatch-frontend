@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { queryClient } from '@/lib/queryClient'
 import api from '@/lib/api'
 import WorkflowHistoryView from './WorkflowHistoryView'
 
@@ -30,7 +31,8 @@ const run = { id: 1, status: 'success', started_at: '2026-06-23T10:00:00Z', trig
 describe('WorkflowHistoryView', () => {
   // Braces are load-bearing: mockReset() returns the mock, and a function returned
   // from beforeEach becomes a vitest cleanup hook that CALLS it argless (VACTAB-TEST-1).
-  beforeEach(() => { vi.mocked(api.get).mockReset(); activeI18n.language = 'nl' })
+  beforeEach(() => { vi.mocked(api.get).mockReset(); queryClient.clear(); activeI18n.language = 'nl' })
+  afterEach(() => vi.useRealTimers())
 
   it('shows the loading state while runs are fetching', async () => {
     // Deferred promise: assert loading, then resolve so the worker settles cleanly.
@@ -145,6 +147,7 @@ describe('WorkflowHistoryView', () => {
 // RUN-COUNT-LABEL-1 (Danny 04-12: "ik zit bij sync diensten maar zie de uitvoeringen van kandidaten???"):
 // the expanded tile names the start module's entity and, for a shifts sync, shows its real total.
 describe('WorkflowHistoryView · run count tile per start module', () => {
+  beforeEach(() => { queryClient.clear() })
   it('labels the expanded count after the start module and reads the sm_sync shift total', async () => {
     const shiftsRun = { ...run, candidates_count: 100, step_results: [
       { step_id: 's1', step_order: 1, module_type: 'sm_shifts', label: 'Shifts sync', status: 'success', output: { sm_sync: { shifts: 1194 } } },
@@ -161,7 +164,7 @@ describe('WorkflowHistoryView · run count tile per start module', () => {
 })
 
 describe('WorkflowHistoryView · vacancyId mode', () => {
-  beforeEach(() => { vi.mocked(api.get).mockReset() })
+  beforeEach(() => { vi.mocked(api.get).mockReset(); queryClient.clear() })
 
   it('requests /workflow-runs?vacancy_id= and renders a workflow column with the run\'s workflow name', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { data: [{ ...run, workflow_name: 'Leads herberekenen (één vacature)' }] } })
@@ -182,6 +185,8 @@ describe('WorkflowHistoryView · vacancyId mode', () => {
 // WORKFLOW-NAME-RAW-SCREENS-FE-1: the per-vacancy workflow column resolves the seeded name through template_key; with the
 // key-echo t and an i18n that knows the key, the resolved i18n KEY is what renders (KEY-ECHO-TEST-1).
 describe('WorkflowHistoryView · seeded workflow name (per-vacancy column)', () => {
+  beforeEach(() => { vi.mocked(api.get).mockReset(); queryClient.clear() })
+  afterEach(() => vi.useRealTimers())
   it('echoes the lookupSeeds key for an English-stored seed name and keeps a renamed run raw', async () => {
     const stub = activeI18n as { exists: () => boolean }
     stub.exists = () => true
@@ -196,5 +201,18 @@ describe('WorkflowHistoryView · seeded workflow name (per-vacancy column)', () 
     } finally {
       stub.exists = () => false
     }
+  })
+
+  it('refetches after 5 s while a run is still running, and stops once every row is terminal', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.get).mockResolvedValueOnce({ data: [{ ...run, status: 'running' }] })
+    vi.mocked(api.get).mockResolvedValue({ data: [run] })
+    render(<WorkflowHistoryView workflowId={1} />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+    expect(api.get).toHaveBeenCalledTimes(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(api.get).toHaveBeenCalledTimes(2)
+    await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
+    expect(api.get).toHaveBeenCalledTimes(2)
   })
 })

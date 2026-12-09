@@ -16,6 +16,10 @@ import type { ActionRuleDecision, ActionRuleSubject } from './actionRuleTypes'
 // shared by every hook instance so re-opening the same card never re-fetches.
 const cache = new Map<string, Promise<ActionRuleDecision>>()
 
+// Drops every cached decision after a rule write, so the next preflight asks the server again
+// (the shared promises are never aborted, only forgotten).
+export function resetActionRulesCache(): void { cache.clear() }
+
 // Stable cache key for one action×subject pair; null when the subject is empty
 // (nothing to preflight yet — e.g. a form still being filled in).
 function cacheKey(action: string, subject: ActionRuleSubject): string | null {

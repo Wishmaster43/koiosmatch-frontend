@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import api, { unwrap } from '@/lib/api'
 import { toCoord } from '@/lib/coords'
+import { pollWithBackoff } from '@/lib/pollWithBackoff'
 
 export interface GeocodeMeta {
   requestedAt: string | null
@@ -79,8 +80,6 @@ export function isGeocodePending(meta: GeocodeMeta | null | undefined, now = Dat
   return !meta.updatedAt || requested > Date.parse(meta.updatedAt)
 }
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
-
 // Polls the record's GET route with backoff after a queued geocode until the write lands (a fresh stamp, or changed coordinates), resuming on mount while a request is still open.
 export function useGeocodePoll({ fetchEndpoint, base, onLanded }: UseGeocodePollOptions): GeocodePoll {
   const [fresh, setFresh] = useState<GeocodeSnapshot | null>(null)
@@ -106,13 +105,13 @@ export function useGeocodePoll({ fetchEndpoint, base, onLanded }: UseGeocodePoll
     const generation = ++generationRef.current
     const startedFrom = baseRef.current
     setPolling(true)
+    const isAlive = () => aliveRef.current && generation === generationRef.current
     void (async () => {
-      for (const delayMs of GEOCODE_POLL_DELAYS_MS) {
-        await sleep(delayMs)
-        if (!aliveRef.current || generation !== generationRef.current) return
+      // One backoff read per delay; true once the write has landed.
+      const landedStep = async (): Promise<boolean> => {
         try {
           const next = readSnapshot(unwrap<RawGeocodeRecord>(await api.get(fetchEndpoint)))
-          if (!aliveRef.current || generation !== generationRef.current) return
+          if (!isAlive()) return false
           setFresh(prev => ({
             lat: next.lat ?? prev?.lat ?? null,
             lng: next.lng ?? prev?.lng ?? null,
@@ -122,16 +121,15 @@ export function useGeocodePoll({ fetchEndpoint, base, onLanded }: UseGeocodePoll
           const landed = next.geocode?.updatedAt
             ? next.geocode.updatedAt !== (startedFrom.geocode?.updatedAt ?? null)
             : next.lat != null && next.lng != null && (next.lat !== startedFrom.lat || next.lng !== startedFrom.lng)
-          if (landed) {
-            onLandedRef.current?.(next)
-            setPolling(false)
-            return
-          }
+          if (landed) onLandedRef.current?.(next)
+          return landed
         } catch {
           // A failed read keeps the last-known values; the trigger already reported "started".
+          return false
         }
       }
-      setPolling(false)
+      await pollWithBackoff(GEOCODE_POLL_DELAYS_MS, landedStep, isAlive)
+      if (isAlive()) setPolling(false)
     })()
   }, [fetchEndpoint])
 

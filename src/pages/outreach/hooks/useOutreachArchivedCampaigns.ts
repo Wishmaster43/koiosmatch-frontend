@@ -8,31 +8,27 @@
  * true onlyTrashed filter (mirrors tasks), so the archived list comes
  * straight from the server — no client-side subtraction against the active ids.
  */
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient as appQueryClient } from '@/lib/queryClient'
 import { listCampaigns } from '../data/outreachApi'
 import type { Campaign } from './useOutreachCampaigns'
 
-// Fetches the soft-deleted campaigns while either the archived or trash view
-// is open, refetching whenever `refetchArchived()` bumps the internal tick
-// (e.g. after a mark/unmark elsewhere on the page, TRASH-OVERAL-2).
-export function useOutreachArchivedCampaigns(showArchived: boolean, showTrash: boolean) {
-  const [archivedRaw, setArchivedRaw] = useState<Campaign[]>([])
-  const [archLoading, setArchLoading] = useState(false)
-  const [archError, setArchError] = useState(false)
-  const [tick, setTick] = useState(0)
+// LIVE-DATA-1: stable key of the soft-deleted campaign list (archived and trash views).
+export const OUTREACH_ARCHIVED_KEY = ['outreach-campaigns', 'archived'] as const
+const EMPTY: Campaign[] = []
 
-  // Lazily fetch the soft-deleted campaigns only once the archived/trash view is
-  // opened; `tick` bumps to refetch after a mark/unmark elsewhere on the page.
-  useEffect(() => {
-    if (!showArchived && !showTrash) return
-    let alive = true
-    setArchLoading(true); setArchError(false)
-    listCampaigns({ archived: 1 })
-      .then((res) => { if (alive) setArchivedRaw((res.rows as Campaign[]) ?? []) })
-      .catch(() => { if (alive) setArchError(true) })
-      .finally(() => { if (alive) setArchLoading(false) })
-    return () => { alive = false }
-  }, [showArchived, showTrash, tick])
+// Fetches the soft-deleted campaigns while either the archived or trash view
+// is open; `refetchArchived()` refetches after a mark/unmark elsewhere (TRASH-OVERAL-2).
+export function useOutreachArchivedCampaigns(showArchived: boolean, showTrash: boolean) {
+  const key = [...OUTREACH_ARCHIVED_KEY, showTrash]
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async ({ signal }) => ((await listCampaigns({ archived: 1 }, signal)).rows as Campaign[]) ?? EMPTY,
+    enabled: showArchived || showTrash,
+  }, appQueryClient)
+  const archivedRaw = query.data ?? EMPTY
+  const archLoading = query.isFetching && (showArchived || showTrash)
+  const archError = query.isError
 
   // Soft-deleted rows, exactly as the server returned them (each already carries
   // `archived`/`deleted_at`/`lifecycle` from OutreachCampaignResource). Tolerant
@@ -41,11 +37,11 @@ export function useOutreachArchivedCampaigns(showArchived: boolean, showTrash: b
 
   // Enkelstuks-sweep restore (BE 9170e40): drop the restored row from the
   // archived list optimistically, instead of waiting on a full refetch.
-  const removeArchived = (id: string) => setArchivedRaw((prev) => prev.filter((c) => c.id !== id))
+  const removeArchived = (id: string) => appQueryClient.setQueryData<Campaign[]>(key, (prev) => (prev ?? EMPTY).filter((c) => c.id !== id))
 
   return {
     archived: archivedRaw, archLoading, archError, lifecycleOf,
-    refetchArchived: () => setTick((v) => v + 1),
+    refetchArchived: () => { void query.refetch() },
     removeArchived,
   }
 }

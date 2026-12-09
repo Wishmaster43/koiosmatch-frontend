@@ -4,15 +4,15 @@
  * + filtered + sorted rows and the status options. The UI filter state (month,
  * search, statuses, sort) is owned by the component and passed in.
  */
-import { useState, useEffect, useMemo, useReducer } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import { useAuth }            from '@/context/AuthContext'
 import api                    from '@/lib/api'
 import { useDefaultPageSize } from '@/lib/usePageSize'
 import type { OrderRow, EnrichedOrderRow } from '@/types/shiftmanager'
 
-// The request lifecycle held by the reducer (replaced wholesale per dispatch).
-// `error` carries a failed fetch so the UI never renders it as the ordinary empty state (§3).
-interface OrdersState { rows: OrderRow[]; loading: boolean; total: number; lastPage: number; error: boolean }
+const EMPTY_ORDERS: OrderRow[] = []
 
 // Data layer for OrdersTable: server paging + row loading, plus the derived
 // enrich/filter/sort pipeline over the loaded page (see file docblock above).
@@ -25,43 +25,35 @@ export function useOrdersTable({ selectedMonth, search, selectedStatuses, sort }
   const defaultPageSize = useDefaultPageSize()
   const { refreshUser } = useAuth() ?? {}
 
-  const [{ rows, loading, total, lastPage, error }, dispatch] = useReducer(
-    (_: OrdersState, a: OrdersState) => a,
-    { rows: [], loading: true, total: 0, lastPage: 1, error: false } as OrdersState
-  )
   const [page,     setPage]     = useState(1)
   const [pageSize, setPageSize] = useState(defaultPageSize)
 
   // Reset to the first page when the month or page size changes.
   useEffect(() => { setPage(1) }, [selectedMonth, pageSize])
 
-  // Load the rows for the current month/page/size. The alive guard (§9, audit
-  // r2-context-sm-4) drops a slower earlier response so fast paging can never let a
-  // stale page overwrite the one the user is looking at.
-  useEffect(() => {
-    let alive = true
-    dispatch({ rows: [], loading: true, total: 0, lastPage: 1, error: false })
-    api.get('/sm_reports/shifts-per-month/detail', {
-      params: {
-        ...(selectedMonth ? { month: selectedMonth } : {}),
-        metric: 'total', per_page: pageSize, page,
-      },
-    })
-      .then(res => {
-        if (!alive) return
-        const body = res.data
-        dispatch({
-          rows:     body?.data ?? (Array.isArray(body) ? body : []),
-          loading:  false,
-          total:    body?.meta?.total ?? body?.total ?? 0,
-          lastPage: body?.meta?.last_page ?? body?.last_page ?? 1,
-          error:    false,
-        })
+  // LIVE-DATA-1: the page lives in react-query under ['sm_orders', month, page, size]; a sync invalidates the prefix.
+  // react-query drops a slower earlier response, so fast paging never shows a stale page; a failure is a real error, never the empty state (§3).
+  const query = useQuery({
+    queryKey: ['sm_orders', selectedMonth, page, pageSize],
+    queryFn: async ({ signal }) => {
+      const res = await api.get('/sm_reports/shifts-per-month/detail', {
+        params: { ...(selectedMonth ? { month: selectedMonth } : {}), metric: 'total', per_page: pageSize, page },
+        signal,
       })
-      // A failed fetch is a real error, never the ordinary empty state (§3 four UI states).
-      .catch(() => { if (alive) dispatch({ rows: [], loading: false, total: 0, lastPage: 1, error: true }) })
-    return () => { alive = false }
-  }, [selectedMonth, page, pageSize])
+      const body = res.data
+      return {
+        rows:     (body?.data ?? (Array.isArray(body) ? body : [])) as OrderRow[],
+        total:    (body?.meta?.total ?? body?.total ?? 0) as number,
+        lastPage: (body?.meta?.last_page ?? body?.last_page ?? 1) as number,
+      }
+    },
+    retry: false,
+  }, queryClient)
+  const rows     = query.data?.rows ?? EMPTY_ORDERS
+  const total    = query.data?.total ?? 0
+  const lastPage = query.data?.lastPage ?? 1
+  const loading  = query.isPending
+  const error    = query.isError
 
   // Persist the chosen page size on the user profile.
   const handlePageSizeChange = async (newSize: number) => {

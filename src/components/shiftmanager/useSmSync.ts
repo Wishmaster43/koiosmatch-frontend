@@ -10,9 +10,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
+import { invalidateSmData } from './invalidateSmData'
 
-// Backoff schedule for re-checking sync-sources after a queued sync — ~2.5 minutes total.
-const SYNC_POLL_DELAYS_MS = [5000, 5000, 10000, 15000, 20000, 30000, 30000, 30000]
+// Backoff schedule for re-checking sync-sources after a queued sync: 145 s of steps plus a slow 3 x 60 s tail = 325 s total.
+const SYNC_POLL_DELAYS_MS = [5000, 5000, 10000, 15000, 20000, 30000, 30000, 30000, 60000, 60000, 60000]
 
 export type SmSyncScope = 'all' | 'candidates' | 'customers' | 'shifts'
 export type SmSyncResult =
@@ -62,7 +63,7 @@ export function useSmSync() {
         await queryClient.invalidateQueries({ queryKey: ['dashboard', 'sync-sources'] })
         if (generationRef.current !== generation) return
         const after = JSON.stringify(queryClient.getQueryData(['dashboard', 'sync-sources']) ?? null)
-        if (after !== before) { setAwaitingSnapshot(false); return } // landed — the dashboard/last-sync readers pick up the fresh data on their own
+        if (after !== before) { setAwaitingSnapshot(false); await invalidateSmData(queryClient); return } // landed: refresh every Shiftmanager-fed reader
         pollUntilLandedRef.current(generation, before, step + 1)
       }, SYNC_POLL_DELAYS_MS[step])
     }
@@ -83,7 +84,7 @@ export function useSmSync() {
       // out, or the next sync call resets it — a repeat click while this is true
       // never re-queues the job.
       setAwaitingSnapshot(true)
-      await queryClient.invalidateQueries({ queryKey: ['dashboard', 'sync-sources'] })
+      await invalidateSmData(queryClient)
       pollUntilLandedRef.current(generationRef.current, before, 0)
     } catch (err) {
       const e = err as { response?: { status?: number; data?: { retry_after?: number; code?: string } } }

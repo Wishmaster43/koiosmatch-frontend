@@ -12,6 +12,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import api from '@/lib/api'
+import * as preflight from '@/components/actionrules/useActionRulePreflight'
 import ActionRulesSettings from './ActionRulesSettings'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -195,6 +196,7 @@ describe('ActionRulesSettings', () => {
     const savedMatrix = fullDefaultMatrix().map((r) =>
       r.action === 'application.create' && r.condition === 'blacklist' ? { ...r, effect: 'allow' } : r)
     ;(api.put as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { data: savedMatrix } })
+    const resetSpy = vi.spyOn(preflight, 'resetActionRulesCache')
     const user = userEvent.setup()
     renderPage()
     await waitFor(() => expect(screen.getByText(st('actionRules.title'))).toBeInTheDocument())
@@ -209,6 +211,8 @@ describe('ActionRulesSettings', () => {
       rules: [{ action: 'application.create', condition: 'blacklist', effect: 'allow' }],
     }))
     await waitFor(() => expect(screen.queryByText(st('actionRules.saveBar.dirtyCount', { count: 1 }))).not.toBeInTheDocument())
+    // LIVE-DATA-1: the preflight cache is reset after the PUT resolved.
+    expect(resetSpy).toHaveBeenCalledTimes(1)
   })
 
   it('reset-all reverts every non-locked cell to default after confirm', async () => {

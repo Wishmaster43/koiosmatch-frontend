@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { useWorkflowDisplayName } from '@/lib/useWorkflowDisplayName'
 import { History, Play, Clock as ClockIcon, ChevronRight, ChevronDown, Clock } from 'lucide-react'
 import { useReportList } from '@/components/reports/useReportList'
+import { TERMINAL } from './useWorkflowRun'
 import { resolveWorkflowBaseURL } from '@/lib/workflowApi'
 import { useDateFormat, useLocale } from '@/lib/datetime'
 import { formatNumber } from '@/lib/formatters'
@@ -26,6 +27,9 @@ import ErrorBanner from '@/components/ui/ErrorBanner'
 import RunStepList from '@/components/reports/RunStepList'
 import type { RunRow } from '@/types/reports'
 import Spinner from '@/components/ui/Spinner'
+
+// Refresh cadence while a listed run is still pending, running or waiting.
+const RUN_REFRESH_MS = 5000
 
 // Table cells need the raw style IDENTITY (captionStyle/bodyTextStyle), not the
 // <Caption>/<BodyText> components — a <th>/<td> must stay a real table cell
@@ -60,7 +64,9 @@ export default function WorkflowHistoryView({ workflowId, vacancyId, initialRun 
     workflowId != null ? `/workflows/${workflowId}/runs?per_page=25`
       : vacancyId != null ? `/workflow-runs?vacancy_id=${encodeURIComponent(String(vacancyId))}&per_page=25`
       : '/workflow-runs?per_page=25',
-    resolveWorkflowBaseURL()
+    resolveWorkflowBaseURL(),
+    // LIVE-DATA-1: a run still moving refreshes every 5 s until every row is terminal.
+    { refetchInterval: runs => (runs.some(r => !TERMINAL.has(String(r.status))) ? RUN_REFRESH_MS : false) },
   )
   const forVacancy = vacancyId != null
   // App-wide active locale (§5) — never a hardcoded 'nl-NL' toLocale*String call.

@@ -14,6 +14,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import apiClient from '@/lib/api'
+import { queryClient } from '@/lib/queryClient'
 import VacancyMatchingSettings from './VacancyMatchingSettings'
 import { mapRoles } from './vacancyMatchingRoles'
 
@@ -93,6 +94,7 @@ describe('VacancyMatchingSettings', () => {
   // THEIR owner (POST /settings) — PUT /settings/matching silently dropped them.
   it('Save PUTs /settings/matching with strictness only and POSTs the notify keys to /settings', async () => {
     const user = userEvent.setup()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     mockGets({ flat: { vacancy_leads_notify_mode: 'owner', vacancy_leads_notify_role: 'recruiter' } })
     render(<VacancyMatchingSettings />)
     await waitFor(() => expect(screen.getByText('2/3 · 50%')).toBeInTheDocument())
@@ -103,6 +105,8 @@ describe('VacancyMatchingSettings', () => {
     await user.click(screen.getByText(st('matching.save')))
 
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/settings/matching', { strictness: 'strict' }))
+    // LIVE-DATA-1: the shared matching-row readers are invalidated after the PUT.
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['settings', 'matching'] }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/settings', { vacancy_leads_notify_mode: 'owner', vacancy_leads_notify_role: 'recruiter' }))
   })
 

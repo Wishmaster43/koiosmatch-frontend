@@ -25,9 +25,24 @@ import { saveSystemWorkflow } from '@/components/layout/workflow/systemWorkflowS
 import type { Workflow, RawWorkflow } from '@/types/workflow'
 import type { WorkflowFolder } from './useWorkflowFolderActions'
 import { canDo } from '@/lib/access'
+import { queryClient } from '@/lib/queryClient'
+import { pollWithBackoff } from '@/lib/pollWithBackoff'
+import { REPORT_LIST_KEY } from '@/components/reports/useReportList'
 
 // The folder types live with the folder actions; re-exported so every importer keeps this path.
 export type { WorkflowFolder, FolderId } from './useWorkflowFolderActions'
+
+// Backoff for the post-run refresh: ~108 s of reads while a queued run is still moving.
+export const RUN_LANDED_POLL_DELAYS_MS = [3000, 5000, 8000, 12000, 20000, 30000, 30000]
+const ACTIVE_RUN_STATUSES = new Set(['pending', 'queued', 'running', 'waiting'])
+
+// A run has landed when its row shows a terminal status, or (no status sent) a newer stamp than before the run.
+function runLanded(row: Workflow | undefined, timeBefore: unknown): boolean {
+  const lastRun = row?.last_run
+  if (!lastRun) return false
+  if (typeof lastRun.status === 'string') return !ACTIVE_RUN_STATUSES.has(lastRun.status)
+  return lastRun.time !== timeBefore
+}
 
 // Fetches workflows/folders and exposes every mutation the page needs.
 // `showArchived` drives the fetch (soft-deleted rows, C-27-workflow).
@@ -72,6 +87,8 @@ export function useWorkflowsData(showArchived: boolean) {
   const aliveRef = useRef(true)
   useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false } }, [])
   const callIdRef = useRef(0)
+  // Latest loaded list for the run-landed poll, written by loadList itself (never during render).
+  const workflowsRef = useRef<Workflow[]>([])
   // N007-POINT3-FIX-1 verifier fix: `silent` skips the loading/error flip so a
   // post-run refetch never swaps the whole list for a spinner (WorkflowsListPanel
   // unmounts every row on `loading`, which destroyed the running/justRan state —
@@ -105,6 +122,7 @@ export function useWorkflowsData(showArchived: boolean) {
           return { ...wf, steps: cachedSteps }  // cached steps have consistent ids + next[]
         } catch { return wf }
       })
+      workflowsRef.current = merged
       setWorkflows(merged)
     }
     // Folders are secondary (sidebar-only) — a failure there still degrades quietly.
@@ -177,7 +195,17 @@ export function useWorkflowsData(showArchived: boolean) {
       // keeps the list visible (WorkflowsListPanel swaps to a spinner on `loading`,
       // which would unmount every row's running/justRan state mid-flight).
       notify('success', t('page.runStarted'))
+      const timeBefore = workflowsRef.current.find(w => w.id === id)?.last_run?.time
       await loadList(showArchived, { silent: true })
+      // LIVE-DATA-1: the run is still queued here, so keep reading silently until it lands, then refresh dependants.
+      void pollWithBackoff(
+        RUN_LANDED_POLL_DELAYS_MS,
+        async () => { await loadList(showArchived, { silent: true }); return runLanded(workflowsRef.current.find(w => w.id === id), timeBefore) },
+        () => aliveRef.current,
+      ).then(() => {
+        void queryClient.invalidateQueries({ queryKey: ['workflow-runs'] })
+        void queryClient.invalidateQueries({ queryKey: REPORT_LIST_KEY })
+      })
       return true
     } catch (err) {
       const e = err as { response?: { status?: number; data?: { run_id?: string | number } } }

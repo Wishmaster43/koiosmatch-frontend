@@ -12,14 +12,16 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import { useDashboardData } from './useDashboardData'
+import { queryClient } from '@/lib/queryClient'
+import { useDashboardData, DASHBOARD_KEY } from './useDashboardData'
 
 // heavyGet is the shared guarded-GET wrapper (dedup + cooldown) — the hook only
 // cares about the resolved/rejected axios-shaped promise, so a route dispatch is enough.
 const heavyGetMock = vi.fn()
 vi.mock('@/lib/heavyGet', () => ({ heavyGet: (...args: unknown[]) => heavyGetMock(...args) }))
 
-afterEach(() => vi.clearAllMocks())
+// LIVE-DATA-1: the hook uses the shared singleton client, so each test starts with an empty cache.
+afterEach(() => { vi.clearAllMocks(); queryClient.clear() })
 
 describe('useDashboardData · critical-feed error signalling', () => {
   it('starts loading and clears once both critical feeds resolve', async () => {
@@ -95,5 +97,27 @@ describe('useDashboardData · critical-feed error signalling', () => {
 
     await waitFor(() => expect(result.current.error).toBe(false))
     expect(heavyGetMock).toHaveBeenCalledWith('/dashboard', expect.anything())
+  })
+})
+
+describe('useDashboardData · LIVE-DATA-1 request + cache', () => {
+  it('GETs /dashboard and /dashboard/charts with the filter params and a signal, caching under the dashboard prefix', async () => {
+    heavyGetMock.mockResolvedValue({ data: { data: {} } })
+    const { result } = renderHook(() => useDashboardData({ filterParams: { period: '30d' } }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(heavyGetMock).toHaveBeenCalledWith('/dashboard', expect.objectContaining({ params: { period: '30d' }, signal: expect.anything() }))
+    expect(heavyGetMock).toHaveBeenCalledWith('/dashboard/charts', expect.objectContaining({ params: { period: '30d' }, signal: expect.anything() }))
+    expect(queryClient.getQueryCache().findAll({ queryKey: [...DASHBOARD_KEY] })).toHaveLength(4)
+  })
+
+  it('shows fresh data after the dashboard prefix is invalidated', async () => {
+    heavyGetMock.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/dashboard' ? { kpis: { open_vacancies: 1 } } : { data: {} } }))
+    const { result } = renderHook(() => useDashboardData({ filterParams: {} }))
+    await waitFor(() => expect(result.current.dash).toEqual({ kpis: { open_vacancies: 1 } }))
+    heavyGetMock.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/dashboard' ? { kpis: { open_vacancies: 2 } } : { data: {} } }))
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: [...DASHBOARD_KEY] }) })
+    await waitFor(() => expect(result.current.dash).toEqual({ kpis: { open_vacancies: 2 } }))
   })
 })

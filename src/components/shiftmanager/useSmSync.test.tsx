@@ -16,6 +16,10 @@ const mockedPost = vi.mocked(api.post)
 
 const SYNC_KEY = ['dashboard', 'sync-sources']
 
+// Counts the dashboard-prefixed invalidations (post-queue sweep + one per poll tick + landing sweep).
+type Spy = { mock: { calls: unknown[][] } }
+const dashCalls = (spy: Spy) => spy.mock.calls.filter(c => (c[0] as { queryKey: string[] }).queryKey[0] === 'dashboard').length
+
 // Fresh QueryClient per test — no cross-test cache bleed.
 function makeWrapper(client: QueryClient) {
   return function Wrapper({ children }: { children: ReactNode }) {
@@ -37,15 +41,15 @@ describe('useSmSync · backoff poll', () => {
     await act(async () => { await result.current.sync('c1') })
     expect(mockedPost).toHaveBeenCalledWith('/sm_reports/sync', { connection_id: 'c1', scope: undefined })
     // The immediate post-queue invalidation.
-    expect(invalidateSpy).toHaveBeenCalledTimes(1)
+    expect(dashCalls(invalidateSpy)).toBe(1)
 
     // First backoff step (5s): snapshot still unchanged, so it schedules another check.
     await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
-    expect(invalidateSpy).toHaveBeenCalledTimes(2)
+    expect(dashCalls(invalidateSpy)).toBe(2)
 
     // Second backoff step (5s): still unchanged.
     await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
-    expect(invalidateSpy).toHaveBeenCalledTimes(3)
+    expect(dashCalls(invalidateSpy)).toBe(3)
   })
 
   it('stops polling once the sync-sources snapshot actually changes', async () => {
@@ -56,17 +60,17 @@ describe('useSmSync · backoff poll', () => {
 
     const { result } = renderHook(() => useSmSync(), { wrapper: makeWrapper(client) })
     await act(async () => { await result.current.sync('c1') })
-    expect(invalidateSpy).toHaveBeenCalledTimes(1)
+    expect(dashCalls(invalidateSpy)).toBe(1)
 
     // The job lands: the cache now carries a fresher last_synced_at.
     client.setQueryData(SYNC_KEY, [{ system: 'shiftmanager', last_synced_at: 'after' }])
 
     await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
-    expect(invalidateSpy).toHaveBeenCalledTimes(2) // the landing check itself
+    expect(dashCalls(invalidateSpy)).toBe(3) // the landing check + the landing sweep
 
     // No further checks scheduled once landed.
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
-    expect(invalidateSpy).toHaveBeenCalledTimes(2)
+    expect(dashCalls(invalidateSpy)).toBe(3)
   })
 
   it('cancels the in-flight poll when a new sync starts', async () => {
@@ -78,11 +82,11 @@ describe('useSmSync · backoff poll', () => {
     const { result } = renderHook(() => useSmSync(), { wrapper: makeWrapper(client) })
     await act(async () => { await result.current.sync('c1') })
     await act(async () => { await result.current.sync('c1') }) // fires again before the old poll would land
-    const countAfterSecondSync = invalidateSpy.mock.calls.length
+    const countAfterSecondSync = dashCalls(invalidateSpy)
 
     // The stale generation's would-be tick must never fire on top of the fresh one.
     await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
-    expect(invalidateSpy).toHaveBeenCalledTimes(countAfterSecondSync + 1)
+    expect(dashCalls(invalidateSpy)).toBe(countAfterSecondSync + 1)
   })
 
   // N007-POINT3-FIX-1: the button-facing "done state" flag — true right after the

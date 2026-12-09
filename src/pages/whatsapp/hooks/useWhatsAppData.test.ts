@@ -7,14 +7,16 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import api from '@/lib/api'
-import { useWhatsAppData } from './useWhatsAppData'
+import { queryClient } from '@/lib/queryClient'
+import { useWhatsAppData, WHATSAPP_KEY } from './useWhatsAppData'
 
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual('@/lib/api')
   return { ...actual, default: { get: vi.fn() } }
 })
 
-afterEach(() => vi.clearAllMocks())
+// The hook shares the app's singleton client: wipe the cache so tests never see each other's data.
+afterEach(() => { vi.clearAllMocks(); queryClient.clear() })
 
 const firstPage = [
   { id: 'm-2', direction: 'inbound', body: 'later', status: 'delivered', sent_at: '2026-08-01T10:00:00Z' },
@@ -45,9 +47,7 @@ describe('useWhatsAppData · loadMoreMessages', () => {
 
     await act(async () => { result.current.loadMoreMessages() })
 
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', {
-      params: { per_page: 50, before: '2026-07-01T10:00:00Z' },
-    }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50, before: '2026-07-01T10:00:00Z' } })))
   })
 
   it('merges the older page with dedup on id, never a doubled row', async () => {
@@ -101,7 +101,7 @@ describe('useWhatsAppData · direction/status filters (WA-MSG-TABLE-1)', () => {
   it('omits direction/status params when no filters are given', async () => {
     mockGet()
     renderHook(() => useWhatsAppData())
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', { params: { per_page: 50 } }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50 } })))
   })
 
   // WhatsappDashboardController validates direction/status as SCALARS
@@ -112,9 +112,7 @@ describe('useWhatsAppData · direction/status filters (WA-MSG-TABLE-1)', () => {
   it('sends the single selected direction/status as a scalar request param', async () => {
     mockGet()
     renderHook(() => useWhatsAppData({ direction: ['inbound'], status: ['read'] }))
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', {
-      params: { per_page: 50, direction: 'inbound', status: 'read' },
-    }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50, direction: 'inbound', status: 'read' } })))
   })
 
   it('refetches when the filters change', async () => {
@@ -122,12 +120,10 @@ describe('useWhatsAppData · direction/status filters (WA-MSG-TABLE-1)', () => {
     const { rerender } = renderHook(({ direction }: { direction?: string[] }) => useWhatsAppData({ direction }), {
       initialProps: { direction: undefined as string[] | undefined },
     })
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', { params: { per_page: 50 } }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50 } })))
     vi.mocked(api.get).mockClear()
     rerender({ direction: ['outbound'] })
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', {
-      params: { per_page: 50, direction: 'outbound' },
-    }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50, direction: 'outbound' } })))
   })
 
   it('load-more carries the same filters as the current page', async () => {
@@ -137,9 +133,7 @@ describe('useWhatsAppData · direction/status filters (WA-MSG-TABLE-1)', () => {
     vi.mocked(api.get).mockClear()
     mockGet()
     await act(async () => { result.current.loadMoreMessages() })
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', {
-      params: { per_page: 50, status: 'failed', before: '2026-07-01T10:00:00Z' },
-    }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50, status: 'failed', before: '2026-07-01T10:00:00Z' } })))
   })
 })
 
@@ -154,20 +148,18 @@ describe('useWhatsAppData · full K-194 filter set (stage B)', () => {
       owner: ['none', 'u1'], number: ['pn1'], channel: ['waba_coex'],
       from: '2026-08-01', to: '2026-08-31', sort: 'asc',
     }))
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', {
-      params: {
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: {
         per_page: 50,
         type: ['3'], priority: 1, purpose: ['birthday'], template: ['tpl_a'],
         owner: ['none', 'u1'], number: ['pn1'], channel: ['waba_coex'],
         from: '2026-08-01', to: '2026-08-31', sort: 'asc',
-      },
-    }))
+      } })))
   })
 
   it('omits an empty array/unset filter instead of sending [] or undefined', async () => {
     mockGet()
     renderHook(() => useWhatsAppData({ type: [], priority: undefined, from: undefined }))
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', { params: { per_page: 50 } }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50 } })))
   })
 
   it('load-more carries the full filter set too', async () => {
@@ -177,9 +169,7 @@ describe('useWhatsAppData · full K-194 filter set (stage B)', () => {
     vi.mocked(api.get).mockClear()
     mockGet()
     await act(async () => { result.current.loadMoreMessages() })
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', {
-      params: { per_page: 50, channel: ['wa_web'], sort: 'asc', before: '2026-07-01T10:00:00Z' },
-    }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50, channel: ['wa_web'], sort: 'asc', before: '2026-07-01T10:00:00Z' } })))
   })
 
   it('refetches messages only when a non-direction/status axis changes', async () => {
@@ -187,11 +177,40 @@ describe('useWhatsAppData · full K-194 filter set (stage B)', () => {
     const { rerender } = renderHook(({ channel }: { channel?: string[] }) => useWhatsAppData({ channel }), {
       initialProps: { channel: undefined as string[] | undefined },
     })
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', { params: { per_page: 50 } }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50 } })))
     vi.mocked(api.get).mockClear()
     rerender({ channel: ['waba'] })
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', {
-      params: { per_page: 50, channel: ['waba'] },
-    }))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/whatsapp/messages', expect.objectContaining({ params: { per_page: 50, channel: ['waba'] } })))
+  })
+})
+
+// LIVE-DATA-1: the four GET routes and the reload invalidation.
+describe('useWhatsAppData · live data (react-query)', () => {
+  it('requests stats, messages, escalations and activity', async () => {
+    mockGet()
+    renderHook(() => useWhatsAppData())
+    await waitFor(() => {
+      const urls = vi.mocked(api.get).mock.calls.map(c => c[0])
+      expect(urls).toEqual(expect.arrayContaining(['/whatsapp/stats', '/whatsapp/messages', '/whatsapp/escalations', '/whatsapp/activity']))
+    })
+  })
+
+  it('reload invalidates the whole [whatsapp] prefix', async () => {
+    mockGet()
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useWhatsAppData())
+    await waitFor(() => expect(result.current.messages).toHaveLength(2))
+    act(() => { result.current.reload() })
+    expect(spy).toHaveBeenCalledWith({ queryKey: WHATSAPP_KEY })
+  })
+
+  it('treats a 404 on stats as noConnection, not an error', async () => {
+    mockGet()
+    const base = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.get).mockImplementation((url: string, config?: Parameters<typeof api.get>[1]) =>
+      url === '/whatsapp/stats' ? Promise.reject({ response: { status: 404 } }) : base(url, config))
+    const { result } = renderHook(() => useWhatsAppData())
+    await waitFor(() => expect(result.current.noConnection).toBe(true))
+    expect(result.current.stats).toBeNull()
   })
 })

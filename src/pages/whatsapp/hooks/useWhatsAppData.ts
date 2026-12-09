@@ -13,12 +13,22 @@
  * fabricated numbers). `errors` exposes which of the three failed so the page can
  * tell "genuinely zero" apart from "we don't know".
  */
-import { useState, useEffect, useRef } from 'react'
+import { useState, useMemo, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import api, { unwrapList } from '@/lib/api'
+import { queryClient } from '@/lib/queryClient'
 import type { WaStats, WaMessage, WaEscalation, WaActivityDatum } from '@/types/whatsapp'
 
 interface WaLoading { stats: boolean; messages: boolean; escalations: boolean; activity: boolean }
 interface WaErrors { messages: boolean; escalations: boolean; activity: boolean }
+
+// LIVE-DATA-1: every WhatsApp query lives under this prefix; reload() invalidates it.
+export const WHATSAPP_KEY = ['whatsapp'] as const
+// Poll cadence of the dashboard sources; react-query pauses it on a hidden tab.
+const POLL_MS = 30_000
+
+// The cached message list: rows plus the server's end-of-archive signal.
+interface MessagesPage { rows: WaMessage[]; exhausted: boolean }
 
 // Full K-194 server-side message filter set (WA-MSG-TABLE-1 → stage B, 25-08):
 // the right-panel groups feed this object straight into GET /whatsapp/messages'
@@ -40,49 +50,18 @@ export interface WaMessageFilters {
   sort?: 'asc' | 'desc'
 }
 
-// The WhatsApp screen's whole data layer: stats, messages (with older-page loading), escalations and activity, each with its own error state.
-export function useWhatsAppData(filters: WaMessageFilters = {}) {
-  const [stats,         setStats]         = useState<WaStats | null>(null)
-  const [messages,      setMessages]      = useState<WaMessage[]>([])
-  const [escalations,   setEscalations]   = useState<WaEscalation[]>([])
-  const [activity,      setActivity]      = useState<WaActivityDatum[]>([])
-  const [loading,       setLoading]       = useState<WaLoading>({ stats: true, messages: true, escalations: true, activity: true })
-  const [errors,        setErrors]        = useState<WaErrors>({ messages: false, escalations: false, activity: false })
-  const [lastRefresh,   setLastRefresh]   = useState(new Date())
-  const [noConnection,  setNoConnection]  = useState(false)
-  // WHATSAPP-LOG-MEERLADEN-1 (K-176, LIVE) — retention is unlimited; the first
-  // page is only the 90-day window. `loadingMore` drives the button state,
-  // `exhausted` renders the "no more" notice once a page comes back empty.
-  const [loadingMoreMessages, setLoadingMoreMessages] = useState(false)
-  const [messagesExhausted,   setMessagesExhausted]   = useState(false)
-  // §9 unmount/race guards: an alive flag dropped on unmount, plus a per-source
-  // request-id so a fast filter toggle / reload can't let a stale response win
-  // over a newer one that already landed.
-  const aliveRef = useRef(true)
-  const messagesReqRef = useRef(0)
-  const statsReqRef = useRef(0)
-  const escalationsReqRef = useRef(0)
-  const activityReqRef = useRef(0)
-  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false } }, [])
-
-  // WA-MSG-TABLE-1 FIX (26-08): WhatsappDashboardController validates direction/
-  // status as SCALARS (`in:inbound,outbound` / `in:sent,delivered,read,failed,
-  // received`), never a comma-joined list — a joined value 422s. The right-panel
-  // groups are therefore `type: 'radio'` (single-select, §3A "every filter in
-  // the right panel" — a radio group is still a filter group, just single-value),
-  // so at most one direction and one status are ever selected; take that single
-  // value, never join.
-  const directionValue = filters.direction?.[0]
-  const statusValue    = filters.status?.[0]
-  // Build the full param object exactly as the contract names each key —
-  // arrays sent as arrays, `priority` as a real boolean, omitted when empty/unset
-  // so an idle filter never appears as `[]`/`undefined` on the wire.
-  const messageParams = () => ({
+// WA-MSG-TABLE-1 FIX (26-08): the endpoint validates direction/status as SCALARS
+// (a comma-joined value 422s); the right-panel groups are single-select radios,
+// so the single value is taken, never joined. Arrays go out as arrays, `priority`
+// as 1/0 (Laravel's boolean rule rejects "true"), unset axes are omitted.
+function buildMessageParams(filters: WaMessageFilters) {
+  const direction = filters.direction?.[0]
+  const status = filters.status?.[0]
+  return {
     per_page: 50,
-    ...(directionValue ? { direction: directionValue } : {}),
-    ...(statusValue ? { status: statusValue } : {}),
+    ...(direction ? { direction } : {}),
+    ...(status ? { status } : {}),
     ...(filters.type?.length ? { type: filters.type } : {}),
-    // Laravel's boolean rule rejects the string "true" a JS boolean serialises to: send 1/0.
     ...(filters.priority !== undefined ? { priority: filters.priority ? 1 : 0 } : {}),
     ...(filters.purpose?.length ? { purpose: filters.purpose } : {}),
     ...(filters.template?.length ? { template: filters.template } : {}),
@@ -92,109 +71,107 @@ export function useWhatsAppData(filters: WaMessageFilters = {}) {
     ...(filters.from ? { from: filters.from } : {}),
     ...(filters.to ? { to: filters.to } : {}),
     ...(filters.sort ? { sort: filters.sort } : {}),
-  })
-
-  // Re-fetch ONLY the messages source, with the current direction/status params.
-  // Split out from `reload()` (WA-MSG-TABLE-1 FIX, 26-08) so a right-panel
-  // filter toggle no longer refetches stats/escalations/activity too — those
-  // three don't depend on these filters, and re-requesting them on every
-  // toggle wasted three calls and flickered the KPI band's loading state.
-  const reloadMessages = () => {
-    const reqId = ++messagesReqRef.current
-    setMessagesExhausted(false)
-    setLoading(p => ({ ...p, messages: true }))
-    setErrors(p => ({ ...p, messages: false }))
-    api.get('/whatsapp/messages', { params: messageParams() })
-      .then(r => { if (aliveRef.current && reqId === messagesReqRef.current) setMessages(unwrapList<WaMessage>(r).rows) })
-      .catch(() => { if (aliveRef.current && reqId === messagesReqRef.current) setErrors(p => ({ ...p, messages: true })) })
-      .finally(() => { if (aliveRef.current && reqId === messagesReqRef.current) setLoading(p => ({ ...p, messages: false })) })
   }
+}
 
-  // Refresh all four sources; a 404 on stats flags "no connection". The other
-  // three still degrade to an empty list for the feed/list UI, but now also flag
-  // `errors.<source>` so a KPI number built from that list can fall back to the
-  // house dash instead of presenting the empty list's length as a real zero.
-  const reload = () => {
-    setLoading({ stats: true, messages: true, escalations: true, activity: true })
-    setErrors({ messages: false, escalations: false, activity: false })
-    setNoConnection(false)
+// Oldest `sent_at` among the loaded rows: the cursor for the older-page request.
+const oldestSentAt = (rows: WaMessage[]) =>
+  rows.reduce((min, m) => (m.sent_at && (!min || m.sent_at < min) ? m.sent_at : min), '' as string)
 
-    const statsReqId = ++statsReqRef.current
-    api.get('/whatsapp/stats')
-      .then(r => { if (aliveRef.current && statsReqId === statsReqRef.current) setStats(r.data) })
-      .catch(err => { if (aliveRef.current && statsReqId === statsReqRef.current && err.response?.status === 404) setNoConnection(true) })
-      .finally(() => { if (aliveRef.current && statsReqId === statsReqRef.current) setLoading(p => ({ ...p, stats: false })) })
+// Appends a page of older rows, deduplicated on id.
+const appendOlder = (prev: WaMessage[], older: WaMessage[]) => {
+  const known = new Set(prev.map(m => m.id))
+  return [...prev, ...older.filter(m => !known.has(m.id))]
+}
 
-    setMessagesExhausted(false)
-    const messagesReqId = ++messagesReqRef.current
-    api.get('/whatsapp/messages', { params: messageParams() })
-      .then(r => { if (aliveRef.current && messagesReqId === messagesReqRef.current) setMessages(unwrapList<WaMessage>(r).rows) })
-      .catch(() => { if (aliveRef.current && messagesReqId === messagesReqRef.current) setErrors(p => ({ ...p, messages: true })) })
-      .finally(() => { if (aliveRef.current && messagesReqId === messagesReqRef.current) setLoading(p => ({ ...p, messages: false })) })
-
-    const escalationsReqId = ++escalationsReqRef.current
-    api.get('/whatsapp/escalations')
-      .then(r => { if (aliveRef.current && escalationsReqId === escalationsReqRef.current) setEscalations(unwrapList<WaEscalation>(r).rows) })
-      .catch(() => { if (aliveRef.current && escalationsReqId === escalationsReqRef.current) setErrors(p => ({ ...p, escalations: true })) })
-      .finally(() => { if (aliveRef.current && escalationsReqId === escalationsReqRef.current) setLoading(p => ({ ...p, escalations: false })) })
-
-    const activityReqId = ++activityReqRef.current
-    api.get('/whatsapp/activity')
-      .then(r => { if (aliveRef.current && activityReqId === activityReqRef.current) setActivity(unwrapList<WaActivityDatum>(r).rows) })
-      .catch(() => { if (aliveRef.current && activityReqId === activityReqRef.current) setErrors(p => ({ ...p, activity: true })) })
-      .finally(() => { if (aliveRef.current && activityReqId === activityReqRef.current) setLoading(p => ({ ...p, activity: false })) })
-
-    setLastRefresh(new Date())
-  }
-
-  // Mount: load all four sources once.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount only, deliberately
-  useEffect(() => { reload() }, [])
-
-  // Refetch ONLY messages when the caller's filters change — `didMount` skips the
-  // redundant call on first render (the mount effect above already fetched messages
-  // once with these same initial filter values). A stringified signature covers the
-  // full filter object (arrays included) without re-running on every render for a
-  // fresh-but-equal array/object reference from the caller.
+// The WhatsApp screen's whole data layer: stats, messages (with older-page loading), escalations and activity, each with its own error state.
+export function useWhatsAppData(filters: WaMessageFilters = {}) {
+  const [loadingMoreMessages, setLoadingMoreMessages] = useState(false)
   const filtersSignature = JSON.stringify(filters)
-  const didMount = useRef(false)
-  // Reload messages when the filters actually change, skipping the first run so the mount effect's own fetch isn't duplicated.
-  useEffect(() => {
-    if (!didMount.current) { didMount.current = true; return }
-    reloadMessages()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reloadMessages is redefined every render (not memoized), only the signature matters here
-  }, [filtersSignature])
+  // Params are rebuilt only when the filter content changes (a fresh-but-equal object is ignored).
+  const params = useMemo(() => buildMessageParams(JSON.parse(filtersSignature) as WaMessageFilters), [filtersSignature])
+  const messagesKey = useMemo(() => [...WHATSAPP_KEY, 'messages', params] as const, [params])
 
-  // K-176 (live: f9cf1a64) — cursor page back from the oldest currently loaded
-  // `sent_at`, dedup on id. End-of-archive comes from the server's own
-  // `has_older` signal — NEVER from page size or an empty page (a filter slice
-  // can be short while older rows still exist).
-  const loadMoreMessages = () => {
-    if (loadingMoreMessages || messagesExhausted || messages.length === 0) return
-    const oldest = messages.reduce((min, m) => (m.sent_at && (!min || m.sent_at < min) ? m.sent_at : min), '' as string)
+  // Stats: a 404 means "no connection" (null sentinel), anything else is an error.
+  const statsQuery = useQuery({
+    queryKey: [...WHATSAPP_KEY, 'stats'],
+    queryFn: async ({ signal }): Promise<WaStats | null> => {
+      try { return (await api.get('/whatsapp/stats', { signal })).data as WaStats }
+      catch (err) {
+        if ((err as { response?: { status?: number } }).response?.status === 404) return null
+        throw err
+      }
+    },
+    refetchInterval: POLL_MS,
+  }, queryClient)
+
+  // Escalations feed (WA-KPI9-1: a failure flags errors.escalations, never a fake zero).
+  const escalationsQuery = useQuery({
+    queryKey: [...WHATSAPP_KEY, 'escalations'],
+    queryFn: async ({ signal }) => unwrapList<WaEscalation>(await api.get('/whatsapp/escalations', { signal })).rows,
+    refetchInterval: POLL_MS,
+  }, queryClient)
+
+  // Activity chart data.
+  const activityQuery = useQuery({
+    queryKey: [...WHATSAPP_KEY, 'activity'],
+    queryFn: async ({ signal }) => unwrapList<WaActivityDatum>(await api.get('/whatsapp/activity', { signal })).rows,
+    refetchInterval: POLL_MS,
+  }, queryClient)
+
+  // Messages first page; a refetch keeps already loaded older rows so scrolling back survives a focus refresh.
+  const messagesQuery = useQuery({
+    queryKey: messagesKey,
+    queryFn: async ({ signal }): Promise<MessagesPage> => {
+      const fresh = unwrapList<WaMessage>(await api.get('/whatsapp/messages', { params, signal })).rows
+      const prev = queryClient.getQueryData<MessagesPage>(messagesKey)
+      if (!prev) return { rows: fresh, exhausted: false }
+      const cursor = oldestSentAt(fresh)
+      const keptOlder = prev.rows.filter(m => cursor && m.sent_at && m.sent_at < cursor)
+      return { rows: appendOlder(fresh, keptOlder), exhausted: prev.exhausted }
+    },
+  }, queryClient)
+
+  const messages = messagesQuery.data?.rows ?? []
+  const messagesExhausted = messagesQuery.data?.exhausted ?? false
+
+  // K-176 (live) — cursor page back from the oldest loaded `sent_at`, appended into the cache entry.
+  // End-of-archive comes from the server's `has_older`, never from page size.
+  const loadMoreMessages = useCallback(() => {
+    const current = queryClient.getQueryData<MessagesPage>(messagesKey)
+    if (loadingMoreMessages || !current || current.exhausted || current.rows.length === 0) return
+    const oldest = oldestSentAt(current.rows)
     if (!oldest) return
     setLoadingMoreMessages(true)
-    const reqId = ++messagesReqRef.current
-    api.get('/whatsapp/messages', { params: { ...messageParams(), before: oldest } })
+    api.get('/whatsapp/messages', { params: { ...params, before: oldest } })
       .then(r => {
-        if (!aliveRef.current || reqId !== messagesReqRef.current) return // superseded by a newer reload/filter change
         const older = unwrapList<WaMessage>(r).rows
-        // has_older sits next to data/meta in the response body.
         const hasOlder = (r?.data as { has_older?: boolean } | undefined)?.has_older
-        if (hasOlder === false) setMessagesExhausted(true)
-        if (older.length) {
-          setMessages(prev => {
-            const knownIds = new Set(prev.map(m => m.id))
-            return [...prev, ...older.filter(m => !knownIds.has(m.id))]
-          })
-        }
+        queryClient.setQueryData<MessagesPage>(messagesKey, prev => prev && ({
+          rows: appendOlder(prev.rows, older),
+          exhausted: hasOlder === false ? true : prev.exhausted,
+        }))
       })
-      .catch(() => { if (aliveRef.current && reqId === messagesReqRef.current) setErrors(p => ({ ...p, messages: true })) })
-      .finally(() => { if (aliveRef.current && reqId === messagesReqRef.current) setLoadingMoreMessages(false) })
+      .catch(() => { void queryClient.invalidateQueries({ queryKey: messagesKey }) })
+      .finally(() => setLoadingMoreMessages(false))
+  }, [loadingMoreMessages, messagesKey, params])
+
+  // Refresh button: invalidate every WhatsApp query (dashboard feeds included).
+  const reload = useCallback(() => { void queryClient.invalidateQueries({ queryKey: WHATSAPP_KEY }) }, [])
+
+  const loading: WaLoading = {
+    stats: statsQuery.isLoading, messages: messagesQuery.isLoading,
+    escalations: escalationsQuery.isLoading, activity: activityQuery.isLoading,
   }
+  const errors: WaErrors = { messages: messagesQuery.isError, escalations: escalationsQuery.isError, activity: activityQuery.isError }
+  // Last successful refresh across the four sources (falls back to "now" before the first one lands).
+  const stamp = Math.max(statsQuery.dataUpdatedAt, messagesQuery.dataUpdatedAt, escalationsQuery.dataUpdatedAt, activityQuery.dataUpdatedAt)
+  const [mountedAt] = useState(() => new Date())
+  const lastRefresh = useMemo(() => (stamp ? new Date(stamp) : mountedAt), [stamp, mountedAt])
 
   return {
-    stats, messages, escalations, activity, loading, errors, lastRefresh, noConnection, reload,
+    stats: statsQuery.data ?? null, messages, escalations: escalationsQuery.data ?? [], activity: activityQuery.data ?? [],
+    loading, errors, lastRefresh, noConnection: statsQuery.data === null, reload,
     loadMoreMessages, loadingMoreMessages, messagesExhausted,
   }
 }

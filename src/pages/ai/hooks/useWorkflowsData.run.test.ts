@@ -1,7 +1,8 @@
 /** useWorkflowsData · single run and bulk run (split from useWorkflowsData.test.ts; folder, save and partial-PUT tests stay there). */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import { useWorkflowsData } from './useWorkflowsData'
+import { queryClient } from '@/lib/queryClient'
+import { useWorkflowsData, RUN_LANDED_POLL_DELAYS_MS } from './useWorkflowsData'
 
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
@@ -295,5 +296,27 @@ describe('useWorkflowsData · handleRunBulk (S1 run-bulk confirm)', () => {
     await act(async () => { await result.current.handleRunBulk('wf-1') })
 
     expect(notifyError).toHaveBeenCalledWith('common:actionFailed')
+  })
+
+  // LIVE-DATA-1: the run is queued at POST time, so the list is re-read on the first backoff delay and dependants refresh once it lands.
+  it('re-reads the list after the first delay and invalidates the run keys once the row is terminal', async () => {
+    seedList()
+    mockedPost.mockResolvedValue({ data: {} })
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined)
+    const { result } = renderHook(() => useWorkflowsData(false))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    vi.useFakeTimers()
+    try {
+      await act(async () => { await result.current.handleRun('wf-1') })
+      mockedGet.mockImplementation((url: string) => Promise.resolve({ data: { data: url === '/workflows'
+        ? [{ id: 'wf-1', name: 'Welcome flow', status: 'active', steps: [], last_run: { status: 'success', time: 'now' } }] : [] } }))
+      const before = mockedGet.mock.calls.filter(c => c[0] === '/workflows').length
+      await act(async () => { await vi.advanceTimersByTimeAsync(RUN_LANDED_POLL_DELAYS_MS[0]) })
+      expect(mockedGet.mock.calls.filter(c => c[0] === '/workflows').length).toBe(before + 1)
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['workflow-runs'] })
+    } finally {
+      vi.useRealTimers()
+      invalidate.mockRestore()
+    }
   })
 })

@@ -9,6 +9,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import api from '@/lib/api'
+import { queryClient } from '@/lib/queryClient'
 import { DEFAULT_CONTRACT_TYPES } from '@/lib/useContractTypes'
 // ONTZORGING (K-178): DEFAULT_FUNCTIONS seeds EMPTY now (bureaus fill their
 // own list) — the test provides its own known function list via a hook mock.
@@ -116,6 +117,7 @@ describe('MatchTemplatesSettings', () => {
         : Promise.resolve({ data: { data: [] } }))
     vi.mocked(api.patch).mockResolvedValue({ data: { data: template({ linked_vacancies_count: 1 }) } })
     vi.mocked(api.post).mockResolvedValue({ data: { applied: ['v1'], skipped: [] } })
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
 
     const user = userEvent.setup()
     render(<MatchTemplatesSettings />)
@@ -127,6 +129,8 @@ describe('MatchTemplatesSettings', () => {
     // Confirm the apply-to-linked-vacancies prompt via the shared ConfirmDialog.
     await user.click(await screen.findByRole('button', { name: ct('confirm') }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/settings/match-weight-templates/t1/apply', { all_linked: true }))
+    // LIVE-DATA-1: the vacancy template picker's key is invalidated after the write.
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['match-weight-templates'] })
   })
 
   it('declining the apply prompt only saves the template, without calling apply', async () => {

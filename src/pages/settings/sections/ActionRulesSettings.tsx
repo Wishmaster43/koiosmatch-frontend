@@ -22,6 +22,7 @@ import { AlertTriangle } from 'lucide-react'
 import api, { unwrapList } from '@/lib/api'
 import { notifyError } from '@/lib/notify'
 import SubTabBar from '@/components/drawer/SubTabBar'
+import { resetActionRulesCache } from '@/components/actionrules/useActionRulePreflight'
 import { useConfirm } from '@/hooks/useConfirm'
 import type { ActionRuleMatrixRow, Effect } from './actionrules/types'
 import { cellKey } from './actionrules/types'
@@ -128,6 +129,8 @@ export default function ActionRulesSettings() {
         return { action, condition, effect: draft[key] }
       })
       const res = await api.put('/settings/action-rules', { rules })
+      // LIVE-DATA-1: forget cached preflight decisions so banners follow the saved rules at once.
+      resetActionRulesCache()
       const rows = unwrapList<ActionRuleMatrixRow>(res).rows
       const effects: Record<string, Effect> = {}
       rows.forEach((row) => { effects[cellKey(row.action, row.condition)] = row.effect })
