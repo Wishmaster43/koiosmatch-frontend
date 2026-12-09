@@ -22,6 +22,8 @@ import { useModuleCatalog } from './useModuleCatalog'
 import AgentTestPanel from './AgentTestPanel'
 import OutputTree from './OutputTree'
 import FanoutSummary, { type WaFanout } from './FanoutSummary'
+import SmSyncPagesBadge from './SmSyncPagesBadge'
+import { readSmSyncProgress } from './readSmSyncProgress'
 import type { FlowNode, WorkflowField, WorkflowVarGroup } from '@/types/workflow'
 
 // WEBHOOK-LOG-FE-2: lazy, not a static import — WebhookRequestsPanel pulls in
@@ -172,6 +174,8 @@ export default function ConfigPanel({ node, onUpdate, onDelete, onTabChange, var
   const fanout = (output && typeof output === 'object' && !Array.isArray(output)
     ? (output as Record<string, unknown>).whatsapp_fanout
     : undefined) as WaFanout | undefined
+  // SM-SYNC-PAGES-1: a paged Shiftmanager sync reports its page progress under output.sm_sync.progress.
+  const smSyncProgress = readSmSyncProgress(output)
   // K-193 fase 2b: a whatsapp_send step over wa_web reports how many messages it
   // handed to the WhatsApp Web queue (whatsapp_queued). The backend mirrors this
   // same key onto the WABA fan-out output too (WhatsAppFanoutProgress), so this
@@ -422,6 +426,7 @@ export default function ConfigPanel({ node, onUpdate, onDelete, onTabChange, var
       {!isAgent && activeTab === 'translations' && renderFields(fieldsForTab('translations'))}
       {!isAgent && activeTab === 'execution' && (
         <ExecutionOutputPane output={output} fanout={fanout} noOutputLabel={t('config.noOutput')}>
+          {smSyncProgress && <SmSyncPagesBadge progress={smSyncProgress} />}
           {waQueued != null && <Caption style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>{t('fields.whatsappQueued', { count: waQueued })}</Caption>}
           {Array.isArray(output) && <Caption style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>{t('config.itemsCount', { count: output.length })}</Caption>}
           {/* SM-LIMIT-DEFAULT-1: a clamped Shiftmanager preview says so, or 25 rows would read as the real run's count. */}
