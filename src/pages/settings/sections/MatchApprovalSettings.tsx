@@ -5,11 +5,12 @@
  */
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import api, { unwrap } from '@/lib/api'
+import api from '@/lib/api'
 import { notifyError } from '@/lib/notify'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import { PageTitle, Caption } from '@/components/ui/typography'
 import { SETTINGS_MAX_W_WIDE } from '@/pages/settings/components/settingsMetrics'
+import { useMatchingSettingsRow, invalidateMatchingSettings } from '@/pages/settings/lib/matchingSettingsQuery'
 
 // Approval-mode enum: English wire values (legacy Dutch aliases still accepted server-side).
 const MODES = [
@@ -22,27 +23,14 @@ const MODES = [
 export default function MatchApprovalSettings() {
   const { t } = useTranslation('settings')
   const [approval, setApproval] = useState('on_deviation') // backend default
-  const [loading, setLoading] = useState(true)
-  // A failed GET must never let the default pass as the tenant's saved value.
-  const [loadError, setLoadError] = useState(false)
+  // LIVE-DATA-1: the shared matching row; a failed GET must never let the default pass as saved.
+  const { data, isPending: loading, isError: loadError } = useMatchingSettingsRow()
 
-  // Load the matching object and read only approval_mode from it.
+  // Sync the local (optimistic) mode from the server row whenever it changes.
   useEffect(() => {
-    let alive = true
-    setLoading(true)
-    setLoadError(false)
-    Promise.resolve()
-      .then(() => api.get('/settings/matching'))
-      .then(res => {
-        if (!alive) return
-        const matching = unwrap(res) as { approval_mode?: string } | null
-        if (!matching || typeof matching !== 'object' || Array.isArray(matching)) { setLoadError(true); return }
-        if (MODES.some(m => m.value === matching.approval_mode)) setApproval(matching.approval_mode as string)
-      })
-      .catch(() => { if (alive) setLoadError(true) })
-      .finally(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
-  }, [])
+    const m = data?.approval_mode
+    if (MODES.some(x => x.value === m)) setApproval(m as string)
+  }, [data])
 
   // Approval mode saves on click (partial PUT), optimistic, revert + toast on failure.
   const setApprovalMode = async (mode: string) => {
@@ -50,7 +38,7 @@ export default function MatchApprovalSettings() {
     const prev = approval
     if (mode === prev) return
     setApproval(mode)
-    try { await api.put('/settings/matching', { approval_mode: mode }) }
+    try { await api.put('/settings/matching', { approval_mode: mode }); invalidateMatchingSettings() }
     catch { setApproval(prev); notifyError(t('matching.approval.saveFailed')) }
   }
 

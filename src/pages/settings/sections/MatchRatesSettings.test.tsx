@@ -4,8 +4,11 @@
  * save-on-blur (partial PUT to the shared /settings/matching resource), the empty
  * input clearing the factor, and a locally-rejected invalid value never firing a request.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render as rtlRender, screen, waitFor } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
+import { queryClient } from '@/lib/queryClient'
 import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import api from '@/lib/api'
@@ -20,14 +23,19 @@ vi.mock('@/lib/notify', () => ({ notifyError: vi.fn() }))
 
 const st = (key: string, opts?: Record<string, unknown>) => i18n.t(key, { ns: 'settings', ...opts })
 
+// The screen rides the shared query client: a clean cache per test.
+beforeEach(() => { queryClient.clear() })
 afterEach(() => vi.clearAllMocks())
+
+// Render under the singleton the hook reads from.
+const render = (ui: ReactElement) => rtlRender(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 
 describe('MatchRatesSettings', () => {
   it('loads the saved conversion factor from /settings/matching', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { data: { conversion_factor: 1.35 } } })
     render(<MatchRatesSettings />)
     await waitFor(() => expect(screen.getByLabelText(st('matchRates.title'))).toHaveValue(1.35))
-    expect(api.get).toHaveBeenCalledWith('/settings/matching')
+    expect(api.get).toHaveBeenCalledWith('/settings/matching', expect.objectContaining({ signal: expect.anything() }))
   })
 
   it('saves a new factor on blur via a partial PUT', async () => {
@@ -42,6 +50,21 @@ describe('MatchRatesSettings', () => {
     await user.tab()
 
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/settings/matching', { conversion_factor: 1.5 }))
+  })
+
+  // LIVE-DATA-1: a saved factor invalidates the matching prefix.
+  it('invalidates the matching settings prefix after the PUT resolves', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    vi.mocked(api.get).mockResolvedValue({ data: { data: { conversion_factor: null } } })
+    vi.mocked(api.put).mockResolvedValue({ data: { data: {} } })
+    const user = userEvent.setup()
+    render(<MatchRatesSettings />)
+    const input = await screen.findByLabelText(st('matchRates.title'))
+    await user.type(input, '1.5')
+    await user.tab()
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/settings/matching', { conversion_factor: 1.5 }))
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['settings', 'matching'] }))
+    spy.mockRestore()
   })
 
   it('an empty input persists null (clears the factor)', async () => {

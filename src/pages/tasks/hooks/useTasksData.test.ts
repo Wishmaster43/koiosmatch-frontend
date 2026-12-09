@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { queryClient } from '@/lib/queryClient'
-import { useTasksData, TASKS_MAX_PER_PAGE } from './useTasksData'
+import { useTasksData, TASKS_MAX_PER_PAGE, TASKS_STATS_KEY, invalidateTasksStats } from './useTasksData'
 import api from '@/lib/api'
 
 vi.mock('@/lib/api', async () => {
@@ -211,5 +211,13 @@ describe('useTasksData · LIVE-DATA-1 cache-backed list', () => {
     act(() => { result.current.setTasks(prev => prev.map(x => ({ ...x, title: 'Patched' }))) })
     await waitFor(() => expect(result.current.tasks[0].title).toBe('Patched'))
     expect(queryClient.getQueryData(['tasks', 'list', 'active', null, null])).toEqual(result.current.tasks)
+  })
+
+  // LIVE-DATA-1: the stats key is invalidated on demand.
+  it('invalidateTasksStats invalidates the tasks stats key', () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    invalidateTasksStats()
+    expect(spy).toHaveBeenCalledWith({ queryKey: TASKS_STATS_KEY })
+    spy.mockRestore()
   })
 })

@@ -159,6 +159,8 @@ export default function MatchTemplatesSettings() {
       if (linked > 0) {
         confirm(t('matchTemplatesSettings.applyPrompt', { count: linked }), async () => {
           const applyRes = await api.post(`/settings/match-weight-templates/${tpl.id}/apply`, { all_linked: true })
+          // LIVE-DATA-1: the linked vacancies' weights changed on the server; their lists and drawers refetch.
+          void queryClient.invalidateQueries({ queryKey: ['vacancies'] })
           const { applied = [], skipped = [] } = (applyRes.data ?? {}) as { applied?: unknown[]; skipped?: unknown[] }
           refreshTemplateConsumers()
           notifySuccess(t('matchTemplatesSettings.applyResult', { applied: applied.length, skipped: skipped.length }))

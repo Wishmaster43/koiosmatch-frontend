@@ -10,11 +10,40 @@ import userEvent from '@testing-library/user-event'
 import api from '@/lib/api'
 import i18n from '@/i18n'
 import FreeEntryLookupSettings from './FreeEntryLookupSettings'
+import { invalidateCachedLookup } from '@/lib/useCachedLookup'
 
 // Keep the real unwrap helper, stub only the default client's verbs.
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
   return { ...actual, default: { ...actual.default, get: vi.fn(), put: vi.fn(), post: vi.fn() } }
+})
+
+// LIVE-DATA-1: the module-level invalidation is what reaches MOUNTED lookup consumers.
+vi.mock('@/lib/useCachedLookup', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/useCachedLookup')>('@/lib/useCachedLookup')
+  return { ...actual, invalidateCachedLookup: vi.fn() }
+})
+
+describe('FreeEntryLookupSettings · free-entry toggle', () => {
+  it('PUTs {endpoint}/free-entry and refetches every mounted consumer of the lookup (LIVE-DATA-1)', async () => {
+    // The embedded StatusListEditor lists the lookup on mount; the PUT is the call under test.
+    vi.mocked(api.get).mockResolvedValue({ data: { data: [] } })
+    vi.mocked(api.put).mockResolvedValue({ data: {} })
+    const invalidate = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <FreeEntryLookupSettings
+        useLookup={() => ({ allowFreeEntry: true, invalidate })}
+        endpoint="/functions"
+        i18nPrefix="functionsSettings"
+      />,
+    )
+    // Tightening without the strict preflight persists at once (no confirm, no mismatch GET).
+    await user.click(screen.getByRole('switch'))
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/functions/free-entry', { allow_free_entry: false }))
+    await waitFor(() => expect(invalidateCachedLookup).toHaveBeenCalledWith('/functions'))
+    expect(invalidate).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('FreeEntryLookupSettings · strict-tightening gather-missing', () => {

@@ -17,7 +17,7 @@
 import { useState, useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Save, Check } from 'lucide-react'
-import api, { unwrap } from '@/lib/api'
+import api from '@/lib/api'
 import { mapRoles } from './vacancyMatchingRoles'
 import { saveSettingsKeys } from '@/lib/settings/useAllSettings'
 import { notifyError } from '@/lib/notify'
@@ -30,6 +30,7 @@ import { queryClient } from '@/lib/queryClient'
 import CatalogSection from './CatalogSection'
 import { SETTINGS_MAX_W_WIDE } from '@/pages/settings/components/settingsMetrics'
 import { useTimedFlag } from '@/hooks/useTimedFlag'
+import { useMatchingSettingsRow, useSettingsFlat, invalidateMatchingSettings, SETTINGS_FLAT_KEY } from '@/pages/settings/lib/matchingSettingsQuery'
 
 // The backend strictness is an enum; the slider is a 3-step index onto it.
 const LEVELS = ['lenient', 'balanced', 'strict']
@@ -43,11 +44,9 @@ export default function VacancyMatchingSettings() {
   const [leadsNotifyRole, setLeadsNotifyRole] = useState('recruiter') // role name
   const [saving, setSaving] = useState(false)
   const [saved, flashSaved] = useTimedFlag(2000)
-  const [loading, setLoading] = useState(true)
   // A failed or unusable GET must never let the hardcoded defaults above pass as the
   // tenant's real saved values — a persistent banner + disabled controls stop the
   // compounding wrong-write the audit named (SMZ-03).
-  const [loadError, setLoadError] = useState(false)
   // Names the two pickers (SelectMenu's trigger is a button, labelled via aria-labelledby).
   const modeLabelId = useId()
   const roleLabelId = useId()
@@ -59,35 +58,26 @@ export default function VacancyMatchingSettings() {
     staleTime: 1000 * 60 * 5, // 5 minutes
   })
 
-  // Load both halves: the matching object (strictness) and the flat
-  // settings map (the two top-level notify keys). The purchase→sale conversion
+  // LIVE-DATA-1: both halves live in react-query: the matching object (strictness) and the
+  // flat settings map (the two top-level notify keys). The purchase→sale conversion
   // factor moved to Settings → Matches → MatchRatesSettings (Danny 22-07).
+  const matchingQ = useMatchingSettingsRow()
+  const flatQ = useSettingsFlat()
+  const loading = matchingQ.isPending || flatQ.isPending
+  const loadError = matchingQ.isError || flatQ.isError
+  const matching = matchingQ.data
+  const flat = flatQ.data
+
+  // Toast once when a load error appears (never inside render).
+  useEffect(() => { if (loadError) notifyError(t('statusList.loadError')) }, [loadError, t])
+
+  // Sync the local editable values from the two server objects.
   useEffect(() => {
-    let alive = true
-    setLoading(true)
-    setLoadError(false)
-    Promise.all([api.get('/settings/matching'), api.get('/settings')])
-      .then(([matchingRes, settingsRes]) => {
-        if (!alive) return
-        const matching = unwrap(matchingRes)
-        const flat = unwrap(settingsRes) ?? {}
-        // Anything but a real object (a JSON string, an empty body) means the defaults
-        // would be written back over the tenant's real setting — block instead.
-        if (!matching || typeof matching !== 'object' || Array.isArray(matching)) {
-          setLoadError(true)
-          notifyError(t('statusList.loadError'))
-          return
-        }
-        const matchingObj = matching as { strictness?: string }
-        const flatObj = flat as Record<string, unknown>
-        const i = LEVELS.indexOf(matchingObj.strictness ?? ''); if (i >= 0) setLevel(i)
-        if (flatObj.vacancy_leads_notify_mode) setLeadsNotifyMode(String(flatObj.vacancy_leads_notify_mode))
-        if (flatObj.vacancy_leads_notify_role) setLeadsNotifyRole(String(flatObj.vacancy_leads_notify_role))
-      })
-      .catch(() => { if (alive) { setLoadError(true); notifyError(t('statusList.loadError')) } })
-      .finally(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
-  }, [t])
+    if (!matching || !flat) return
+    const i = LEVELS.indexOf(String(matching.strictness ?? '')); if (i >= 0) setLevel(i)
+    if (flat.vacancy_leads_notify_mode) setLeadsNotifyMode(String(flat.vacancy_leads_notify_mode))
+    if (flat.vacancy_leads_notify_role) setLeadsNotifyRole(String(flat.vacancy_leads_notify_role))
+  }, [matching, flat])
 
   // Persist the strictness (its own resource) and the two notify keys (their owner,
   // POST /settings), flashing the saved-check briefly on success.
@@ -97,8 +87,10 @@ export default function VacancyMatchingSettings() {
     try {
       await api.put('/settings/matching', { strictness: LEVELS[level] })
       // LIVE-DATA-1: readers of the shared matching row (approval badge) refetch at once.
-      void queryClient.invalidateQueries({ queryKey: ['settings', 'matching'] })
+      invalidateMatchingSettings()
       await saveSettingsKeys({ vacancy_leads_notify_mode: leadsNotifyMode, vacancy_leads_notify_role: leadsNotifyRole })
+      // The notify keys live in the flat map: its readers refetch too.
+      void queryClient.invalidateQueries({ queryKey: SETTINGS_FLAT_KEY })
       flashSaved()
     } catch { notifyError(t('statusList.saveFailed')) } finally { setSaving(false) }
   }

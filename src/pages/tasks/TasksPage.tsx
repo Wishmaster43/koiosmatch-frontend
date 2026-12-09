@@ -31,7 +31,7 @@ import { useDrawerUrl } from '@/hooks/useDrawerUrl'
 import { usePageMemory } from '@/lib/usePageMemory'
 import { useListPageSize } from '@/hooks/useListPageSize'
 import { useTaskFilters } from './hooks/useTaskFilters'
-import { useTasksData, TASKS_MAX_PER_PAGE } from './hooks/useTasksData'
+import { useTasksData, TASKS_MAX_PER_PAGE, invalidateTasksStats } from './hooks/useTasksData'
 import { useTaskOptions } from './hooks/useTaskOptions'
 import { useTaskDrawerActions } from './hooks/useTaskDrawerActions'
 import { useTaskBulkActions } from './hooks/useTaskBulkActions'
@@ -172,7 +172,7 @@ function TasksPageInner({ intent }: { intent?: unknown }) {
   useDrawerUrl({ selectedId: selected?.id, openById: (id) => selectTask({ id } as Task), close: closeDrawer, intent })
 
   // A new task created in the modal — prepend it to the list.
-  const handleCreated = (raw: unknown) => { setTasks(prev => [mapTask(raw as ApiTask), ...prev]); setAddOpen(false) }
+  const handleCreated = (raw: unknown) => { setTasks(prev => [mapTask(raw as ApiTask), ...prev]); setAddOpen(false); invalidateTasksStats() }
 
   // TRASH-OVERAL-2: local reconcile after mark/unmark (no refetch). A row marked
   // from the ACTIVE view simply leaves that list (it is soft-deleted now — the
@@ -183,12 +183,14 @@ function TasksPageInner({ intent }: { intent?: unknown }) {
     setTasks(prev => prev.filter(x => x.id !== id))
     setArchivedTasks(prev => prev.map(x => x.id === id ? { ...x, ...stamp } : x))
     setSelected(prev => (prev && prev.id === id ? { ...prev, ...stamp } : prev))
+    invalidateTasksStats()
   }
   // Un-marking from the archived/trash view puts a row back to plain 'archived' locally, mirroring onTaskMarked's local reconcile above without a refetch.
   const onTaskUnmarked = (id: Id) => {
     const stamp = { lifecycle: 'archived', pendingEraseAt: null }
     setArchivedTasks(prev => prev.map(x => x.id === id ? { ...x, ...stamp } : x))
     setSelected(prev => (prev && prev.id === id ? { ...prev, ...stamp } : prev))
+    invalidateTasksStats()
   }
 
   // Bulk selection + mutations (§0.3 split → hook).

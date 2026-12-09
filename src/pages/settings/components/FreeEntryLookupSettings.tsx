@@ -19,6 +19,7 @@ import StatusListEditor from '../sections/StatusListEditor'
 import type { StatusListEditorProps } from '../sections/statusListEditorTypes'
 import { SettingCard, SettingRow, Toggle } from './SettingsKit'
 import api from '@/lib/api'
+import { invalidateCachedLookup } from '@/lib/useCachedLookup'
 import { withIdempotencyKey } from '@/lib/idempotency'
 import { extractApiError } from '@/lib/extractApiError'
 import { notifyError } from '@/lib/notify'
@@ -39,9 +40,10 @@ interface FreeEntryLookupSettingsProps {
 export default function FreeEntryLookupSettings({ useLookup, endpoint, i18nPrefix, strictPreflight = false, statusListEditorProps = {} }: FreeEntryLookupSettingsProps) {
   const { t } = useTranslation('settings')
   const { allowFreeEntry, invalidate } = useLookup()
-  // Optimistic local override so the switch reflects the just-saved value
-  // immediately (useCachedLookup's invalidate() only affects the NEXT mount) —
-  // null means "follow the API's own current value". Reverted on a failed PUT.
+  // Optimistic local override so the switch reflects the just-saved value during the
+  // round-trip; null means "follow the API's own current value". Reverted on a failed PUT.
+  // LIVE-DATA-1: the PUT below also refetches every mounted consumer of this lookup
+  // (an open drawer's function picker) through invalidateCachedLookup(endpoint).
   const [override, setOverride] = useState<boolean | null>(null)
   const freeEntry = override ?? allowFreeEntry
   const [busy, setBusy] = useState(false)
@@ -64,6 +66,7 @@ export default function FreeEntryLookupSettings({ useLookup, endpoint, i18nPrefi
       try {
         await api.put(`${endpoint}/free-entry`, { allow_free_entry: next })
         invalidate()
+        invalidateCachedLookup(endpoint)
       } catch (e) {
         setOverride(null)
         // Strict-preflight 409: SHOW the non-conforming values (§3B) — a toast

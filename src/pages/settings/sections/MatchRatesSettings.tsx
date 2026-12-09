@@ -13,16 +13,10 @@ import { useState, useEffect } from 'react'
 import type { ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
-import api, { unwrap } from '@/lib/api'
+import api from '@/lib/api'
 import { notifyError } from '@/lib/notify'
-import { runAliveGuarded } from '@/lib/aliveGuard'
 import { PageTitle, PageSubtitle } from '@/components/ui/typography'
-
-// hand-written: /settings/matching carries no 2xx schema in the generated spec —
-// the field is stripped server-side for callers without billing.view (S-1).
-interface MatchingSettingsResponse {
-  conversion_factor?: number | string | null
-}
+import { useMatchingSettingsRow, invalidateMatchingSettings } from '@/pages/settings/lib/matchingSettingsQuery'
 
 // See the file's top doc above; the purchase-to-sale conversion factor, persisted to the shared tenant matching settings resource.
 export default function MatchRatesSettings() {
@@ -30,28 +24,18 @@ export default function MatchRatesSettings() {
   // Nullable: '' = no factor configured (falls back to purchase-only, source: none).
   const [conversionFactor, setConversionFactor] = useState('')
   const [savedFactor, setSavedFactor] = useState('') // last server-confirmed value, for revert-on-failure
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState(false)
-  // S-1: conversion_factor field is hidden when absent from the response (no billing.view).
-  const [hasConversionFactorField, setHasConversionFactorField] = useState(false)
+  // LIVE-DATA-1: the shared matching row; an error is never the same as "no factor configured".
+  const { data, isPending: loading, isError: loadError } = useMatchingSettingsRow()
+  // S-1: conversion_factor is hidden when absent from the response (no billing.view).
+  const hasConversionFactorField = !!data && 'conversion_factor' in data
 
-  // Load the saved conversion factor (a slice of the same /settings/matching row).
-  // Alive-guard avoids a state update after unmount; a real failure gets its own
-  // error state instead of silently rendering as "no factor configured" (§3 — error
-  // is never the same as empty).
-  // S-1: presence-gate the field — only render it if the response includes the key.
+  // Sync the input and the last confirmed value from the server row.
   useEffect(() => {
-    let alive = true
-    runAliveGuarded(api.get('/settings/matching'), () => alive, (r) => {
-      const d = unwrap<MatchingSettingsResponse>(r) ?? {}
-      // S-1: check if conversion_factor key is present in the response.
-      const hasField = 'conversion_factor' in d
-      setHasConversionFactorField(hasField)
-      const cf = d.conversion_factor != null ? String(d.conversion_factor) : ''
-      setConversionFactor(cf); setSavedFactor(cf)
-    }, setLoadError, setLoading)
-    return () => { alive = false }
-  }, [])
+    if (!data) return
+    const raw = data.conversion_factor
+    const cf = raw != null ? String(raw) : ''
+    setConversionFactor(cf); setSavedFactor(cf)
+  }, [data])
 
   // Saves on blur (partial PUT) — optimistic, revert + toast on failure. An empty
   // input persists null (no factor configured); a non-numeric or non-positive value
@@ -63,7 +47,7 @@ export default function MatchRatesSettings() {
     if (trimmed === savedFactor) return
     const num: number | null = trimmed === '' ? null : Number(trimmed)
     if (num !== null && (!isFinite(num) || num <= 0)) { setConversionFactor(savedFactor); return }
-    try { await api.put('/settings/matching', { conversion_factor: num }); setSavedFactor(trimmed) }
+    try { await api.put('/settings/matching', { conversion_factor: num }); setSavedFactor(trimmed); invalidateMatchingSettings() }
     catch { setConversionFactor(savedFactor); notifyError(t('matchRates.saveFailed')) }
   }
 

@@ -129,6 +129,7 @@ describe('MatchTemplatesSettings', () => {
     // Confirm the apply-to-linked-vacancies prompt via the shared ConfirmDialog.
     await user.click(await screen.findByRole('button', { name: ct('confirm') }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/settings/match-weight-templates/t1/apply', { all_linked: true }))
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['vacancies'] }))
     // LIVE-DATA-1: the vacancy template picker's key is invalidated after the write.
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['match-weight-templates'] })
   })

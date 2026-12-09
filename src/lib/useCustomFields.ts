@@ -12,6 +12,10 @@
  * type (mirrors useCachedLookup's tenantCacheKey) — a super-admin switching bureaus
  * mid-session must never be served the PREVIOUS tenant's custom-field defs from this
  * module-scope cache.
+ *
+ * LIVE-DATA-1 (04-12): invalidateCustomFields() clears the cache AND tells every
+ * mounted consumer (an open drawer's Extra tab) to refetch, so a settings write
+ * shows up without a reload; the hook's own invalidate() routes through it.
  */
 import { useEffect, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -66,6 +70,20 @@ const cacheByEntity = new Map<string, RawDef[]>()
 const tenantEntityKey = (entityType: CustomFieldEntityType): string =>
   `${getActiveTenantId() ?? 'none'}:${entityType}`
 
+// Mounted consumers listen here so a settings write refetches them now (LIVE-DATA-1).
+const subscribers = new Set<(entityType: CustomFieldEntityType | undefined) => void>()
+
+// Clears the current tenant's cached defs for one entity type (all of them when omitted) and tells mounted consumers to refetch.
+export function invalidateCustomFields(entityType?: CustomFieldEntityType): void {
+  if (entityType) {
+    cacheByEntity.delete(tenantEntityKey(entityType))
+  } else {
+    const tenantPrefix = `${getActiveTenantId() ?? 'none'}:`
+    for (const key of [...cacheByEntity.keys()]) if (key.startsWith(tenantPrefix)) cacheByEntity.delete(key)
+  }
+  subscribers.forEach(fn => fn(entityType))
+}
+
 // Pick a label for the active language, falling back lang-base → en → nl → any → key.
 function pickLabel(l: Record<string, string> | undefined, lang: string, key: string): string {
   if (!l) return key
@@ -84,6 +102,15 @@ export function useCustomFields(entityType: CustomFieldEntityType) {
   // Bumped by refetch() below so a caller can force a re-run of the load effect
   // (a retry button) without waiting for entityType to change.
   const [retryNonce, setRetryNonce] = useState(0)
+  // Bumped by invalidateCustomFields so the fetch effect re-runs for this consumer (LIVE-DATA-1).
+  const [version, setVersion] = useState(0)
+
+  // Subscribe to invalidations of this entity type (or a tenant-wide one).
+  useEffect(() => {
+    const onInvalidate = (type: CustomFieldEntityType | undefined) => { if (!type || type === entityType) setVersion(v => v + 1) }
+    subscribers.add(onInvalidate)
+    return () => { subscribers.delete(onInvalidate) }
+  }, [entityType])
 
   // Fetch once per tenant+entity type; a cache hit (from an earlier hook instance —
   // settings editor + drawer both mount this) skips the request entirely. The key
@@ -102,7 +129,7 @@ export function useCustomFields(entityType: CustomFieldEntityType) {
       .catch(() => { if (alive) setError(true) })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [entityType, retryNonce])
+  }, [entityType, retryNonce, version])
 
   // Map the generic defs to CustomFieldDef in the active language.
   const allFields = useMemo<CustomFieldDef[]>(() => raw
@@ -119,10 +146,10 @@ export function useCustomFields(entityType: CustomFieldEntityType) {
     }))
     .filter(f => f.key), [raw, i18n.language])
 
-  // Invalidate the cache for THIS tenant+entity type only — a settings-editor
-  // mutation (create/update/delete/reorder) refetches on the next mount, other
-  // entities/tenants untouched.
-  const invalidate = () => { cacheByEntity.delete(tenantEntityKey(entityType)) }
+  // Invalidate the cache for THIS tenant+entity type only and refetch every mounted consumer of it
+  // (LIVE-DATA-1): a settings-editor mutation (create/update/delete/reorder) reaches an open drawer's
+  // Extra tab at once; other entities and tenants stay untouched.
+  const invalidate = () => { invalidateCustomFields(entityType) }
   // Clears the cache AND forces an immediate re-fetch — the retry action for a failed load.
   const refetch = () => { invalidate(); setRetryNonce(n => n + 1) }
 

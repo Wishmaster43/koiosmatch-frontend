@@ -10,7 +10,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import '@/i18n'
-import { useCustomFields } from './useCustomFields'
+import { useCustomFields, invalidateCustomFields } from './useCustomFields'
 import api, { getActiveTenantId } from '@/lib/api'
 
 // Keep the real unwrap/unwrapList (importActual) — only the default client and
@@ -89,6 +89,31 @@ describe('useCustomFields', () => {
     const second = renderHook(() => useCustomFields('outreach_campaign'))
     await waitFor(() => expect(second.result.current.loading).toBe(false))
     expect(mockedGet).toHaveBeenCalledTimes(2)
+  })
+
+  // LIVE-DATA-1: a settings write must reach an already-mounted consumer (an open
+  // drawer's Extra tab) at once, not on its next mount.
+  it('invalidateCustomFields() refetches a MOUNTED consumer of the same entity type', async () => {
+    // Own tenant slot, so the module cache of the other tests never collides with this one.
+    mockedTenantId.mockReturnValue('live-data-tenant')
+    mockedGet.mockResolvedValueOnce({ data: { data: [{ key: 'a', type: 'text' }] } })
+    const { result } = renderHook(() => useCustomFields('customer_location'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.allFields.map(f => f.key)).toEqual(['a'])
+    mockedGet.mockResolvedValueOnce({ data: { data: [{ key: 'a', type: 'text' }, { key: 'b', type: 'text' }] } })
+    act(() => { invalidateCustomFields('customer_location') })
+    await waitFor(() => expect(result.current.allFields.map(f => f.key)).toEqual(['a', 'b']))
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+    expect(mockedGet).toHaveBeenLastCalledWith('/custom-fields', { params: { entity_type: 'customer_location' } })
+  })
+
+  it('an invalidation for ANOTHER entity type leaves a mounted consumer alone', async () => {
+    mockedTenantId.mockReturnValue('live-data-tenant')
+    mockedGet.mockResolvedValue({ data: { data: [] } })
+    const { result } = renderHook(() => useCustomFields('customer_department'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    act(() => { invalidateCustomFields('customer_contact') })
+    expect(mockedGet).toHaveBeenCalledTimes(1)
   })
 
   // Worklist #44: visible_in_ui: false ("API only") stays active/writable via the

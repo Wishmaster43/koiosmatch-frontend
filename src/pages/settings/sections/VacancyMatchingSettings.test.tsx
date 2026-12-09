@@ -9,8 +9,10 @@
  * `matching` row is a JSON STRING and whose notify keys sit top-level; the notify
  * keys are written through POST /settings, strictness through PUT /settings/matching.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render as rtlRender, screen, waitFor } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
 import userEvent from '@testing-library/user-event'
 import i18n from '@/i18n'
 import apiClient from '@/lib/api'
@@ -28,7 +30,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
   return {
     ...actual,
-    useQuery: vi.fn((config: { queryKey: unknown[] }) => {
+    useQuery: vi.fn((config: { queryKey: unknown[] }, client?: unknown) => {
       // Mock roles query to return recruiter and admin roles.
       if (config.queryKey[0] === 'roles') {
         return {
@@ -40,7 +42,8 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
           isError: false,
         }
       }
-      return { data: [], isLoading: false, isError: false }
+      // The settings readers (matching row, flat map) run for real against the singleton client.
+      return (actual.useQuery as (c: unknown, q?: unknown) => unknown)(config, client)
     }),
   }
 })
@@ -63,7 +66,12 @@ function mockGets({ matching = { strictness: 'balanced' }, flat = {} }: { matchi
   api.post.mockResolvedValue({ data: {} })
 }
 
+// The screen rides the shared query client: a clean cache per test.
+beforeEach(() => { queryClient.clear() })
 afterEach(() => vi.clearAllMocks())
+
+// Render under the singleton the hooks read from.
+const render = (ui: ReactElement) => rtlRender(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 
 describe('VacancyMatchingSettings', () => {
   it('shows the concrete level number + % alongside the word label for the loaded strictness', async () => {
@@ -107,6 +115,8 @@ describe('VacancyMatchingSettings', () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/settings/matching', { strictness: 'strict' }))
     // LIVE-DATA-1: the shared matching-row readers are invalidated after the PUT.
     await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['settings', 'matching'] }))
+    // LIVE-DATA-1: the flat settings map (notify keys) is invalidated too.
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['settings', 'flat'] }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/settings', { vacancy_leads_notify_mode: 'owner', vacancy_leads_notify_role: 'recruiter' }))
   })
 
@@ -116,9 +126,9 @@ describe('VacancyMatchingSettings', () => {
     mockGets({ flat: { vacancy_leads_notify_mode: 'team', vacancy_leads_notify_role: 'admin' } })
     render(<VacancyMatchingSettings />)
 
-    await waitFor(() => expect(screen.getByText(st('matching.leads.title'))).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(st('matching.leads.roleLabel'))).toBeInTheDocument())
+    expect(screen.getByText(st('matching.leads.title'))).toBeInTheDocument()
     expect(screen.getByText(st('matching.leads.modeLabel'))).toBeInTheDocument()
-    expect(screen.getByText(st('matching.leads.roleLabel'))).toBeInTheDocument()
     expect(screen.getByText(st('matching.leads.modeTeam'))).toBeInTheDocument()
     expect(screen.getByText('Admin')).toBeInTheDocument()
   })

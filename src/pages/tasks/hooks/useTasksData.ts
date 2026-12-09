@@ -47,6 +47,9 @@ export const TASKS_MAX_PER_PAGE = 200
 // Shared prefix of every tasks list key; the KPI/stats query lives under ['tasks','stats'].
 export const TASKS_LIST_KEY = ['tasks', 'list'] as const
 export const TASKS_STATS_KEY = ['tasks', 'stats'] as const
+
+// LIVE-DATA-1: the KPI row of the tasks page refetches after a create, mark or unmark.
+export const invalidateTasksStats = () => { void queryClient.invalidateQueries({ queryKey: TASKS_STATS_KEY }) }
 type TaskUpdater = Task[] | ((prev: Task[]) => Task[])
 const EMPTY_TASKS: Task[] = []
 const TASKS_MAX_PAGES = 5
