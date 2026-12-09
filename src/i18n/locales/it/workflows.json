@@ -283,7 +283,7 @@
     "feeder": "Inserimento dati",
     "filter": "Filtro",
     "gateway_mail_hook": "Mail Hook",
-    "geocode": "Geocodifica indirizzo (OpenCage)",
+    "geocode": "Geocodifica indirizzo (Stadia)",
     "get_variable": "Recupera variabile",
     "get_variables": "Recupera variabili",
     "hf_candidates": "Candidati",
@@ -1835,6 +1835,6 @@
   "runs": {
     "routingOverruled": "annullato"
   },
-  "geocode": "Geocodifica indirizzo (OpenCage)",
-  "geocode_bulk": "Geocodifica indirizzi, in massa (OpenCage)"
+  "geocode": "Geocodifica indirizzo (Stadia)",
+  "geocode_bulk": "Geocodifica indirizzi, in massa (Stadia)"
 }

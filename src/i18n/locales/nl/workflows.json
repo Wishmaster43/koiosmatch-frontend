@@ -283,7 +283,7 @@
     "feeder": "Data Invoer",
     "filter": "Filter",
     "gateway_mail_hook": "Mail Hook",
-    "geocode": "Adres geocoderen (OpenCage)",
+    "geocode": "Adres geocoderen (Stadia)",
     "get_variable": "Variabele ophalen",
     "get_variables": "Variabelen ophalen",
     "hf_candidates": "Kandidaten",
@@ -1835,6 +1835,6 @@
   "runs": {
     "routingOverruled": "overschreven"
   },
-  "geocode": "Adres geocoderen (OpenCage)",
-  "geocode_bulk": "Adressen geocoderen, bulk (OpenCage)"
+  "geocode": "Adres geocoderen (Stadia)",
+  "geocode_bulk": "Adressen geocoderen, bulk (Stadia)"
 }

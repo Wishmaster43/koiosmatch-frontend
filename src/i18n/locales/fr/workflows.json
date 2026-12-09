@@ -205,7 +205,7 @@
     "feeder": "Saisie de données",
     "filter": "Filtre",
     "gateway_mail_hook": "Mail Hook",
-    "geocode": "Géocoder l’adresse (OpenCage)",
+    "geocode": "Géocoder l’adresse (Stadia)",
     "get_variable": "Obtenir une variable",
     "get_variables": "Obtenir des variables",
     "hf_candidates": "Candidats",
@@ -1835,6 +1835,6 @@
   "runs": {
     "routingOverruled": "supplantée"
   },
-  "geocode": "Géocoder l’adresse (OpenCage)",
-  "geocode_bulk": "Géocoder les adresses, en masse (OpenCage)"
+  "geocode": "Géocoder l’adresse (Stadia)",
+  "geocode_bulk": "Géocoder les adresses, en masse (Stadia)"
 }
