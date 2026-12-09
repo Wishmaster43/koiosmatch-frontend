@@ -13,6 +13,7 @@ import { useState, createElement } from 'react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useCustomerBulkActions } from './useCustomerBulkActions'
+import { useBackofficeCoupleBulk } from '@/hooks/useBackofficeCoupleBulk'
 import type { Customer } from '@/types/customer'
 import type { Id } from '@/types/common'
 
@@ -22,6 +23,12 @@ vi.mock('@/lib/api', async () => {
   return { ...actual, default: { get: vi.fn(), post: vi.fn() } }
 })
 import api from '@/lib/api'
+
+// Spy through to the real shared hook so the wiring args can be asserted.
+vi.mock('@/hooks/useBackofficeCoupleBulk', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useBackofficeCoupleBulk')>('@/hooks/useBackofficeCoupleBulk')
+  return { ...actual, useBackofficeCoupleBulk: vi.fn(actual.useBackofficeCoupleBulk) }
+})
 
 const post = api.post as unknown as ReturnType<typeof vi.fn>
 const notify = vi.fn()
@@ -213,5 +220,15 @@ describe('useCustomerBulkActions · bulkCoupleBackoffice (SYNC-BULK-1)', () => {
     act(() => r.result.current.setSelectedIds(new Set([1])))
     act(() => r.result.current.actions.bulkCoupleBackoffice('helloflex'))
     await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'bulk.mutateError'))
+  })
+})
+
+describe('useCustomerBulkActions · bulkCoupleBackoffice list wiring', () => {
+  it('passes the customers list prefix and reads rows from the cached { customers } shape', () => {
+    harness([customer()])
+    const args = vi.mocked(useBackofficeCoupleBulk).mock.calls.at(-1)![0]
+    expect(args.listKeyPrefix).toEqual(['customers'])
+    expect(args.rowsOf({ customers: [{ id: 1 }], total: 1 })).toEqual([{ id: 1 }])
+    expect(args.rowsOf(undefined)).toEqual([])
   })
 })

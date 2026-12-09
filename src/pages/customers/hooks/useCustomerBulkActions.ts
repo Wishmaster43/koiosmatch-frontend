@@ -124,6 +124,8 @@ export function useCustomerBulkActions({ customers, setCustomers, setTotal, sele
   // customers' target-label lookup and 'warning' partial tone are its defaults.
   const bulkCoupleBackoffice = useBackofficeCoupleBulk({
     entity: 'customers', selectedIds, setSelectedIds, notify, t,
+    listKeyPrefix: ['customers'],
+    rowsOf: cached => (cached as { customers?: Customer[] } | undefined)?.customers ?? [],
     targetLabel: system => t(`common:backofficeLinks.${system}.name`),
   })
 

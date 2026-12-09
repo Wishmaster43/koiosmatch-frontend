@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import api from '@/lib/api'
 import { useCandidateAsyncBulk } from './useCandidateAsyncBulk'
+import { useBackofficeCoupleBulk } from '@/hooks/useBackofficeCoupleBulk'
 import type { Candidate } from '@/types/candidate'
 
 vi.mock('@/lib/api', async () => {
@@ -15,6 +16,12 @@ vi.mock('@/lib/api', async () => {
     post: vi.fn().mockResolvedValue({ data: {} }),
     isServiceUnavailable: () => false,
   } }
+})
+
+// Spy through to the real shared hook so the wiring args can be asserted.
+vi.mock('@/hooks/useBackofficeCoupleBulk', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useBackofficeCoupleBulk')>('@/hooks/useBackofficeCoupleBulk')
+  return { ...actual, useBackofficeCoupleBulk: vi.fn(actual.useBackofficeCoupleBulk) }
 })
 
 beforeEach(() => { vi.mocked(api.post).mockClear() })
@@ -54,5 +61,18 @@ describe('useCandidateAsyncBulk · bulkGeocode', () => {
     expect(api.post).not.toHaveBeenCalled()
     expect(notify).toHaveBeenCalledWith('info', 'bulk.geocodeNothingToDo')
     expect(setSelectedIds).not.toHaveBeenCalled()
+  })
+})
+
+describe('useCandidateAsyncBulk · bulkCoupleBackoffice list wiring', () => {
+  it('passes the candidates list prefix and reads rows from the cached { candidates } shape', () => {
+    renderHook(() => useCandidateAsyncBulk({
+      selectedIds: new Set(), setSelectedIds: vi.fn(), notify: vi.fn(),
+      t: ((k: string) => k) as unknown as import('i18next').TFunction, candidates,
+    }))
+    const args = vi.mocked(useBackofficeCoupleBulk).mock.calls.at(-1)![0]
+    expect(args.listKeyPrefix).toEqual(['candidates'])
+    expect(args.rowsOf({ candidates: [{ id: 'c1' }], total: 1 })).toEqual([{ id: 'c1' }])
+    expect(args.rowsOf(undefined)).toEqual([])
   })
 })

@@ -54,6 +54,8 @@ export function useCandidateAsyncBulk({ selectedIds, setSelectedIds, notify, t, 
   // candidates' target-label lookup and 'warning' partial tone are its defaults.
   const bulkCoupleBackoffice = useBackofficeCoupleBulk({
     entity: 'candidates', selectedIds, setSelectedIds, notify, t,
+    listKeyPrefix: ['candidates'],
+    rowsOf: cached => (cached as { candidates?: Candidate[] } | undefined)?.candidates ?? [],
     targetLabel: system => t(`common:backofficeLinks.${system}.name`),
   })
 

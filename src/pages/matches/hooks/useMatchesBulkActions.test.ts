@@ -8,6 +8,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { useMatchesBulkActions } from './useMatchesBulkActions'
+import { MATCHES_LIST_KEY } from './useMatches'
+import { useBackofficeCoupleBulk } from '@/hooks/useBackofficeCoupleBulk'
 import type { Id } from '@/types/common'
 
 // Keep the real isServiceUnavailable (503 check) — only the default client is stubbed.
@@ -16,6 +18,11 @@ vi.mock('@/lib/api', async () => {
   return { ...actual, default: { post: vi.fn() } }
 })
 vi.mock('@/lib/notify', () => ({ notify: vi.fn() }))
+// Spy through to the real shared hook so the wiring args can be asserted.
+vi.mock('@/hooks/useBackofficeCoupleBulk', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useBackofficeCoupleBulk')>('@/hooks/useBackofficeCoupleBulk')
+  return { ...actual, useBackofficeCoupleBulk: vi.fn(actual.useBackofficeCoupleBulk) }
+})
 
 import api from '@/lib/api'
 import { notify } from '@/lib/notify'
@@ -117,5 +124,15 @@ describe('useMatchesBulkActions · bulkCouple', () => {
     const r = harness()
     act(() => r.result.current.actions.bulkCoupleHelloFlex())
     await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'bulk.mutateError'))
+  })
+})
+
+describe('useMatchesBulkActions · bulkCouple list wiring', () => {
+  it('passes MATCHES_LIST_KEY and reads rows from the cached MatchRow[] shape', () => {
+    harness()
+    const args = vi.mocked(useBackofficeCoupleBulk).mock.calls.at(-1)![0]
+    expect(args.listKeyPrefix).toEqual(MATCHES_LIST_KEY)
+    expect(args.rowsOf([{ id: 1 }])).toEqual([{ id: 1 }])
+    expect(args.rowsOf({ not: 'an array' })).toEqual([])
   })
 })

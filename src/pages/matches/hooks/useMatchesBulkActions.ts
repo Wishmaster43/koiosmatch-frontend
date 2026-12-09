@@ -17,6 +17,8 @@ import { notify } from '@/lib/notify'
 import type { ToastType } from '@/lib/notify'
 import { reasonBreakdown as computeReasonBreakdown } from '@/lib/bulkSkipReasons'
 import { useBackofficeCoupleBulk } from '@/hooks/useBackofficeCoupleBulk'
+import { MATCHES_LIST_KEY } from './useMatches'
+import type { MatchRow } from '@/types/match'
 import { useBulkSelectionToggles } from '@/hooks/useBulkSelectionToggles'
 import type { Id } from '@/types/common'
 import type { operations } from '@/types/api-generated'
@@ -54,6 +56,8 @@ export function useMatchesBulkActions({ selectedIds, setSelectedIds, t }: UseMat
   // 'info' partial tone are what set it apart from the candidate/customer callers.
   const bulkCouple = useBackofficeCoupleBulk({
     entity: 'matches', selectedIds, setSelectedIds, notify: notifyAny, t,
+    listKeyPrefix: MATCHES_LIST_KEY,
+    rowsOf: cached => (Array.isArray(cached) ? cached as MatchRow[] : []),
     targetLabel: target => t(`bulk.target.${target}`),
     reasonBreakdown,
     partialTone: 'info',
