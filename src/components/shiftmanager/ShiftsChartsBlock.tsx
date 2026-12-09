@@ -103,7 +103,8 @@ export default function ShiftsChartsBlock({
   // KPI row on the dashboard). Everything follows the applied filter. The Uren/Diensten
   // toggle switches the open + this-month tiles and the two breakdown charts (Danny).
   const showKpiRow = !!leadingKpis
-  const lastSync = useSmLastSync(showKpiRow)
+  // SM-SYNC-KIND-STAMP-1: the shifts charts show the shifts sync stamp (connection stamp on an older server).
+  const lastSync = useSmLastSync(showKpiRow, 'shifts')
   const [shiftUnit, setShiftUnit] = useState<'hours' | 'count'>('hours')
   // Waarden/% per data-table (on the card title row now — more space for the table).
   const [hoursPct,  setHoursPct]  = useState(false)

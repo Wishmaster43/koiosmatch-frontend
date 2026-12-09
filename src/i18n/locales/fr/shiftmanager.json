@@ -196,12 +196,19 @@
       "awaiting": "Synchronisation démarrée…",
       "failed": "Échec de la synchronisation",
       "unknownConnection": "Compte Shiftmanager inconnu ou inactif pour cette organisation",
-      "tooManyRequests": "Trop de tentatives, réessayez dans {{secs}}s"
+      "tooManyRequests": "Trop de tentatives, réessayez dans {{secs}}s",
+      "cooldownUntil": "Prochaine synchronisation manuelle possible à partir de {{time}}",
+      "cooldownHit": "Délai actif, possible à nouveau à partir de {{time}}"
     },
     "empty": "Aucun poste dans cette sélection"
   },
   "reportHeader": {
-    "lastSync": "Dernière synchronisation Shiftmanager {{date}}"
+    "lastSync": "Dernière synchronisation Shiftmanager {{date}}",
+    "lastSyncKind": {
+      "candidates": "Dernière synchronisation candidats {{date}}",
+      "customers": "Dernière synchronisation clients {{date}}",
+      "shifts": "Dernière synchronisation missions {{date}}"
+    }
   },
   "customersReport": {
     "title": "Rapport clients",

@@ -4514,6 +4514,9 @@
       },
       "workflow_fallback_owner_id": {
         "label": "Ersatzverantwortlicher für Workflows (Benutzer-ID)"
+      },
+      "sm_sync_cooldown_minutes": {
+        "label": "Abkühlzeit manuelle Shiftmanager-Synchronisation (Minuten)"
       }
     },
     "matching": {

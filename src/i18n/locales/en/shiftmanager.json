@@ -196,12 +196,19 @@
       "awaiting": "Sync started…",
       "failed": "Sync failed",
       "unknownConnection": "Unknown or inactive Shiftmanager account for this organisation",
-      "tooManyRequests": "Too many attempts, try again in {{secs}}s"
+      "tooManyRequests": "Too many attempts, try again in {{secs}}s",
+      "cooldownUntil": "Next manual sync possible from {{time}}",
+      "cooldownHit": "Cooldown active, possible again from {{time}}"
     },
     "empty": "No shifts in this selection"
   },
   "reportHeader": {
-    "lastSync": "Last Shiftmanager sync {{date}}"
+    "lastSync": "Last Shiftmanager sync {{date}}",
+    "lastSyncKind": {
+      "candidates": "Last candidates sync {{date}}",
+      "customers": "Last customers sync {{date}}",
+      "shifts": "Last shifts sync {{date}}"
+    }
   },
   "customersReport": {
     "title": "Customers report",

@@ -9,7 +9,7 @@ import i18n from '@/i18n'
 import { SmReportHeader, SmKpiGrid } from './SmReportHeader'
 
 // The connection stamp is a mocked hook here: the header test proves placement, SmLastSyncStamp.test the format.
-vi.mock('@/components/shiftmanager/useSmLastSync', () => ({ useSmLastSync: () => '2026-12-03T15:32:11.000Z' }))
+vi.mock('@/components/shiftmanager/useSmLastSync', () => ({ useSmLastSync: () => '2026-12-03T15:32:11.000Z', useSmKindStamp: () => ({ at: '2026-12-03T15:32:11.000Z', perKind: false }) }))
 
 describe('SmReportHeader', () => {
   it('shows the title and meta children, no spinner, once loading is false', () => {

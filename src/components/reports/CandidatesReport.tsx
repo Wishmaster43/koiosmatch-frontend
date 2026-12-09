@@ -282,7 +282,7 @@ export default function CandidatesReport() {
             </div>
           </>
         )}
-        <SmLastSyncStamp />
+        <SmLastSyncStamp kind="candidates" />
       </div>
 
       {/* ── KPI row ────────────────────────────────────────────────────────────── */}

@@ -4514,6 +4514,9 @@
       },
       "workflow_fallback_owner_id": {
         "label": "Responsable de repli des workflows (identifiant utilisateur)"
+      },
+      "sm_sync_cooldown_minutes": {
+        "label": "Délai entre synchronisations Shiftmanager manuelles (minutes)"
       }
     },
     "matching": {

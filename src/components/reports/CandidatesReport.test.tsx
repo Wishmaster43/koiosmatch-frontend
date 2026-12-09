@@ -15,7 +15,7 @@ import i18n from '@/i18n'
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(key, { ns: 'reports', ...opts })
 
 // SM-REPORT-LASTSYNC-1: the header row's far-right stamp reads the connection's last sync through this hook.
-vi.mock('@/components/shiftmanager/useSmLastSync', () => ({ useSmLastSync: () => '2026-12-03T15:32:11.000Z' }))
+vi.mock('@/components/shiftmanager/useSmLastSync', () => ({ useSmLastSync: () => '2026-12-03T15:32:11.000Z', useSmKindStamp: () => ({ at: '2026-12-03T15:32:11.000Z', perKind: false }) }))
 
 vi.mock('@/context/RightPanelContext', () => ({
   useRightPanel: () => ({ registerFilters: vi.fn(), unregisterFilters: vi.fn() }),

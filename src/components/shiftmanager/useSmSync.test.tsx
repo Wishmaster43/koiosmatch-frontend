@@ -175,4 +175,24 @@ describe('useSmSync · backoff poll', () => {
     await act(async () => { await result.current.sync('c1') })
     expect(result.current.result).toEqual({ kind: 'error', reason: 'failed' })
   })
+
+  // SM-MANUAL-SYNC-GATE-1: the coded cooldown 429 carries the moment and refreshes sync-sources.
+  it('maps a sm_sync_cooldown 429 to a cooldown result and invalidates sync-sources', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
+    mockedPost.mockRejectedValue({ response: { status: 429, data: { code: 'sm_sync_cooldown', retry_after: 600, next_allowed_at: '2026-12-10T10:00:00+01:00' } } })
+    const { result } = renderHook(() => useSmSync(), { wrapper: makeWrapper(client) })
+    await act(async () => { await result.current.sync('c1') })
+    expect(result.current.result).toEqual({ kind: 'cooldown', nextAllowedAt: '2026-12-10T10:00:00+01:00' })
+    expect(result.current.awaitingSnapshot).toBe(false)
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['dashboard', 'sync-sources'] })
+  })
+
+  it('keeps a 429 with another code on the throttled result', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    mockedPost.mockRejectedValue({ response: { status: 429, data: { code: 'other', retry_after: 30, next_allowed_at: '2026-12-10T10:00:00+01:00' } } })
+    const { result } = renderHook(() => useSmSync(), { wrapper: makeWrapper(client) })
+    await act(async () => { await result.current.sync('c1') })
+    expect(result.current.result).toEqual({ kind: 'throttled', retryAfter: 30 })
+  })
 })

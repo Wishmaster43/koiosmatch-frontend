@@ -27,7 +27,8 @@ export function SmReportHeader({ title, loading, children }: { title: string; lo
         </>
       )}
       {loading && <span style={{ color: 'var(--border)' }}><Spinner size={14} /></span>}
-      <SmLastSyncStamp />
+      {/* Departments and locations are rows of the customers tree sync, so they stamp that kind. */}
+      <SmLastSyncStamp kind="customers" />
     </div>
   )
 }

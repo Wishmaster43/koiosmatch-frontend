@@ -19,6 +19,7 @@ export type SmSyncScope = 'all' | 'candidates' | 'customers' | 'shifts'
 export type SmSyncResult =
   | { kind: 'queued' }
   | { kind: 'throttled'; retryAfter: number }
+  | { kind: 'cooldown'; nextAllowedAt: string }
   | { kind: 'error'; reason: 'unknownConnection' | 'failed' }
 
 // Fires the queued sync + tracks queued/throttled/error feedback, then backoff-polls
@@ -87,9 +88,14 @@ export function useSmSync() {
       await invalidateSmData(queryClient)
       pollUntilLandedRef.current(generationRef.current, before, 0)
     } catch (err) {
-      const e = err as { response?: { status?: number; data?: { retry_after?: number; code?: string } } }
+      const e = err as { response?: { status?: number; data?: { retry_after?: number; code?: string; next_allowed_at?: string } } }
       const status = e.response?.status
-      if (status === 429) {
+      const nextAllowedAt = e.response?.data?.next_allowed_at
+      if (status === 429 && e.response?.data?.code === 'sm_sync_cooldown' && typeof nextAllowedAt === 'string') {
+        // Tenant cooldown hit: show the moment and refresh sync-sources so the button reads next_allowed_at and disables itself.
+        setResult({ kind: 'cooldown', nextAllowedAt })
+        await queryClient.invalidateQueries({ queryKey: ['dashboard', 'sync-sources'] })
+      } else if (status === 429) {
         setResult({ kind: 'throttled', retryAfter: e.response?.data?.retry_after ?? 60 })
       } else {
         // Never render server prose: the code sm_connection_unavailable (or, without a code, a bare 422) maps to a translated reason.

@@ -4514,6 +4514,9 @@
       },
       "workflow_fallback_owner_id": {
         "label": "Reserve-eigenaar voor workflows (gebruikers-id)"
+      },
+      "sm_sync_cooldown_minutes": {
+        "label": "Afkoeltijd handmatige Shiftmanager-sync (minuten)"
       }
     },
     "matching": {

@@ -196,12 +196,19 @@
       "awaiting": "Sincronización iniciada…",
       "failed": "Error al sincronizar",
       "unknownConnection": "Cuenta de Shiftmanager desconocida o inactiva para esta organización",
-      "tooManyRequests": "Demasiados intentos, vuelve a intentarlo en {{secs}}s"
+      "tooManyRequests": "Demasiados intentos, vuelve a intentarlo en {{secs}}s",
+      "cooldownUntil": "Próxima sincronización manual posible a partir de {{time}}",
+      "cooldownHit": "Tiempo de espera activo, posible de nuevo a partir de {{time}}"
     },
     "empty": "No hay turnos en esta selección"
   },
   "reportHeader": {
-    "lastSync": "Última sincronización de Shiftmanager {{date}}"
+    "lastSync": "Última sincronización de Shiftmanager {{date}}",
+    "lastSyncKind": {
+      "candidates": "Última sincronización de candidatos {{date}}",
+      "customers": "Última sincronización de clientes {{date}}",
+      "shifts": "Última sincronización de turnos {{date}}"
+    }
   },
   "customersReport": {
     "title": "Informe de clientes",

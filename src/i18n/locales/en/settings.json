@@ -4514,6 +4514,9 @@
       },
       "workflow_fallback_owner_id": {
         "label": "Fallback owner for workflows (user id)"
+      },
+      "sm_sync_cooldown_minutes": {
+        "label": "Manual Shiftmanager sync cooldown (minutes)"
       }
     },
     "matching": {

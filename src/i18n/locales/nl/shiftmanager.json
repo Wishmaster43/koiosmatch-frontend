@@ -196,12 +196,19 @@
       "awaiting": "Sync gestart…",
       "failed": "Synchroniseren mislukt",
       "unknownConnection": "Onbekend of niet-actief Shiftmanager-account voor deze organisatie",
-      "tooManyRequests": "Te veel pogingen, probeer over {{secs}}s opnieuw"
+      "tooManyRequests": "Te veel pogingen, probeer over {{secs}}s opnieuw",
+      "cooldownUntil": "Volgende handmatige sync mogelijk vanaf {{time}}",
+      "cooldownHit": "Afkoeltijd actief, opnieuw mogelijk vanaf {{time}}"
     },
     "empty": "Geen diensten in deze selectie"
   },
   "reportHeader": {
-    "lastSync": "Laatste Shiftmanager-sync {{date}}"
+    "lastSync": "Laatste Shiftmanager-sync {{date}}",
+    "lastSyncKind": {
+      "candidates": "Laatste sync kandidaten {{date}}",
+      "customers": "Laatste sync klanten {{date}}",
+      "shifts": "Laatste sync diensten {{date}}"
+    }
   },
   "customersReport": {
     "title": "Klanten rapport",

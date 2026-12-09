@@ -148,7 +148,7 @@ export default function CustomersReport() {
           </>
         )}
         {loading && <span style={{ color: 'var(--border)' }}><Spinner size={14} /></span>}
-        <SmLastSyncStamp />
+        <SmLastSyncStamp kind="customers" />
       </div>
 
       <SmTreeNotices error={error} truncated={truncated} onRetry={reload} />

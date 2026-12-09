@@ -132,14 +132,29 @@ export interface KpiTarget {
 export interface PerRecruiterCallsRow { user_id: string | null; name: string; value: number; target: number; below: boolean }
 
 // GET /dashboard (single summary call).
+// One Shiftmanager sync kind; the per-kind stamp and the shifts chart read these keys (SM-SYNC-KIND-STAMP-1).
+export type SmSyncKind = 'candidates' | 'customers' | 'shifts'
+
+// Source freshness per planning connection. Everything past last_synced_at is additive and
+// absent on an older server: the per-kind stamps (SM-SYNC-KIND-STAMP-1) and the manual-sync
+// cooldown pair (SM-MANUAL-SYNC-GATE-1: next_allowed_at disables the button before the click).
+export interface SyncSource {
+  system: string
+  label: string
+  last_synced_at?: string | null
+  last_synced_by_kind?: Partial<Record<SmSyncKind, string | null>> | null
+  last_manual_sync_at?: string | null
+  next_allowed_at?: string | null
+}
+
 export interface DashData {
   charts?: { by_funnel?: StatItem[]; timeseries?: Record<string, TimeseriesPoint[] | undefined> }
   recent?: { candidates?: RecentCandidate[]; applications?: RecentApplication[]; leads?: RecentLead[] }
   ai_runs?: AiRun[]
   conversations?: Conversation[]
   filters?: { locations?: Array<{ id: string | number; name: string }>; statuses?: Array<{ value: string; label: string }> }
-  // Source freshness: when each planning connection last synced its mirror.
-  sync_sources?: Array<{ system: string; label: string; last_synced_at?: string | null }>
+  // Source freshness: when each planning connection last synced its mirror (SyncSource below).
+  sync_sources?: SyncSource[]
   // KD11 (DASHP36) — sales/account-manager widget feeds (see above); absent
   // (not `[]`) when the viewer lacks the matching view-permission.
   expiring_matches?: ExpiringMatch[]

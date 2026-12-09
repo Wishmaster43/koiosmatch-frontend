@@ -15,14 +15,17 @@ const mockUseAuth        = vi.fn()
 const mockUseSmConnections = vi.fn()
 const mockUseSmSync      = vi.fn()
 const mockSync           = vi.fn()
+const mockUseSmSyncSource = vi.fn()
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => mockUseAuth() }))
 vi.mock('./useSmConnections', () => ({ useSmConnections: () => mockUseSmConnections() }))
 vi.mock('./useSmSync', () => ({ useSmSync: () => mockUseSmSync() }))
+vi.mock('./useSmLastSync', () => ({ useSmSyncSource: () => mockUseSmSyncSource() }))
 
 beforeEach(() => {
   vi.clearAllMocks()
   mockUseAuth.mockReturnValue({ isSuperAdmin: () => true })
+  mockUseSmSyncSource.mockReturnValue(null)
   mockUseSmConnections.mockReturnValue({ connections: [{ value: 'c1', label: 'demo — shiftmanager (host)' }], loading: false })
   mockUseSmSync.mockReturnValue({ syncing: false, awaitingSnapshot: false, result: null, sync: mockSync })
 })
@@ -36,6 +39,46 @@ describe('SmSyncButton', () => {
     // The connections and sync hooks are never mounted for a bureau user (no request fires).
     expect(mockUseSmConnections).not.toHaveBeenCalled()
     expect(mockUseSmSync).not.toHaveBeenCalled()
+  })
+
+  // SM-MANUAL-SYNC-GATE-1: a bureau user needs module sm plus all three permissions.
+  const bureau = (perms: string[]) => ({ isSuperAdmin: () => false, hasModule: (k: string) => k === 'sm', hasPermission: (p: string) => perms.includes(p) })
+
+  it('renders the button for a bureau user with module sm and the three permissions', () => {
+    mockUseAuth.mockReturnValue(bureau(['koios.use', 'workflows.run', 'reports.view']))
+    render(<SmSyncButton />)
+    expect(screen.getByRole('button')).toBeEnabled()
+  })
+
+  it('renders nothing and fires no request when workflows.run is missing', () => {
+    mockUseAuth.mockReturnValue(bureau(['koios.use', 'reports.view']))
+    render(<SmSyncButton />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(mockUseSmConnections).not.toHaveBeenCalled()
+    expect(mockUseSmSync).not.toHaveBeenCalled()
+    expect(mockSync).not.toHaveBeenCalled()
+  })
+
+  it('disables the button with the cooldown caption while next_allowed_at is ahead', () => {
+    mockUseSmSyncSource.mockReturnValue({ system: 'shiftmanager', label: 'SM', next_allowed_at: new Date(Date.now() + 10 * 60_000).toISOString() })
+    render(<SmSyncButton />)
+    expect(screen.getByRole('button')).toBeDisabled()
+    fireEvent.click(screen.getByRole('button'))
+    expect(mockSync).not.toHaveBeenCalled()
+    // The nl copy up to its {{time}} placeholder, read from the locale file.
+    expect(screen.getByText(nlShiftmanager.charts.sync.cooldownUntil.split('{{')[0].trim(), { exact: false })).toBeInTheDocument()
+  })
+
+  it('enables the button when next_allowed_at is in the past', () => {
+    mockUseSmSyncSource.mockReturnValue({ system: 'shiftmanager', label: 'SM', next_allowed_at: new Date(Date.now() - 60_000).toISOString() })
+    render(<SmSyncButton />)
+    expect(screen.getByRole('button')).toBeEnabled()
+  })
+
+  it('shows the cooldown-hit caption for a cooldown result', () => {
+    mockUseSmSync.mockReturnValue({ syncing: false, awaitingSnapshot: false, result: { kind: 'cooldown', nextAllowedAt: '2026-12-10T10:00:00+01:00' }, sync: mockSync })
+    render(<SmSyncButton />)
+    expect(screen.getByText(/10-12-2026/)).toBeInTheDocument()
   })
 
   it('renders the button for a super admin', () => {
