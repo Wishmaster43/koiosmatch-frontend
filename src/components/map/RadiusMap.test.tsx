@@ -60,9 +60,9 @@ describe('RadiusMap', () => {
     expect(w.style.position).toBe('relative')
   })
 
-  it('creates the OSM tile layer and switches the attribution prefix off', () => {
+  it('creates the Stadia tile layer and switches the attribution prefix off', () => {
     render(<RadiusMap center={C} radiusKm={10} points={[]} />)
-    expect(h.tileLayer.mock.calls[0][0]).toBe('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png')
+    expect(h.tileLayer.mock.calls[0][0]).toBe('https://tiles-eu.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png')
     expect(h.setPrefix).toHaveBeenCalledWith(false)
   })
 

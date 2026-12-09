@@ -131,7 +131,7 @@ export default function CustomerDrawerTabPanels({
     )
     case 'koppelingen':   return (
       <BackofficeLinksTab entity="customers" id={c.id as Id} helloflexLink={c.helloflexLink} shiftmanagerLink={c.shiftmanagerLink} canLink={canLinkBackoffice}>
-        {/* OpenCage geocoding moved out of the title row into this tab (Danny 28-07). Disabled when
+        {/* Stadia geocoding moved out of the title row into this tab (Danny 28-07). Disabled when
             there is no city yet — the customer's own address is city-only here.
             lat/lng were never passed (CMBE 04-08) — the card decides "geocoded" on
             them, so this ALWAYS said "nog niet gegeocodeerd" regardless of the data. */}

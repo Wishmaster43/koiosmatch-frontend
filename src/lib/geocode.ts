@@ -1,6 +1,6 @@
 /**
  * geocode — resolve a postcode/place/address to coordinates via the backend
- * OpenCage proxy (GEO-GEOCODE-SEARCH-1). Works for all countries, gated by view
+ * Stadia proxy (GEO-GEOCODE-SEARCH-1). Works for all countries, gated by view
  * permission + tenant daily budget. Used by the radius filter block in the sidebar.
  */
 

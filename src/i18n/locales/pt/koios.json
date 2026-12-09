@@ -116,7 +116,8 @@
       "shiftmanager": "ShiftManager",
       "helloflex": "HelloFlex",
       "other": "Outros",
-      "opencage": "Geocodificação"
+      "opencage": "Geocodificação",
+      "stadia": "Geocodificação"
     },
     "kindRead": "Ler",
     "kindWrite": "Editar",
@@ -200,7 +201,8 @@
     "max": "Máximo"
   },
   "tools": {
-    "opencage": "Geocodificação OpenCage"
+    "opencage": "Geocodificação OpenCage",
+    "stadia": "Geocodificação Stadia"
   },
   "budget": {
     "title": "Orçamento diário",

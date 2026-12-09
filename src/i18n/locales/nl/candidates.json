@@ -1567,8 +1567,8 @@
   },
   "backofficeLinks": {
     "geocode": {
-      "name": "OpenCage",
-      "alt": "OpenCage-logo",
+      "name": "Stadia",
+      "alt": "Stadia-logo",
       "linked": "Gekoppeld",
       "notGeocoded": "Nog niet gegeocodeerd",
       "autoInfo": "Coördinaten worden automatisch bijgewerkt zodra het adres wijzigt.",
@@ -1577,7 +1577,7 @@
       "requestedAtBy": "Aangevraagd {{date}} door {{name}}",
       "refresh": "Bijwerken",
       "refreshing": "Bijwerken…",
-      "refreshStarted": "OpenCage-update gestart. Coördinaten verschijnen zo",
+      "refreshStarted": "Stadia-update gestart. Coördinaten verschijnen zo",
       "refreshFailed": "Bijwerken mislukt"
     }
   },

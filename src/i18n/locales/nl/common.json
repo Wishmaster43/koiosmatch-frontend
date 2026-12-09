@@ -551,7 +551,7 @@
     "clearRadius": "Wis straal"
   },
   "geocode": {
-    "refresh": "Opnieuw geocoderen (OpenCage)",
+    "refresh": "Opnieuw geocoderen (Stadia)",
     "started": "Opnieuw ophalen gestart…",
     "updated": "Coördinaten bijgewerkt.",
     "notFound": "Adres niet gevonden. Controleer de adresgegevens."
@@ -633,8 +633,8 @@
       "failedNoReason": "{{system}} synchronisatie mislukt"
     },
     "geocode": {
-      "name": "OpenCage",
-      "alt": "OpenCage-logo",
+      "name": "Stadia",
+      "alt": "Stadia-logo",
       "linked": "Gekoppeld",
       "notGeocoded": "Nog niet gegeocodeerd",
       "autoInfo": "Coördinaten worden automatisch bijgewerkt zodra het adres wijzigt.",

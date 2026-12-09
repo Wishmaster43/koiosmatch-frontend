@@ -1,5 +1,5 @@
 /**
- * GeocodeCard — the OpenCage geocoding card for every entity drawer's Koppelingen tab.
+ * GeocodeCard — the Stadia geocoding card for every entity drawer's Koppelingen tab.
  * Geocoding is a backoffice link like any other, so it belongs in that tab and not as
  * a stray icon in the drawer title row (Danny 28-07: "geocoding must
  * be a tab … it must also disappear from the candidate drill-down, only under
@@ -42,7 +42,7 @@ interface GeocodeCardProps {
   disabled?: boolean
 }
 
-// OpenCage geocoding card for the Koppelingen tab; shows a fresh manual result inline until the host refetches, and degrades to read-only when the entity has no re-geocode route (see file header).
+// Stadia geocoding card for the Koppelingen tab; shows a fresh manual result inline until the host refetches, and degrades to read-only when the entity has no re-geocode route (see file header).
 export default function GeocodeCard({ lat, lng, endpoint, fetchEndpoint, permission, disabled }: GeocodeCardProps) {
   const { t } = useTranslation('common')
   // GEO-INLINE-1: an inline answer overrides the (stale) record props at once; a queued

@@ -1468,6 +1468,11 @@
     "noData": "No data available for this step.",
     "loadMoreFailed": "Loading more failed."
   },
+  "smSync": {
+    "title": "Shiftmanager pages",
+    "pages_one": "{{done}} of {{total}} page",
+    "pages_other": "{{done}} of {{total}} pages"
+  },
   "wa": {
     "template": "Template",
     "templateLoading": "Fetching templates…",

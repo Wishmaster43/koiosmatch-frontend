@@ -1468,6 +1468,11 @@
     "noData": "Aucune donnée disponible pour cette étape.",
     "loadMoreFailed": "Le chargement a échoué."
   },
+  "smSync": {
+    "title": "Pages Shiftmanager",
+    "pages_one": "{{done}} sur {{total}} page",
+    "pages_other": "{{done}} sur {{total}} pages"
+  },
   "wa": {
     "template": "Modèle",
     "templateLoading": "Chargement des modèles…",

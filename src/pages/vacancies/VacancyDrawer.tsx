@@ -101,7 +101,7 @@ const TABS: { id: string; tKey: string; autoExpand?: boolean; render: (v: Vacanc
   // V-tasks-1: mirrors the candidate drawer's own Taken ("Tasks") tab, via the shared
   // EntityTasksTab shell (see VacancyTasksTab's own header for why).
   { id: 'tasks',      tKey: 'tasks',      render: v => <VacancyTasksTab vacancy={v} /> },
-  // Koppelingen ("Links") (Danny 28-07): OpenCage geocoding left the title row, so the vacancy
+  // Koppelingen ("Links") (Danny 28-07): Stadia geocoding left the title row, so the vacancy
   // gets the same
   // tab as every other entity. Vacancies are NOT in the backoffice sync registry
   // (no HelloFlex/Shiftmanager token), so this tab holds the geocoding card only —

@@ -1,11 +1,11 @@
 /**
- * IntegrationsTab ("Koppelingen") — the candidate-only OpenCage address-geocoding
+ * IntegrationsTab ("Koppelingen") — the candidate-only Stadia address-geocoding
  * card (automatic on address change, plus a manual "Bijwerken" trigger —
  * GEO-GEOCODE-FE-1), followed by the shared HelloFlex/Shiftmanager
  * backoffice-link cards (EXTRACT-1: extracted into
  * components/drawer/BackofficeLinksTab so every entity that carries
  * backoffice_links[] — customers, locations, departments, contacts, matches —
- * reuses the exact same cards, §3A/§11). OpenCage geocoding is always shown; the shared
+ * reuses the exact same cards, §3A/§11). Stadia geocoding is always shown; the shared
  * component itself gates HelloFlex/Shiftmanager on the tenant's connector app
  * flag. No fake affordances (§3): every button fires a real request.
  */
@@ -27,7 +27,7 @@ import { formatCoord } from '@/lib/formatters'
 import { Mono } from '@/components/ui/typography'
 import type { Candidate } from '@/types/candidate'
 
-// OpenCage geocode provenance (GEO-GEOCODE-META-1): prefers "Bijgewerkt …" once
+// Stadia geocode provenance (GEO-GEOCODE-META-1): prefers "Bijgewerkt …" once
 // coordinates were actually written (the automatic address-change path stamps
 // this too, without a requester — name part only shows when known); falls back
 // to "Aangevraagd … door …" while a manual request is still queued. Renders
@@ -115,7 +115,7 @@ export default function IntegrationsTab({ c, onUpdate }: {
     // offered a link button to read-only users the backend would refuse anyway.
     <BackofficeLinksTab entity="candidates" id={c.id} helloflexLink={c.helloflexLink} shiftmanagerLink={c.shiftmanagerLink} canLink={canUpdate}
       claimReleaseUrl={`/candidates/${c.id}/helloflex-claim/release`}>
-      {/* OpenCage — geocoding runs automatically on address change; "Bijwerken" (gated
+      {/* Stadia — geocoding runs automatically on address change; "Bijwerken" (gated
           on candidates.update) queues a manual re-geocode via the same async
           workflow, then the tab polls briefly for the fresh coordinates. */}
       <SectionCard title={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

@@ -1567,8 +1567,8 @@
   },
   "backofficeLinks": {
     "geocode": {
-      "name": "OpenCage",
-      "alt": "Logo OpenCage",
+      "name": "Stadia",
+      "alt": "Logo Stadia",
       "linked": "Collegato",
       "notGeocoded": "Non ancora geocodificato",
       "autoInfo": "Le coordinate vengono aggiornate automaticamente quando l’indirizzo cambia.",
@@ -1577,7 +1577,7 @@
       "requestedAtBy": "Richiesto {{date}} da {{name}}",
       "refresh": "Aggiorna",
       "refreshing": "Aggiornamento…",
-      "refreshStarted": "Aggiornamento OpenCage avviato. Le coordinate appariranno a breve",
+      "refreshStarted": "Aggiornamento Stadia avviato. Le coordinate appariranno a breve",
       "refreshFailed": "Aggiornamento non riuscito"
     }
   },

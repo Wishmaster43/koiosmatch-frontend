@@ -13,7 +13,7 @@ describe('buildCsp', () => {
         "default-src 'self'",
         "script-src 'self' https://connect.facebook.net",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://api.koiosmatch.nl",
+        "img-src 'self' data: blob: https://tiles-eu.stadiamaps.com https://api.koiosmatch.nl",
         "font-src 'self'",
         "connect-src 'self' https://graph.facebook.com blob: https://api.koiosmatch.nl",
         "frame-src https://staticxx.facebook.com https://www.facebook.com",
@@ -49,7 +49,7 @@ describe('buildCsp', () => {
         "default-src 'self'",
         "script-src 'self' https://connect.facebook.net",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
+        "img-src 'self' data: blob: https://tiles-eu.stadiamaps.com",
         "font-src 'self'",
         "connect-src 'self' https://graph.facebook.com blob:",
         "frame-src https://staticxx.facebook.com https://www.facebook.com",
@@ -73,10 +73,10 @@ describe('buildCsp', () => {
 })
 
 describe('buildCsp map tiles (M-004)', () => {
-  it('puts the configured tile origin in img-src and drops the OSM host', () => {
+  it('puts the configured tile origin in img-src and drops the default Stadia host', () => {
     const policy = buildCsp({ VITE_MAP_TILE_URL: 'https://{s}.tiles.example.eu/{z}/{x}/{y}.png' })
     expect(policy).toContain('https://*.tiles.example.eu')
-    expect(policy).not.toContain('openstreetmap.org')
+    expect(policy).not.toContain('stadiamaps.com')
   })
 })
 
@@ -99,7 +99,7 @@ describe('buildCareerCsp (career site)', () => {
         "form-action 'self'",
       ].join('; '),
     )
-    expect(policy).not.toMatch(/facebook|openstreetmap|googleapis|gstatic|unsafe-eval/)
+    expect(policy).not.toMatch(/facebook|openstreetmap|stadiamaps|googleapis|gstatic|unsafe-eval/)
   })
 
   it('names the local dev host when the client falls back to its default base', () => {

@@ -1468,6 +1468,11 @@
     "noData": "Keine Daten für diesen Schritt verfügbar.",
     "loadMoreFailed": "Mehr laden ist fehlgeschlagen."
   },
+  "smSync": {
+    "title": "Shiftmanager-Seiten",
+    "pages_one": "{{done}} von {{total}} Seite",
+    "pages_other": "{{done}} von {{total}} Seiten"
+  },
   "wa": {
     "template": "Vorlage",
     "templateLoading": "Vorlagen werden geladen…",

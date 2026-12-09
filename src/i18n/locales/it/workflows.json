@@ -48,6 +48,11 @@
     "noData": "Nessun dato disponibile per questo passaggio.",
     "loadMoreFailed": "Caricamento non riuscito."
   },
+  "smSync": {
+    "title": "Pagine Shiftmanager",
+    "pages_one": "{{done}} di {{total}} pagina",
+    "pages_other": "{{done}} di {{total}} pagine"
+  },
   "wa": {
     "template": "Template",
     "templateLoading": "Recupero dei template…",

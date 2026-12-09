@@ -48,6 +48,11 @@
     "noData": "Geen gegevens beschikbaar voor deze stap.",
     "loadMoreFailed": "Meer laden is mislukt."
   },
+  "smSync": {
+    "title": "Shiftmanager-pagina's",
+    "pages_one": "{{done}} van {{total}} pagina",
+    "pages_other": "{{done}} van {{total}} pagina's"
+  },
   "wa": {
     "template": "Template",
     "templateLoading": "Templates ophalen…",

@@ -48,6 +48,11 @@
     "noData": "Nenhum dado disponível para esta etapa.",
     "loadMoreFailed": "Falha ao carregar mais."
   },
+  "smSync": {
+    "title": "Páginas do Shiftmanager",
+    "pages_one": "{{done}} de {{total}} página",
+    "pages_other": "{{done}} de {{total}} páginas"
+  },
   "wa": {
     "template": "Template",
     "templateLoading": "A obter templates…",

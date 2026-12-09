@@ -1468,6 +1468,11 @@
     "noData": "No hay datos disponibles para este paso.",
     "loadMoreFailed": "No se pudo cargar más."
   },
+  "smSync": {
+    "title": "Páginas de Shiftmanager",
+    "pages_one": "{{done}} de {{total}} página",
+    "pages_other": "{{done}} de {{total}} páginas"
+  },
   "wa": {
     "template": "Plantilla",
     "templateLoading": "Cargando plantillas…",

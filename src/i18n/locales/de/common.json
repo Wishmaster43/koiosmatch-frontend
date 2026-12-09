@@ -551,7 +551,7 @@
     "clearRadius": "Radius löschen"
   },
   "geocode": {
-    "refresh": "Erneut geocodieren (OpenCage)",
+    "refresh": "Erneut geocodieren (Stadia)",
     "started": "Erneutes Abrufen gestartet…",
     "updated": "Koordinaten aktualisiert.",
     "notFound": "Adresse nicht gefunden. Adressdaten prüfen."
@@ -633,8 +633,8 @@
       "failedNoReason": "{{system}} Synchronisation fehlgeschlagen"
     },
     "geocode": {
-      "name": "OpenCage",
-      "alt": "OpenCage-Logo",
+      "name": "Stadia",
+      "alt": "Stadia-Logo",
       "linked": "Verknüpft",
       "notGeocoded": "Noch nicht geocodiert",
       "autoInfo": "Koordinaten werden automatisch aktualisiert, wenn sich die Adresse ändert.",
