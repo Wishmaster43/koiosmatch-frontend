@@ -34,6 +34,18 @@ const baseArgs = {
   locale: 'nl-NL',
 }
 
+describe('useShiftsChartData — blank job-type bucket (SM-REPORT-JOBTYPE-BLANK-FE-1)', () => {
+  it('sends job_type[] with an empty value when the blank bucket is selected', async () => {
+    mockedGet.mockImplementation(async (url: string) => ({
+      data: url.includes('filter-options') ? { job_types: [], locations: [], job_type_blank: { value: '', label: 'Geen functie', blank: true } } : { data: [] },
+    }) as never)
+    renderHook(() => useShiftsChartData({ ...baseArgs, selectedYears: [2026], selectedJobTypes: [''] } as never), { wrapper })
+    await waitFor(() => expect(mockedGet.mock.calls.some((c) => String(c[0]).startsWith('/sm_reports/shifts-per-month?'))).toBe(true))
+    const url = String(mockedGet.mock.calls.find((c) => String(c[0]).startsWith('/sm_reports/shifts-per-month?'))?.[0])
+    expect(url).toMatch(/[?&]job_type%5B%5D=(&|$)/)
+  })
+})
+
 describe('useShiftsChartData — SM-2YR bar count', () => {
   it('single-year view is untouched: one bar per visible series', async () => {
     mockedGet.mockImplementation((url: string) => Promise.resolve({

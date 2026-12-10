@@ -45,6 +45,16 @@ describe('buildShiftsFilterGroups', () => {
     expect(keysOf({ ...baseArgs, filterOptions: { job_types: [], locations: [] } })).not.toContain('jobType')
   })
 
+  it('lists the server blank bucket as the last job-type option with value "" (SM-REPORT-JOBTYPE-BLANK-FE-1)', () => {
+    const blank = { value: '', label: 'Geen functie', blank: true }
+    const g = buildShiftsFilterGroups({ ...baseArgs, filterOptions: { ...baseArgs.filterOptions, job_type_blank: blank } }).find(x => x.key === 'jobType')
+    expect(g.options).toEqual([{ value: 'Verzorgende IG', label: 'Verzorgende IG' }, { value: '', label: 'Geen functie' }])
+    // The blank bucket alone still shows the group; a null bucket adds nothing.
+    expect(keysOf({ ...baseArgs, filterOptions: { job_types: [], locations: [], job_type_blank: blank } })).toContain('jobType')
+    const none = buildShiftsFilterGroups({ ...baseArgs, filterOptions: { ...baseArgs.filterOptions, job_type_blank: null } }).find(x => x.key === 'jobType')
+    expect(none.options).toEqual([{ value: 'Verzorgende IG', label: 'Verzorgende IG' }])
+  })
+
   it('hides customer + location groups when a fixed scope is set', () => {
     expect(keysOf(baseArgs)).toEqual(expect.arrayContaining(['customer', 'location']))
     expect(keysOf({ ...baseArgs, fixedLocationIds: ['9'] })).not.toContain('location')

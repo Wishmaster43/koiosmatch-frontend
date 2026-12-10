@@ -58,12 +58,18 @@ export function buildShiftsFilterGroups({
       ),
   })
 
-  if (filterOptions.job_types.length > 0) {
+  // SM-REPORT-JOBTYPE-BLANK-FE-1: the blank bucket is the server's own option (value '' = shifts without a job type), listed last.
+  const blank = filterOptions.job_type_blank
+  const jobTypeOptions = [
+    ...filterOptions.job_types.map((j) => ({ value: j, label: j })),
+    ...(blank ? [{ value: blank.value, label: blank.label }] : []),
+  ]
+  if (jobTypeOptions.length > 0) {
     groups.push({
       key:      "jobType",
       label:    t('charts.filters.jobType'),
       selected: selectedJobTypes,
-      options:  filterOptions.job_types.map((j) => ({ value: j, label: j })),
+      options:  jobTypeOptions,
       onToggle: (v) =>
         setSelectedJobTypes((prev) =>
           prev.includes(v) ? prev.filter((j) => j !== v) : [...prev, v]

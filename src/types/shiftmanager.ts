@@ -80,8 +80,12 @@ export interface ShiftSeries { key: SeriesKey; color: string }
 // One selectable location in the shifts filter options.
 interface ShiftLocationOption { id: string | number; name: string; customer?: string; [k: string]: unknown }
 
-// The filter options returned by /sm_reports/shifts-filter-options.
-export interface ShiftFilterOptions { job_types: string[]; locations: ShiftLocationOption[] }
+// SM-REPORT-JOBTYPE-BLANK-FE-1: the server's own option for shifts without a job type (value '' selects that
+// bucket on job_type[]; the label arrives in the bureau language, so the FE never words it itself).
+export interface ShiftJobTypeBlankOption { value: ''; label: string; blank: true }
+
+// The filter options returned by /sm_reports/shifts-filter-options (job_type_blank is null when no shift lacks a job type).
+export interface ShiftFilterOptions { job_types: string[]; locations: ShiftLocationOption[]; job_type_blank?: ShiftJobTypeBlankOption | null }
 
 // One NORMALISED per-month row from /sm_reports/shifts-per-month (shiftWire.normalizeShiftMonthRow):
 // English keys only, every count and hours value a number (0 when the server omits it).
