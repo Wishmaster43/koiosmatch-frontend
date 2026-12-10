@@ -1725,6 +1725,23 @@
     "hello_flex_webhook": {
       "updated": "Contractstatus bijgewerkt via HelloFlex"
     },
+    "hf_candidate_deactivate": {
+      "allowed_leaving": "HelloFlex-deactivering: uit dienst toegestaan voor een gearchiveerd dossier",
+      "blocked": "HelloFlex-deactivering overgeslagen (geblokkeerd door actieregel)",
+      "forced_despite_warning": "HelloFlex-deactivering doorgezet ondanks waarschuwing"
+    },
+    "hf_candidate_ensure": {
+      "blocked": "HelloFlex-kandidaat niet aangemaakt (geblokkeerd door actieregel)",
+      "forced_despite_warning": "HelloFlex-kandidaat aangemaakt ondanks waarschuwing"
+    },
+    "hf_candidate_update": {
+      "blocked": "HelloFlex-kandidaatupdate overgeslagen (geblokkeerd door actieregel)",
+      "forced_despite_warning": "HelloFlex-kandidaatupdate doorgezet ondanks waarschuwing"
+    },
+    "hf_entity_patch": {
+      "blocked": "HelloFlex-veldupdate overgeslagen (geblokkeerd door actieregel)",
+      "forced_despite_warning": "HelloFlex-veldupdate doorgezet ondanks waarschuwing"
+    },
     "import_runner": {
       "completed": "Import afgerond"
     },

@@ -450,6 +450,7 @@
       "nothing_created": "Es wurde nichts Neues erstellt, der Datensatz existiert bereits.",
       "sm_opt_out": "Shiftmanager-Abmeldung bei den Empfängern, es wurde nichts gesendet.",
       "sm_refused_by_rule": "Durch die Aktionsregel der Kandidatensynchronisation abgelehnt, es wurde nichts gesendet.",
+      "hf_refused_by_rule": "Durch die Aktionsregel der Kandidatensynchronisation abgelehnt, es wurde nichts an HelloFlex gesendet.",
       "sm_candidate_unloaded": "Der Kandidat konnte nicht geladen werden und wurde nicht beurteilt, es wurde nichts gesendet.",
       "no_phone": "Keine Telefonnummer bei den Empfängern, es wurde nichts gesendet.",
       "no_email": "Keine E-Mail-Adresse bei den Empfängern, es wurde nichts gesendet.",

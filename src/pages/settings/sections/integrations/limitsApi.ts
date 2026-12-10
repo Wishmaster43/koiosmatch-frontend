@@ -6,7 +6,7 @@ import api from '@/lib/api'
 import type { BillingUsageTierMeterBase, BillingTierRef } from '@/types/billingTiers'
 import type { operations } from '@/types/api-generated'
 
-// DRAFT-LIMIET-BEHEER-1 §2 point 3 — the three behaviours a connector can have at its cap.
+// LIMITS-ADMIN-1 §2 point 3 — the three behaviours a connector can have at its cap.
 export type LimitMode = 'signal' | 'queue' | 'block'
 
 // An active approval on a tenant connector row (§3, POST/DELETE approvals). Price

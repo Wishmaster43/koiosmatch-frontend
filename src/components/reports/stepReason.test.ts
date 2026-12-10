@@ -34,6 +34,11 @@ describe('stepReasonLabel', () => {
     }
   })
 
+  it('resolves the HF-WRITE-STEPS-ACTION-RULE-1 skip code next to its Shiftmanager twin', () => {
+    expect(stepReasonLabel('hf_refused_by_rule', mockT)).toBe('runs.stepReasons.hf_refused_by_rule')
+    expect(stepReasonLabel('sm_refused_by_rule', mockT)).toBe('runs.stepReasons.sm_refused_by_rule')
+  })
+
   it('returns null for an unknown code, so the caller keeps the server sentence (never a raw code)', () => {
     expect(stepReasonLabel('some_future_reason', mockT)).toBeNull()
   })
@@ -47,8 +52,9 @@ describe('stepReasonLabel', () => {
   it('has a translated sentence for every code in all seven locales, without an em dash (§5)', () => {
     // 20 engine codes + the three E1 planning skip codes (BE WAVE2-HIGH-PRIVACY-SCOPE-1) + archived
     // + the 20 HelloFlex entity-sync codes (BE HF-ENTITY-SYNC-1a D-M1b/D-M3b)
-    // + the 19 HelloFlex contract-send, employer-link and inbound start-node codes (BE HF-WORKFLOWS-1).
-    expect(STEP_REASON_CODES).toHaveLength(65)
+    // + the 19 HelloFlex contract-send, employer-link and inbound start-node codes (BE HF-WORKFLOWS-1)
+    // + hf_refused_by_rule (BE HF-WRITE-STEPS-ACTION-RULE-1, chain two e067e3629).
+    expect(STEP_REASON_CODES).toHaveLength(66)
     for (const [lc, json] of Object.entries({ nl, en, de, fr, es, it: it_, pt })) {
       const labels = (json as { runs: { stepReasons: Record<string, string> } }).runs.stepReasons
       for (const code of STEP_REASON_CODES) {

@@ -1,6 +1,6 @@
 /**
  * CatalogSection — the generic settings screen for one catalogue section
- * (DRAFT-SETTINGS-CATALOG-1 §2): the rows marked `ui: 'generic'` render through
+ * (SETTINGS-CATALOG-1 §2): the rows marked `ui: 'generic'` render through
  * SchemaSection; dedicated rows stay on their own screens. Four states: loading
  * skeleton, error banner with retry, empty notice, and the form.
  *

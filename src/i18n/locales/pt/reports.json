@@ -450,6 +450,7 @@
       "nothing_created": "Nada de novo foi criado, o registo já existe.",
       "sm_opt_out": "Cancelamento no Shiftmanager entre os destinatários, nada foi enviado.",
       "sm_refused_by_rule": "Recusado pela regra de ação de sincronização de candidatos, nada foi enviado.",
+      "hf_refused_by_rule": "Recusado pela regra de ação de sincronização de candidatos, nada foi enviado ao HelloFlex.",
       "sm_candidate_unloaded": "O candidato não pôde ser carregado e não foi avaliado, nada foi enviado.",
       "no_phone": "Sem número de telefone nos destinatários, nada foi enviado.",
       "no_email": "Sem endereço de e-mail nos destinatários, nada foi enviado.",

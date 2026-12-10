@@ -1725,6 +1725,23 @@
     "hello_flex_webhook": {
       "updated": "Vertragsstatus via HelloFlex-Webhook aktualisiert"
     },
+    "hf_candidate_deactivate": {
+      "allowed_leaving": "HelloFlex-Deaktivierung: Austritt für ein archiviertes Dossier erlaubt",
+      "blocked": "HelloFlex-Deaktivierung übersprungen (durch Aktionsregel blockiert)",
+      "forced_despite_warning": "HelloFlex-Deaktivierung trotz Warnung durchgeführt"
+    },
+    "hf_candidate_ensure": {
+      "blocked": "HelloFlex-Kandidat nicht angelegt (durch Aktionsregel blockiert)",
+      "forced_despite_warning": "HelloFlex-Kandidat trotz Warnung angelegt"
+    },
+    "hf_candidate_update": {
+      "blocked": "HelloFlex-Kandidatenaktualisierung übersprungen (durch Aktionsregel blockiert)",
+      "forced_despite_warning": "HelloFlex-Kandidatenaktualisierung trotz Warnung durchgeführt"
+    },
+    "hf_entity_patch": {
+      "blocked": "HelloFlex-Feldaktualisierung übersprungen (durch Aktionsregel blockiert)",
+      "forced_despite_warning": "HelloFlex-Feldaktualisierung trotz Warnung durchgeführt"
+    },
     "import_runner": {
       "completed": "Import abgeschlossen"
     },

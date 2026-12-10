@@ -20,7 +20,7 @@ import { NAV_GROUPS, CATALOG_GROUP_HOSTS } from './registry'
 // (CATALOG_GROUP_HOSTS) rather than a single dedicated screen.
 describe('settings registry catalog sections', () => {
   it('every catalogue section id from the contract has a registry item', () => {
-    // Section ids from DRAFT-SETTINGS-CATALOG-1 §2 — the complete fixed list.
+    // Section ids from SETTINGS-CATALOG-1 §2 — the complete fixed list.
     // Mapping: section id → expected registry item id(s).
     const sectionToItemMapping = {
       company: ['company'],

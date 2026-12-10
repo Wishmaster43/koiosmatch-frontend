@@ -42,6 +42,23 @@ describe('describeChangelog', () => {
     }
   })
 
+  // HF-WRITE-STEPS-ACTION-RULE-1 (BE chain two e067e3629): the nine HelloFlex write-step audit keys resolve in en and nl
+  // (CandidateSyncGate logs candidate id + popup code only; the sentence never names a person).
+  it.each([
+    'hf_candidate_ensure.blocked', 'hf_candidate_ensure.forced_despite_warning',
+    'hf_candidate_update.blocked', 'hf_candidate_update.forced_despite_warning',
+    'hf_candidate_deactivate.blocked', 'hf_candidate_deactivate.forced_despite_warning', 'hf_candidate_deactivate.allowed_leaving',
+    'hf_entity_patch.blocked', 'hf_entity_patch.forced_despite_warning',
+  ])('translates the HelloFlex audit key %s through the real i18n instance (en and nl)', async (desc) => {
+    const { default: i18n } = await import('@/i18n')
+    for (const lng of ['en', 'nl']) {
+      const copy = i18n.t(`changelogDescriptions.${desc}`, { ns: 'common', lng })
+      expect(copy).not.toContain('changelogDescriptions')
+      expect(copy).toContain('HelloFlex')
+      expect(describeChangelog(desc, i18n.getFixedT(lng) as unknown as TFunction, i18n)).toBe(copy)
+    }
+  })
+
   it('leaves a legacy Dutch literal unchanged', () => {
     const t = makeT({})
     expect(describeChangelog('Dossier geopend', t, makeI18n({}))).toBe('Dossier geopend')

@@ -21,6 +21,9 @@ export const STEP_REASON_CODES = [
   // BATCH-Z (BE ff844ce90): the candidate.sync rule refused every judged row / a Koios row whose candidate did not load.
   'sm_refused_by_rule',
   'sm_candidate_unloaded',
+  // BE HF-WRITE-STEPS-ACTION-RULE-1 (chain two e067e3629): the three HelloFlex candidate steps skip when the
+  // candidate.sync rule refused every judged row (two-way on; with two-way off the step stops with two_way_off).
+  'hf_refused_by_rule',
   'no_phone',
   'no_email',
   'unsubscribed',

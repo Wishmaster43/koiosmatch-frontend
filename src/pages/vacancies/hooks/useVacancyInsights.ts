@@ -40,7 +40,7 @@ interface VacancyStatsShape {
   by_category?: Array<{ value?: string | null; label?: string; count?: number }>
   // VAC-STATS-BYAGENT-1 (BE ticket, not yet delivered 22-07): counts grouped by
   // ai_agent_id, id: null = the "Geen agent" bucket. Until this lands, agentData
-  // below honestly falls back to a page-scope group-by (see COORDINATION-LOG.md
+  // below honestly falls back to a page-scope group-by (see docs/archive/2026-12/COORDINATION-LOG.md
   // 2026-07-22 CMFE→CMBE).
   by_agent?: Array<{ id?: Id | null; name?: string; count?: number }>
 }

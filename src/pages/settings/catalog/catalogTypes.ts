@@ -1,5 +1,5 @@
 /**
- * Catalog types from DRAFT-SETTINGS-CATALOG-1 (§1–§8).
+ * Catalog types from SETTINGS-CATALOG-1 (§1–§8).
  *
  * Note: api-generated.ts has no 2xx response schema yet, so these are hand-written
  * from the contract. When the backend schema is complete, move these to api-generated.ts.

@@ -450,6 +450,7 @@
       "nothing_created": "Rien de nouveau n’a été créé, l’enregistrement existe déjà.",
       "sm_opt_out": "Désinscription Shiftmanager parmi les destinataires, rien n’a été envoyé.",
       "sm_refused_by_rule": "Refusé par la règle d’action de synchronisation des candidats, rien n’a été envoyé.",
+      "hf_refused_by_rule": "Refusé par la règle d’action de synchronisation des candidats, rien n’a été envoyé à HelloFlex.",
       "sm_candidate_unloaded": "Le candidat n’a pas pu être chargé et n’a pas été évalué, rien n’a été envoyé.",
       "no_phone": "Aucun numéro de téléphone parmi les destinataires, rien n’a été envoyé.",
       "no_email": "Aucune adresse e-mail parmi les destinataires, rien n’a été envoyé.",

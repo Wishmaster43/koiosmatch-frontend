@@ -1725,6 +1725,23 @@
     "hello_flex_webhook": {
       "updated": "Contrato atualizado via webhook"
     },
+    "hf_candidate_deactivate": {
+      "allowed_leaving": "Desativação do HelloFlex: saída permitida para um dossiê arquivado",
+      "blocked": "Desativação do HelloFlex ignorada (bloqueada por uma regra de ação)",
+      "forced_despite_warning": "Desativação do HelloFlex forçada apesar do aviso"
+    },
+    "hf_candidate_ensure": {
+      "blocked": "Candidato do HelloFlex não criado (bloqueado por uma regra de ação)",
+      "forced_despite_warning": "Candidato do HelloFlex criado apesar do aviso"
+    },
+    "hf_candidate_update": {
+      "blocked": "Atualização do candidato do HelloFlex ignorada (bloqueada por uma regra de ação)",
+      "forced_despite_warning": "Atualização do candidato do HelloFlex forçada apesar do aviso"
+    },
+    "hf_entity_patch": {
+      "blocked": "Atualização de campo do HelloFlex ignorada (bloqueada por uma regra de ação)",
+      "forced_despite_warning": "Atualização de campo do HelloFlex forçada apesar do aviso"
+    },
     "import_runner": {
       "completed": "Importação concluída"
     },

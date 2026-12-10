@@ -10,7 +10,7 @@
  * Labels/descriptions/units/option-labels all resolve from the `settings` i18n
  * namespace under `<i18nKey>.fields.<key>.*`, matching the existing convention; a
  * field may carry its own `labelKey`/`helpKey` instead (the catalogue screens,
- * DRAFT-SETTINGS-CATALOG-1 §1). Complex sections keep their own components — this is
+ * SETTINGS-CATALOG-1 §1). Complex sections keep their own components — this is
  * only for the plumbing-light majority (toggles / numbers / selects / text / colour /
  * secret / json).
  */

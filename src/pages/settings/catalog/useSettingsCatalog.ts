@@ -1,6 +1,6 @@
 /**
  * useSettingsCatalog — loads the settings catalogue (GET /settings/catalog,
- * DRAFT-SETTINGS-CATALOG-1 §1) through the configured API client and exposes the
+ * SETTINGS-CATALOG-1 §1) through the configured API client and exposes the
  * sections plus an alias → canonical-key map for the alias release (§3).
  */
 import { useMemo } from 'react'

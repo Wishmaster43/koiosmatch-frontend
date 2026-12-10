@@ -450,6 +450,7 @@
       "nothing_created": "Nothing new was created, the record already exists.",
       "sm_opt_out": "Shiftmanager opt-out among the recipients, nothing was sent.",
       "sm_refused_by_rule": "Refused by the candidate sync action rule, nothing was sent.",
+      "hf_refused_by_rule": "Refused by the candidate sync action rule, nothing was sent to HelloFlex.",
       "sm_candidate_unloaded": "The candidate could not be loaded and was not judged, nothing was sent.",
       "no_phone": "No phone number among the recipients, nothing was sent.",
       "no_email": "No email address among the recipients, nothing was sent.",

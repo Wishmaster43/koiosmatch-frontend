@@ -1,6 +1,6 @@
 /**
  * Fixture response for GET /settings/catalog, built from the contract
- * (DRAFT-SETTINGS-CATALOG-1 §2). Used by tests and screen probes.
+ * (SETTINGS-CATALOG-1 §2). Used by tests and screen probes.
  */
 import { SettingsCatalogResponse } from './catalogTypes'
 

@@ -1725,6 +1725,23 @@
     "hello_flex_webhook": {
       "updated": "Stato contratto aggiornato via webhook HelloFlex"
     },
+    "hf_candidate_deactivate": {
+      "allowed_leaving": "Disattivazione HelloFlex: uscita consentita per un dossier archiviato",
+      "blocked": "Disattivazione HelloFlex saltata (bloccata da una regola d’azione)",
+      "forced_despite_warning": "Disattivazione HelloFlex forzata nonostante l’avviso"
+    },
+    "hf_candidate_ensure": {
+      "blocked": "Candidato HelloFlex non creato (bloccato da una regola d’azione)",
+      "forced_despite_warning": "Candidato HelloFlex creato nonostante l’avviso"
+    },
+    "hf_candidate_update": {
+      "blocked": "Aggiornamento del candidato HelloFlex saltato (bloccato da una regola d’azione)",
+      "forced_despite_warning": "Aggiornamento del candidato HelloFlex forzato nonostante l’avviso"
+    },
+    "hf_entity_patch": {
+      "blocked": "Aggiornamento del campo HelloFlex saltato (bloccato da una regola d’azione)",
+      "forced_despite_warning": "Aggiornamento del campo HelloFlex forzato nonostante l’avviso"
+    },
     "import_runner": {
       "completed": "Importazione completata"
     },
