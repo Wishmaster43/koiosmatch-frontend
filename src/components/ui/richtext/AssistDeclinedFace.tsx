@@ -5,7 +5,8 @@
  * decline from any create/schedule tool whose natural-key twin already
  * exists. Shows the reason by machine `code` (with the server's own `reason`
  * as a title tooltip and the unknown-code fallback text — never a blank
- * caption), a chip to the existing proposal/record when the item carries
+ * caption; since KOIOS-DECLINE-ENVELOPE-LOCALE-1 any other refusal slug
+ * translates through the shared koios.pendingAction.reasons table first), a chip to the existing proposal/record when the item carries
  * enough to link it, and (proposal codes ONLY — a duplicate has no force
  * path) a "Toch versturen" force-send button. Extracted once (§16
  * CLONE-BY-CONSTRUCTION-1) because AssistActionItemCard and NoteActionsPanel
@@ -18,6 +19,7 @@ import Spinner from './../Spinner'
 import { Caption } from './../typography'
 import { buildEntityDeepLink } from './../EntityLink'
 import { pageForResultRef } from '@/components/layout/koios/koiosResultLinks'
+import { isRefusalSlug, translateRefusalReason } from '@/components/layout/koios/refusalReasonText'
 import type { Id } from '@/types/common'
 
 // A duplicate decline's machine code is `duplicate_<entity>` (optionally
@@ -47,6 +49,10 @@ export default function AssistDeclinedFace({ code, reason, applicationId, propos
   const cvRequired = code === 'proposal_cv_required'
   // PROPOSE-CONTACT-DEFAULT-1 (bundle D): no contact on the item and none on the vacancy to default to.
   const contactRequired = code === 'contact_required'
+  // KOIOS-DECLINE-ENVELOPE-LOCALE-1: outside the six faces below, the refusal slug (`code`, or a slug-shaped `reason`:
+  // REFUSAL-CONVENTION-1 carries it in `reason`) translates through the shared table; a server sentence stays the fallback.
+  const slug = isRefusalSlug(code) ? code : isRefusalSlug(reason) ? reason : null
+  const sentence = isRefusalSlug(reason) ? null : reason
   const label = code === 'proposal_in_flight'
     ? t('notesAssist.execute.declined.proposal_in_flight')
     : code === 'proposal_recently_sent'
@@ -59,7 +65,7 @@ export default function AssistDeclinedFace({ code, reason, applicationId, propos
           ? (code!.endsWith('_archived')
             ? t('notesAssist.execute.declined.duplicate_archived')
             : t('notesAssist.execute.declined.duplicate'))
-          : (reason ?? t('notesAssist.execute.forbidden'))
+          : (translateRefusalReason(t, slug, sentence) ?? t('notesAssist.execute.forbidden'))
   // A duplicate's existing-record chip only renders when the ref's type
   // resolves to a real page — same degrade-safely rule as KoiosRefChip.
   const existingPage = existingRef ? pageForResultRef(existingRef.type) : null

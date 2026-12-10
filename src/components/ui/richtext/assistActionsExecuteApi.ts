@@ -96,7 +96,9 @@ export interface ExecuteResultItem {
   run_id?: string
   template_key?: string
   // Present on every non-'executed' status (pending/wizard_required/forbidden);
-  // a raw server string, shown as-is — see the CONTRACT note above.
+  // a raw server string, shown as-is — see the CONTRACT note above. On 'declined'
+  // it carries the refusal slug (REFUSAL-CONVENTION-1), which AssistDeclinedFace
+  // translates through the shared table (KOIOS-DECLINE-ENVELOPE-LOCALE-1).
   reason?: string
   // PRIJSMODEL-C 30-08: present only on status === 'budget_exceeded' — the
   // staffel stand (state/allowance/used/remaining/unit/upgrade_hint), no price.

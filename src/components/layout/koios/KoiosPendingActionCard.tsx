@@ -33,6 +33,7 @@ import { createdRefFromToolResult } from './koiosToolResult'
 import { useProposalCvConfirm, PrepareFailure } from './useProposalCvConfirm'
 import { KoiosRefChip } from './KoiosResultCards'
 import { pageForResultRef } from './koiosResultLinks'
+import { translateRefusalReason } from './refusalReasonText'
 import type { KoiosContextRef } from '@/types/koios'
 import { entityIconEl } from './koiosEntityIcons'
 import { useKoiosToolCapabilities, findToolCapability, KOIOS_CONNECTION_HASH } from './useKoiosToolCapabilities'
@@ -116,13 +117,9 @@ export default function KoiosPendingActionCard({ action }: { action: KoiosPendin
     return () => clearInterval(id)
   }, [status, action.expires_at])
 
-  // Maps a stable reason slug to its translated sentence; falls back to the server text.
-  const translateReason = (reasonSlug?: string, errorText?: string) => {
-    if (!reasonSlug) return errorText ?? null
-    const slugKey = `koios.pendingAction.reasons.${reasonSlug}`
-    const translated = t(slugKey)
-    return translated === slugKey ? (errorText ?? reasonSlug) : translated
-  }
+  // KOIOS-DECLINE-ENVELOPE-LOCALE-1: the shared slug translator (one table for this card and AssistDeclinedFace);
+  // this card keeps its fallback order: the server text, then the slug itself.
+  const translateReason = (reasonSlug?: string, errorText?: string) => translateRefusalReason(t, reasonSlug, errorText ?? reasonSlug)
 
   // Confirms the action; a destructive one requires an extra click (the "confirming"
   // step above) before it actually submits to the server.
