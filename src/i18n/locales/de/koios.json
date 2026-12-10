@@ -116,7 +116,7 @@
       "shiftmanager": "ShiftManager",
       "helloflex": "HelloFlex",
       "other": "Sonstiges",
-      "stadia": "Geocodierung"
+      "stadia": "Stadia Maps"
     },
     "kindRead": "Lesen",
     "kindWrite": "Bearbeiten",
@@ -200,7 +200,7 @@
     "max": "Maximum"
   },
   "tools": {
-    "stadia": "Stadia-Geocoding"
+    "stadia": "Stadia Maps-Geocoding"
   },
   "budget": {
     "title": "Tägliches Budget",

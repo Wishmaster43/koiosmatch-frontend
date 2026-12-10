@@ -11,10 +11,11 @@
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, Compass } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import SectionCard from '@/components/ui/SectionCard'
 import SoftChip from '@/components/ui/SoftChip'
+import GeocodeMark from '@/components/ui/GeocodeMark'
 import BackofficeLinksTab from '@/components/drawer/BackofficeLinksTab'
 import { useAuth } from '@/context/AuthContext'
 import { useDateFormat } from '@/lib/datetime'
@@ -115,11 +116,11 @@ export default function IntegrationsTab({ c, onUpdate }: {
     // offered a link button to read-only users the backend would refuse anyway.
     <BackofficeLinksTab entity="candidates" id={c.id} helloflexLink={c.helloflexLink} shiftmanagerLink={c.shiftmanagerLink} canLink={canUpdate}
       claimReleaseUrl={`/candidates/${c.id}/helloflex-claim/release`}>
-      {/* Stadia — geocoding runs automatically on address change; "Bijwerken" (gated
+      {/* Stadia Maps (MAPS-STADIA-BRAND-1: shared GeocodeMark) — geocoding runs automatically on address change; "Bijwerken" (gated
           on candidates.update) queues a manual re-geocode via the same async
           workflow, then the tab polls briefly for the fresh coordinates. */}
       <SectionCard title={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <Compass size={16} />
+        <GeocodeMark size={16} aria-hidden="true" title={t('backofficeLinks.geocode.name')} />
         {t('backofficeLinks.geocode.name')}
       </span>}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>

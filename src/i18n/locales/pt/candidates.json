@@ -1567,8 +1567,8 @@
   },
   "backofficeLinks": {
     "geocode": {
-      "name": "Stadia",
-      "alt": "Logo Stadia",
+      "name": "Stadia Maps",
+      "alt": "Logo Stadia Maps",
       "linked": "Vinculado",
       "notGeocoded": "Ainda não geocodificado",
       "autoInfo": "As coordenadas são atualizadas automaticamente quando o endereço muda.",
@@ -1577,7 +1577,7 @@
       "requestedAtBy": "Solicitado {{date}} por {{name}}",
       "refresh": "Atualizar",
       "refreshing": "Atualizando…",
-      "refreshStarted": "Atualização de Stadia iniciada. As coordenadas aparecerão em breve",
+      "refreshStarted": "Atualização de Stadia Maps iniciada. As coordenadas aparecerão em breve",
       "refreshFailed": "Falha na atualização"
     }
   },

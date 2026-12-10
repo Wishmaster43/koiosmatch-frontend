@@ -9,7 +9,7 @@
  * (GEO-POLL-1) so the card refreshes itself once the queued write lands.
  */
 import { useTranslation } from 'react-i18next'
-import { Compass } from 'lucide-react'
+import GeocodeMark from '@/components/ui/GeocodeMark'
 import SectionCard from '@/components/ui/SectionCard'
 import SoftChip from '@/components/ui/SoftChip'
 import GeocodeButton from '@/components/ui/GeocodeButton'
@@ -42,7 +42,7 @@ interface GeocodeCardProps {
   disabled?: boolean
 }
 
-// Stadia geocoding card for the Koppelingen tab; shows a fresh manual result inline until the host refetches, and degrades to read-only when the entity has no re-geocode route (see file header).
+// Stadia Maps geocoding card for the Koppelingen tab (MAPS-STADIA-BRAND-1: the shared GeocodeMark, never a bare lucide icon); shows a fresh manual result inline until the host refetches, and degrades to read-only when the entity has no re-geocode route (see file header).
 export default function GeocodeCard({ lat, lng, endpoint, fetchEndpoint, permission, disabled }: GeocodeCardProps) {
   const { t } = useTranslation('common')
   // GEO-INLINE-1: an inline answer overrides the (stale) record props at once; a queued
@@ -53,7 +53,7 @@ export default function GeocodeCard({ lat, lng, endpoint, fetchEndpoint, permiss
   const hasCoords = shownLat != null && shownLng != null
   return (
     <SectionCard title={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <Compass size={16} />
+      <GeocodeMark size={16} aria-hidden="true" title={t('backofficeLinks.geocode.name')} />
       {t('backofficeLinks.geocode.name')}
     </span>}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>

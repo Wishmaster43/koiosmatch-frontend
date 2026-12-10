@@ -595,7 +595,7 @@
     "clearRadius": "Clear radius"
   },
   "geocode": {
-    "refresh": "Geocode again (Stadia)",
+    "refresh": "Geocode again (Stadia Maps)",
     "started": "Re-fetch started…",
     "updated": "Coordinates updated.",
     "notFound": "Address not found. Check the address details."
@@ -677,8 +677,8 @@
       "failedNoReason": "{{system}} sync failed"
     },
     "geocode": {
-      "name": "Stadia",
-      "alt": "Stadia logo",
+      "name": "Stadia Maps",
+      "alt": "Stadia Maps logo",
       "linked": "Linked",
       "notGeocoded": "Not yet geocoded",
       "autoInfo": "Coordinates are automatically updated when the address changes.",

@@ -283,7 +283,7 @@
     "feeder": "Entrada de dados",
     "filter": "Filtro",
     "gateway_mail_hook": "Mail Hook",
-    "geocode": "Geocodificar endereço (Stadia)",
+    "geocode": "Geocodificar endereço (Stadia Maps)",
     "get_variable": "Obter variável",
     "get_variables": "Obter variáveis",
     "hf_candidates": "Candidatos",
@@ -1036,7 +1036,7 @@
     "Number of records skipped (fresh/not found)": "Número de registos ignorados (recentes/não encontrados)",
     "Number of records processed": "Número de registos processados",
     "Number of vacancies in the recount": "Número de vagas no recálculo",
-    "Geocode address (Stadia)": "Geocodificar morada (Stadia)",
+    "Geocode address (Stadia)": "Geocodificar morada (Stadia Maps)",
     "Advice status (completed/partial/skipped)": "Estado do conselho (completed/partial/skipped)",
     "Department id": "ID do departamento",
     "Department ID": "ID do departamento",
@@ -1835,6 +1835,6 @@
   "runs": {
     "routingOverruled": "substituído"
   },
-  "geocode": "Geocodificar endereço (Stadia)",
-  "geocode_bulk": "Geocodificar endereços, em lote (Stadia)"
+  "geocode": "Geocodificar endereço (Stadia Maps)",
+  "geocode_bulk": "Geocodificar endereços, em lote (Stadia Maps)"
 }

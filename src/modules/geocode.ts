@@ -3,9 +3,10 @@
 // Locaties/Vacatures × single/bulk): the single-record one (drill-down "Bijwerken"
 // button / address-change event, record via {{trigger.<entity>_id}}) and bulk one
 // (a fetch step supplies the set; "only_missing" guards the geocoder quota).
-// Icon: an own-design vector mark (GeocodeMark, mirrors ShiftManagerMark) — neutral
-// Compass icon, no branded logo (Danny 07-09); the name stays on the drill-down
-// Koppelingen card.
+// Icon: an own-design vector mark (GeocodeMark, mirrors ShiftManagerMark): a map pin
+// on a folded map, no downloaded logo (MAPS-STADIA-BRAND-1, Danny 10-12 "met juiste
+// icon"; replaces the neutral compass of 07-09). The name reads "Stadia Maps" here
+// and on the drill-down Koppelingen card alike.
 import GeocodeMark from '../components/ui/GeocodeMark'
 // HUISSTIJL-1: the §4 soft-tint formula lives in lib/tint, never a hand-rolled
 // color-mix literal per module (herhaal-slotaudit r3).
@@ -13,7 +14,7 @@ import { tint } from '@/lib/tint'
 
 export default {
   type:     'geocode',
-  label:    'Geocode address (Stadia)',
+  label:    'Geocode address (Stadia Maps)',
   category: 'candidates',
   Icon:     GeocodeMark,
   color:    'var(--module-geocode)',

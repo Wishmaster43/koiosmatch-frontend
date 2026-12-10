@@ -283,7 +283,7 @@
     "feeder": "Data Invoer",
     "filter": "Filter",
     "gateway_mail_hook": "Mail Hook",
-    "geocode": "Adres geocoderen (Stadia)",
+    "geocode": "Adres geocoderen (Stadia Maps)",
     "get_variable": "Variabele ophalen",
     "get_variables": "Variabelen ophalen",
     "hf_candidates": "Kandidaten",
@@ -1036,7 +1036,7 @@
     "Number of records skipped (fresh/not found)": "Aantal records overgeslagen (vers/niet gevonden)",
     "Number of records processed": "Aantal records verwerkt",
     "Number of vacancies in the recount": "Aantal vacatures in de herberekening",
-    "Geocode address (Stadia)": "Adres geocoderen (Stadia)",
+    "Geocode address (Stadia)": "Adres geocoderen (Stadia Maps)",
     "Advice status (completed/partial/skipped)": "Advies-status (completed/partial/skipped)",
     "Department id": "Afdeling id",
     "Department ID": "Afdeling-ID",
@@ -1835,6 +1835,6 @@
   "runs": {
     "routingOverruled": "overschreven"
   },
-  "geocode": "Adres geocoderen (Stadia)",
-  "geocode_bulk": "Adressen geocoderen, bulk (Stadia)"
+  "geocode": "Adres geocoderen (Stadia Maps)",
+  "geocode_bulk": "Adressen geocoderen, bulk (Stadia Maps)"
 }

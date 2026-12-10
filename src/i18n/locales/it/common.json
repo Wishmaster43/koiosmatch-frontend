@@ -595,7 +595,7 @@
     "clearRadius": "Cancella raggio"
   },
   "geocode": {
-    "refresh": "Geocodifica di nuovo (Stadia)",
+    "refresh": "Geocodifica di nuovo (Stadia Maps)",
     "started": "Nuovo recupero avviato…",
     "updated": "Coordinate aggiornate.",
     "notFound": "Indirizzo non trovato. Controlla i dati dell’indirizzo."
@@ -677,8 +677,8 @@
       "failedNoReason": "Sincronizzazione {{system}} fallita"
     },
     "geocode": {
-      "name": "Stadia",
-      "alt": "Logo Stadia",
+      "name": "Stadia Maps",
+      "alt": "Logo Stadia Maps",
       "linked": "Collegato",
       "notGeocoded": "Non ancora geocodificato",
       "autoInfo": "Le coordinate vengono aggiornate automaticamente quando l’indirizzo cambia.",
