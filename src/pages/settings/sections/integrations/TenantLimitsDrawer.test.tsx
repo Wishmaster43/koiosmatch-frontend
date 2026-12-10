@@ -38,7 +38,7 @@ const waWebRow: AdminTenantLimitRow = {
 // stadia's mode is server-fixed to 'block' (contract §2 point 2) — the picker must
 // never render, since any other mode 422s `limits.mode_fixed`.
 const stadiaRow: AdminTenantLimitRow = {
-  connector: 'stadia', label: 'Stadia geocoding', window: 'day', used: 120, cap: 9000, cap_source: 'tenant',
+  connector: 'stadia', label: 'Stadia Maps geocoding', window: 'day', used: 120, cap: 9000, cap_source: 'tenant',
   mode: 'block', mode_effective: 'block', mode_fixed: true, percent: 1, cap_reached: false, approval: null, tenant_settable: true,
 }
 
@@ -144,7 +144,7 @@ describe('TenantLimitsDrawer', () => {
   it('renders a mode_fixed connector\'s mode as read-only text, never a picker', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: { data: [stadiaRow] } })
     renderDrawer()
-    await screen.findByText('Stadia geocoding')
+    await screen.findByText('Stadia Maps geocoding')
     expect(screen.getByText(t('limits.mode.block'))).toBeInTheDocument()
     expect(document.querySelector('button[aria-haspopup="listbox"]')).not.toBeInTheDocument()
   })

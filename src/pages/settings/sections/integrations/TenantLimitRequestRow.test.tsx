@@ -20,7 +20,7 @@ vi.mock('@/lib/api', async () => {
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ns: 'settings', ...o })
 
 const baseRow: TenantLimitRow = {
-  key: 'geocode_search', label: 'Adres zoeken (geocoding)', scope: 'tenant', window: 'day',
+  key: 'geocode_search', label: 'Address search (Stadia Maps)', scope: 'tenant', window: 'day',
   used: 10, cap: 500, percent: 2, cap_reached: false, mode: 'block', mode_effective: 'block', mode_fixed: true,
   cap_source: 'config', settable: true, can_request: true, approval: null,
 }

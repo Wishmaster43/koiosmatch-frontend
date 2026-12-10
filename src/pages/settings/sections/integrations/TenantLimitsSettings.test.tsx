@@ -20,7 +20,7 @@ const rows = [
   { key: 'ai', label: 'Koios AI-tokens', scope: 'tenant', window: 'month', used: 12000, cap: 50000, percent: 24, cap_reached: false,
     // The real shape (measured on demo): the whole tier meter, chosen tier nested under `tier`.
     prices: { tier: { unit: 'koios_ai_token', tier: { key: 'smart', label: 'Slim', monthly_tokens: 50000, price_cents: 4900, source: 'chosen' }, allowance: 50000, baseline_tier: { key: 'assist', label: 'Koios Assist', monthly_tokens: 500, price_cents: 0 } } } },
-  { key: 'geocode_search', label: 'Adres zoeken (geocoding)', scope: 'tenant', window: 'day', used: 3, cap: 500, percent: 0, cap_reached: false },
+  { key: 'geocode_search', label: 'Address search (Stadia Maps)', scope: 'tenant', window: 'day', used: 3, cap: 500, percent: 0, cap_reached: false },
   { key: 'sm', label: 'Shiftmanager', scope: 'tenant', window: 'month', used: 60, cap: null, percent: null, cap_reached: false },
 ]
 

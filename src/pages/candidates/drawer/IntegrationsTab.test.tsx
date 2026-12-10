@@ -47,7 +47,7 @@ beforeEach(() => {
 // so its background poll loop never leaks a pending real setTimeout past the test.
 afterEach(() => { vi.useRealTimers() })
 
-describe('IntegrationsTab · Stadia geocode card (always visible)', () => {
+describe('IntegrationsTab · Stadia Maps geocode card (always visible)', () => {
   it('shows the "not geocoded" fallback when lat/lng are null', () => {
     render(<IntegrationsTab c={baseCandidate()} />)
     expect(screen.getByText('backofficeLinks.geocode.notGeocoded')).toBeInTheDocument()

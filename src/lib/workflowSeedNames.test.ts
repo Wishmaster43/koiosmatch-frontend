@@ -48,9 +48,21 @@ describe('seedKeyFor · workflowNames through the template key', () => {
     expect(seedKeyFor('workflowNames', { value: 'no_such_template', label: 'Onze eigen automatisering' })).toBeNull()
   })
 
-  it('resolves the Stadia geocoding templates that never matched before (comma label vs the seeded em dash)', () => {
-    expect(seedKeyFor('workflowNames', { value: 'candidate_geocode_bulk', label: 'Adressen geocoderen — bulk (Stadia)' })).toBe('geocodeAddressesBulkStadia')
-    expect(seedKeyFor('workflowNames', { label: 'Adres geocoderen (Stadia)' })).toBe('geocodeAddressStadia')
+  it('resolves the Stadia Maps geocoding templates that never matched before (comma label vs the seeded em dash)', () => {
+    expect(seedKeyFor('workflowNames', { value: 'candidate_geocode_bulk', label: 'Adressen geocoderen — bulk (Stadia Maps)' })).toBe('geocodeAddressesBulkStadiaMaps')
+    expect(seedKeyFor('workflowNames', { label: 'Adres geocoderen (Stadia Maps)' })).toBe('geocodeAddressStadiaMaps')
+  })
+
+  it('SEED-NAME-LEGACY-1: a bureau seeded before the Stadia Maps rename resolves its stored OpenCage or Stadia name to the live key', () => {
+    expect(seedKeyFor('workflowNames', { value: 'candidate_geocode', label: 'Adres geocoderen (OpenCage)' })).toBe('geocodeAddressStadiaMaps')
+    expect(seedKeyFor('workflowNames', { value: 'candidate_geocode_bulk', label: 'Adressen geocoderen — bulk (OpenCage)' })).toBe('geocodeAddressesBulkStadiaMaps')
+    expect(seedKeyFor('workflowNames', { value: 'customer_location_geocode', label: 'Locatieadres geocoderen (Stadia)' })).toBe('geocodeLocationAddressStadiaMaps')
+    // Without a template key (runs, queue rows) the legacy name is found through the name index, in English too.
+    expect(seedKeyFor('workflowNames', { label: 'Geocode vacancy addresses — bulk (Stadia)' })).toBe('geocodeVacancyAddressesBulkStadiaMaps')
+    expect(seedKeyFor('workflowNames', { value: null, label: 'Klantadres geocoderen (OpenCage)' })).toBe('geocodeCustomerAddressStadiaMaps')
+    // The legacy list never widens the rename guard: a bureau's own name under a geocode key stays raw.
+    expect(seedKeyFor('workflowNames', { value: 'candidate_geocode', label: 'Onze geocodering' })).toBeNull()
+    expect(seedKeyFor('workflowNames', { value: 'constructor', label: 'Adres geocoderen (OpenCage)' })).toBe('geocodeAddressStadiaMaps')
   })
 
   it('gives the reworded "Match loopt af — melding eigenaar(s)" its own key and keeps the old wording translatable', () => {
@@ -63,5 +75,10 @@ describe('translateSeedLabel · workflowNames', () => {
   it('translates an English-stored seed name for a user in another language, and passes a renamed one through', () => {
     expect(translateSeedLabel(t, 'workflowNames', { value: 'vacancy_leads_recount', label: recount.en }, known)).toBe('T:lookupSeeds.workflowNames.vacancyLeadsCount')
     expect(translateSeedLabel(t, 'workflowNames', { value: 'vacancy_leads_recount', label: 'Onze leads-telling' }, known)).toBe('Onze leads-telling')
+  })
+
+  it('renders a stored OpenCage seed name through the Stadia Maps key (SEED-NAME-LEGACY-1, the workflow list of a bureau seeded 28-11)', () => {
+    expect(translateSeedLabel(t, 'workflowNames', { value: 'candidate_geocode', label: 'Adres geocoderen (OpenCage)' }, known)).toBe('T:lookupSeeds.workflowNames.geocodeAddressStadiaMaps')
+    expect(translateSeedLabel(t, 'workflowNames', { value: 'candidate_geocode_bulk', label: 'Adressen geocoderen — bulk (OpenCage)' }, known)).toBe('T:lookupSeeds.workflowNames.geocodeAddressesBulkStadiaMaps')
   })
 })

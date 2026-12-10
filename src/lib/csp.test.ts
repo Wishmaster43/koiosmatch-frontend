@@ -73,7 +73,7 @@ describe('buildCsp', () => {
 })
 
 describe('buildCsp map tiles (M-004)', () => {
-  it('puts the configured tile origin in img-src and drops the default Stadia host', () => {
+  it('puts the configured tile origin in img-src and drops the default Stadia Maps host', () => {
     const policy = buildCsp({ VITE_MAP_TILE_URL: 'https://{s}.tiles.example.eu/{z}/{x}/{y}.png' })
     expect(policy).toContain('https://*.tiles.example.eu')
     expect(policy).not.toContain('stadiamaps.com')

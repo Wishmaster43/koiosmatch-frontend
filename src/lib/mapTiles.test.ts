@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { resolveMapTiles } from './mapTiles'
 
 describe('resolveMapTiles', () => {
-  it('falls back to Stadia while no provider is configured', () => {
+  it('falls back to Stadia Maps while no provider is configured', () => {
     const t = resolveMapTiles({})
     expect(t.url).toContain('tiles-eu.stadiamaps.com')
     // The {r} retina token must survive URL parsing so the origin is derivable.

@@ -11,13 +11,19 @@
  */
 import { TEMPLATE_SEED_NAMES, type TemplateSeedName } from './workflowTemplateNames.generated'
 import { SEED_LABEL_KEYS } from './lookupSeedCatalogueKeys'
+import { WORKFLOW_LEGACY_SEED_NAMES } from './lookupSeedCatalogueWorkflows'
 
 // The row shape the seed translation receives: the template key as `value`, the stored name as `label`.
 interface WorkflowSeedRow { value?: string | null; label?: string | null }
 type Normalise = (s: string) => string
 
-// Every seeded name of one template (it/pt repeat the English text where the BE has no row of their own).
-const seedNamesOf = (entry: TemplateSeedName): string[] => [entry.nl, entry.en, entry.it, entry.pt]
+// Every seeded name of one template (it/pt repeat the English text where the BE has no row of their own), plus the names an
+// earlier seed generation shipped (SEED-NAME-LEGACY-1): a bureau seeded before a rename still holds those until workflows:seed
+// rewrites its row, and they are our text, never a tenant's. hasOwn: a key such as 'constructor' owns no legacy names.
+const seedNamesOf = (key: string, entry: TemplateSeedName): string[] => [
+  entry.nl, entry.en, entry.it, entry.pt,
+  ...(Object.hasOwn(WORKFLOW_LEGACY_SEED_NAMES, key) ? WORKFLOW_LEGACY_SEED_NAMES[key] : []),
+]
 
 // The no-key fallback's index, normalised name -> Dutch seed name, built once per normalise function (the render sites
 // hand in the same one) instead of 580 normalise calls per bureau-built row per render. Names are unique across
@@ -26,8 +32,8 @@ let nameIndex: { normalise: Normalise; byName: Map<string, string> } | null = nu
 function indexFor(normalise: Normalise): Map<string, string> {
   if (nameIndex?.normalise === normalise) return nameIndex.byName
   const byName = new Map<string, string>()
-  for (const entry of Object.values(TEMPLATE_SEED_NAMES)) {
-    for (const name of seedNamesOf(entry)) if (!byName.has(normalise(name))) byName.set(normalise(name), entry.nl)
+  for (const [key, entry] of Object.entries(TEMPLATE_SEED_NAMES)) {
+    for (const name of seedNamesOf(key, entry)) if (!byName.has(normalise(name))) byName.set(normalise(name), entry.nl)
   }
   nameIndex = { normalise, byName }
   return byName
@@ -48,7 +54,7 @@ export function workflowSeedKey(item: WorkflowSeedRow, normalise: Normalise): st
   // hasOwn: a key such as 'constructor' must read as unknown, never as an Object prototype member.
   const own = templateKey && Object.hasOwn(TEMPLATE_SEED_NAMES, templateKey) ? TEMPLATE_SEED_NAMES[templateKey] : undefined
   if (own) {
-    return seedNamesOf(own).some(n => normalise(n) === wanted) ? (keysByDutchName[own.nl] ?? null) : null
+    return seedNamesOf(templateKey, own).some(n => normalise(n) === wanted) ? (keysByDutchName[own.nl] ?? null) : null
   }
   const dutchName = indexFor(normalise).get(wanted)
   return dutchName ? (keysByDutchName[dutchName] ?? null) : null

@@ -48,8 +48,8 @@ const workflowNames: Record<string, string> = {
   nietBenaderdXDagen: "Niet benaderd > X dagen",
   verjaardagsfelicitatie: "Verjaardagsfelicitatie",
   afspraakbevestiging: "Afspraakbevestiging",
-  adresGeocoderenStadia: "Adres geocoderen (Stadia)",
-  adressenGeocoderenBulkStadia: "Adressen geocoderen — bulk (Stadia)",
+  adresGeocoderenStadiaMaps: "Adres geocoderen (Stadia Maps)",
+  adressenGeocoderenBulkStadiaMaps: "Adressen geocoderen — bulk (Stadia Maps)",
   helloflexKoppelingPerKandidaat: "HelloFlex-koppeling (per kandidaat)",
   helloflexKoppelingBulk: "HelloFlex-koppeling — bulk",
   shiftmanagerKoppelingPerKandidaat: "Shiftmanager-koppeling (per kandidaat)",
@@ -68,12 +68,12 @@ const workflowNames: Record<string, string> = {
   taakBijVacatureLangOnlineZonderResultaat: "Taak bij vacature lang online zonder resultaat",
   meldingBijNaderendeSluitingsdatum: "Melding bij naderende sluitingsdatum",
   onboardingEvaluatie: "Onboarding & evaluatie",
-  klantadresGeocoderenStadia: "Klantadres geocoderen (Stadia)",
-  klantadressenGeocoderenBulkStadia: "Klantadressen geocoderen — bulk (Stadia)",
-  locatieadresGeocoderenStadia: "Locatieadres geocoderen (Stadia)",
-  locatieadressenGeocoderenBulkStadia: "Locatieadressen geocoderen — bulk (Stadia)",
-  vacatureadresGeocoderenStadia: "Vacatureadres geocoderen (Stadia)",
-  vacatureadressenGeocoderenBulkStadia: "Vacatureadressen geocoderen — bulk (Stadia)",
+  klantadresGeocoderenStadiaMaps: "Klantadres geocoderen (Stadia Maps)",
+  klantadressenGeocoderenBulkStadiaMaps: "Klantadressen geocoderen — bulk (Stadia Maps)",
+  locatieadresGeocoderenStadiaMaps: "Locatieadres geocoderen (Stadia Maps)",
+  locatieadressenGeocoderenBulkStadiaMaps: "Locatieadressen geocoderen — bulk (Stadia Maps)",
+  vacatureadresGeocoderenStadiaMaps: "Vacatureadres geocoderen (Stadia Maps)",
+  vacatureadressenGeocoderenBulkStadiaMaps: "Vacatureadressen geocoderen — bulk (Stadia Maps)",
   nieuweMatchMelding: "Nieuwe match — melding",
   opMatchfaseMelding: "Op matchfase — melding",
   whatsappStoringMelding: "WhatsApp-storing — melding",
@@ -212,4 +212,23 @@ const workflowNames: Record<string, string> = {
 export const WORKFLOW_SEED_LABELS: Record<string, Record<string, string>> = {
   workflowFolders,
   workflowNames,
+}
+
+// SEED-NAME-LEGACY-1 (Danny 11-12 00:2x, screenshot of the workflow list still reading "Adres geocoderen (OpenCage)",
+// verbatim: "Moet hernoemd worden overal!!!"): per template key, the names the BE seeded that template under BEFORE a
+// rename. A bureau seeded before the rename keeps the old text in its row until the deploy step workflows:seed rewrites it
+// (dev: seeded 28-11, before MAPS-ONE-PROVIDER-1 of 10-12 and the Stadia Maps brand of MAPS-STADIA-BRAND-1); the rename
+// guard of workflowSeedNames would read that old text as a tenant's own name and render it raw. An old seed text is still
+// our text, so it resolves to the same key and reads "(Stadia Maps)" in every language. Measured from the mirror history
+// (git show 344ff917e~1 and HEAD of workflowTemplateNames.generated.ts): "(OpenCage)" nl/en, then "(Stadia)" nl/en; it and
+// pt repeated the en text in both generations. Read by workflowSeedNames.ts only; never part of SEED_LABELS.
+export const WORKFLOW_LEGACY_SEED_NAMES: Readonly<Record<string, readonly string[]>> = {
+  candidate_geocode: ["Adres geocoderen (OpenCage)", "Geocode address (OpenCage)", "Adres geocoderen (Stadia)", "Geocode address (Stadia)"],
+  candidate_geocode_bulk: ["Adressen geocoderen — bulk (OpenCage)", "Geocode addresses — bulk (OpenCage)", "Adressen geocoderen — bulk (Stadia)", "Geocode addresses — bulk (Stadia)"],
+  customer_geocode: ["Klantadres geocoderen (OpenCage)", "Geocode customer address (OpenCage)", "Klantadres geocoderen (Stadia)", "Geocode customer address (Stadia)"],
+  customer_geocode_bulk: ["Klantadressen geocoderen — bulk (OpenCage)", "Geocode customer addresses — bulk (OpenCage)", "Klantadressen geocoderen — bulk (Stadia)", "Geocode customer addresses — bulk (Stadia)"],
+  customer_location_geocode: ["Locatieadres geocoderen (OpenCage)", "Geocode location address (OpenCage)", "Locatieadres geocoderen (Stadia)", "Geocode location address (Stadia)"],
+  customer_location_geocode_bulk: ["Locatieadressen geocoderen — bulk (OpenCage)", "Geocode location addresses — bulk (OpenCage)", "Locatieadressen geocoderen — bulk (Stadia)", "Geocode location addresses — bulk (Stadia)"],
+  vacancy_geocode: ["Vacatureadres geocoderen (OpenCage)", "Geocode vacancy address (OpenCage)", "Vacatureadres geocoderen (Stadia)", "Geocode vacancy address (Stadia)"],
+  vacancy_geocode_bulk: ["Vacatureadressen geocoderen — bulk (OpenCage)", "Geocode vacancy addresses — bulk (OpenCage)", "Vacatureadressen geocoderen — bulk (Stadia)", "Geocode vacancy addresses — bulk (Stadia)"],
 }
