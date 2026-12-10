@@ -4660,6 +4660,14 @@
     "empty": "Aucune forme de contrat n’est encore configurée.",
     "saveError": "L’enregistrement de la correspondance a échoué."
   },
+  "helloflexContractStateMap": {
+    "title": "Statuts de contrat HelloFlex",
+    "subtitle": "Quel statut de contrat HelloFlex mène à quel statut de contrat Koios. Lecture seule : l’agence confirme les nouveaux identifiants de statut dès que le trafic HelloFlex réel les montre.",
+    "colState": "Identifiant de statut HelloFlex",
+    "colStatus": "Statut Koios",
+    "empty": "Aucun statut de contrat n’est encore associé.",
+    "unmappedNote": "Un statut absent de cette liste laisse le match inchangé et crée une tâche pour le responsable du match."
+  },
   "reportKpis": {
     "intro": "Choisissez les neuf cartes KPI affichées par chaque rapport, et dans quel ordre. Un emplacement de carte ne peut être remplacé que par une autre carte de la liste de ce rapport, le nombre reste toujours neuf.",
     "loading": "Chargement des paramètres…",

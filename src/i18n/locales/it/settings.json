@@ -4661,6 +4661,14 @@
     "empty": "Non sono ancora stati configurati tipi di contratto.",
     "saveError": "Salvataggio della mappa contratti non riuscito."
   },
+  "helloflexContractStateMap": {
+    "title": "Stati contratto HelloFlex",
+    "subtitle": "Quale stato contratto HelloFlex porta a quale stato contratto Koios. Sola lettura: l’agenzia conferma i nuovi id di stato appena il traffico HelloFlex reale li mostra.",
+    "colState": "Id stato HelloFlex",
+    "colStatus": "Stato Koios",
+    "empty": "Nessuno stato contratto è ancora associato.",
+    "unmappedNote": "Uno stato che non compare in questo elenco lascia il match invariato e crea un’attività per il responsabile del match."
+  },
   "reportKpis": {
     "intro": "Scegli quali nove schede KPI mostra ogni report, e in quale ordine. Uno slot può essere sostituito solo con un’altra scheda dell’elenco di quel report, il numero resta sempre nove.",
     "loading": "Caricamento impostazioni…",

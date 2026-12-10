@@ -1754,3 +1754,9 @@ every lane, verifier and manager from now on.
   `src/hooks/timedFlag.houseStyle.test.js` pins the remaining bare sites (36 at landing, a ref-kept timer is not
   counted) and only goes down. The exit code is the verdict, never the green `Tests` line: the run failed while
   every test passed, and CI-VERDICT-READ-1 is what found it.
+- **CLAIMED-KEY-CHECK-1 (09-12, MAPSFE 16105662b) — a commit message or worklist row that names specific keys, files or values as
+  changed is checked against the bucket's own diff before the launch (`git diff -U0 -- <file> | grep <key>`, or jq on the named
+  path), never taken from the lane's report or from the brief's intent.** The MAPSFE message claimed that workflows.json
+  modules.geocode, geocode and geocode_bulk went to (Stadia) in seven locales; the landed hunks only added the smSync keys, and the
+  editor kept naming the module OpenCage until MAPS-LABEL-FIX-1 38462fb37. The manager read every hunk and still wrote the brief into
+  the message: the check is mechanical, per named key, on the final tree (DOCS-CLAIM-1 applied to commit text).

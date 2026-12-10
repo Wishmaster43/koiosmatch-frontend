@@ -4660,6 +4660,14 @@
     "empty": "No contract forms are configured yet.",
     "saveError": "Saving the contract map failed."
   },
+  "helloflexContractStateMap": {
+    "title": "HelloFlex contract statuses",
+    "subtitle": "Which HelloFlex contract state leads to which Koios contract status. Read-only: the bureau confirms new state ids as live HelloFlex traffic shows them.",
+    "colState": "HelloFlex state id",
+    "colStatus": "Koios status",
+    "empty": "No contract states are mapped yet.",
+    "unmappedNote": "A state that is not in this list leaves the match untouched and creates a task for the match owner."
+  },
   "reportKpis": {
     "intro": "Choose which nine KPI cards each report shows, and in what order. A card slot can only be swapped for another card from that report's own list, the count always stays nine.",
     "loading": "Loading settings…",

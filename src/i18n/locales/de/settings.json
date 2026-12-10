@@ -4660,6 +4660,14 @@
     "empty": "Es sind noch keine Vertragsformen eingerichtet.",
     "saveError": "Speichern der Vertragszuordnung fehlgeschlagen."
   },
+  "helloflexContractStateMap": {
+    "title": "HelloFlex-Vertragsstatus",
+    "subtitle": "Welcher HelloFlex-Vertragsstatus zu welchem Koios-Vertragsstatus führt. Nur lesen: das Büro bestätigt neue Status-IDs, sobald der echte HelloFlex-Verkehr sie zeigt.",
+    "colState": "HelloFlex-Status-ID",
+    "colStatus": "Koios-Status",
+    "empty": "Es sind noch keine Vertragsstatus zugeordnet.",
+    "unmappedNote": "Ein Status, der nicht in dieser Liste steht, lässt den Match unverändert und erstellt eine Aufgabe für den Match-Verantwortlichen."
+  },
   "reportKpis": {
     "intro": "Wählen Sie, welche neun KPI-Karten jeder Bericht anzeigt und in welcher Reihenfolge. Ein Kartenplatz kann nur gegen eine andere Karte aus der Liste dieses Berichts getauscht werden, die Anzahl bleibt immer neun.",
     "loading": "Einstellungen werden geladen…",

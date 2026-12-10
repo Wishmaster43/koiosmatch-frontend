@@ -4660,6 +4660,14 @@
     "empty": "Er zijn nog geen contractvormen ingericht.",
     "saveError": "Opslaan van de contractmap is mislukt."
   },
+  "helloflexContractStateMap": {
+    "title": "HelloFlex-contractstatussen",
+    "subtitle": "Welke HelloFlex-contractstatus tot welke Koios-contractstatus leidt. Alleen lezen: het bureau bevestigt nieuwe status-id's zodra het echte HelloFlex-verkeer ze laat zien.",
+    "colState": "HelloFlex-status-id",
+    "colStatus": "Koios-status",
+    "empty": "Er zijn nog geen contractstatussen gekoppeld.",
+    "unmappedNote": "Een status die niet in deze lijst staat laat de match ongemoeid en maakt een taak voor de eigenaar van de match."
+  },
   "reportKpis": {
     "intro": "Kies welke negen KPI-kaarten elk rapport toont, en in welke volgorde. Een kaartplek kan alleen vervangen worden door een andere kaart uit de lijst van dat rapport, het aantal blijft altijd negen.",
     "loading": "Instellingen laden…",
