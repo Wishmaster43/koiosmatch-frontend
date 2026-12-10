@@ -21,3 +21,14 @@ export function translateRefusalReason(t: (key: string) => unknown, slug?: strin
   const translated = t(key)
   return translated === key || typeof translated !== 'string' ? (fallbackText ?? null) : translated
 }
+
+// Slugs whose server sentence names the specific field or value the slug alone cannot (CMBE, 10-12): the faces show
+// that sentence as a detail line under the translated title instead of hiding it.
+export const REFUSAL_DETAIL_SLUGS: readonly string[] = ['validation_failed', 'unknown_lookup_value', 'archive_blocked', 'action_rule_blocked', 'workflow_run_failed']
+
+// The detail line for a refusal: the server sentence, only for a detail slug and only when it is a sentence, not an echoed slug.
+export function refusalDetailText(slug?: string | null, serverText?: string | null): string | null {
+  if (!slug || !REFUSAL_DETAIL_SLUGS.includes(slug)) return null
+  if (!serverText || isRefusalSlug(serverText)) return null
+  return serverText
+}

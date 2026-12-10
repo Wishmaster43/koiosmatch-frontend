@@ -4,7 +4,7 @@
  * strings are keys and stub sentences, never a Dutch literal (§5).
  */
 import { describe, it, expect } from 'vitest'
-import { isRefusalSlug, refusalReasonKey, translateRefusalReason } from './refusalReasonText'
+import { isRefusalSlug, refusalReasonKey, translateRefusalReason, refusalDetailText, REFUSAL_DETAIL_SLUGS } from './refusalReasonText'
 
 // A t() that knows exactly one key and echoes every other key, like i18next does for a missing key.
 const tKnowing = (known: string, sentence: string) => (key: string) => (key === known ? sentence : key)
@@ -45,5 +45,15 @@ describe('refusalReasonText', () => {
 
   it('treats a non-string t() result as a miss', () => {
     expect(translateRefusalReason(() => null, 'customer_blocked', 'Server text')).toBe('Server text')
+  })
+
+  // The detail line exists only for the five field-carrying slugs, and only when the server text is a real sentence.
+  it('returns the server sentence as detail for a detail slug and null otherwise', () => {
+    expect(REFUSAL_DETAIL_SLUGS).toHaveLength(5)
+    for (const slug of REFUSAL_DETAIL_SLUGS) expect(refusalDetailText(slug, 'The field title is required.')).toBe('The field title is required.')
+    expect(refusalDetailText('customer_blocked', 'Customer is blocked.')).toBeNull()
+    expect(refusalDetailText('validation_failed', 'validation_failed')).toBeNull()
+    expect(refusalDetailText('validation_failed')).toBeNull()
+    expect(refusalDetailText(null, 'The field title is required.')).toBeNull()
   })
 })

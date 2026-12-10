@@ -19,7 +19,7 @@ import Spinner from './../Spinner'
 import { Caption } from './../typography'
 import { buildEntityDeepLink } from './../EntityLink'
 import { pageForResultRef } from '@/components/layout/koios/koiosResultLinks'
-import { isRefusalSlug, translateRefusalReason } from '@/components/layout/koios/refusalReasonText'
+import { isRefusalSlug, translateRefusalReason, refusalDetailText } from '@/components/layout/koios/refusalReasonText'
 import type { Id } from '@/types/common'
 
 // A duplicate decline's machine code is `duplicate_<entity>` (optionally
@@ -66,6 +66,9 @@ export default function AssistDeclinedFace({ code, reason, applicationId, propos
             ? t('notesAssist.execute.declined.duplicate_archived')
             : t('notesAssist.execute.declined.duplicate'))
           : (translateRefusalReason(t, slug, sentence) ?? t('notesAssist.execute.forbidden'))
+  // The field-carrying slugs keep the server sentence as a detail line under the translated label (never twice).
+  const detail = refusalDetailText(slug, sentence)
+  const showDetail = !!detail && detail !== label
   // A duplicate's existing-record chip only renders when the ref's type
   // resolves to a real page — same degrade-safely rule as KoiosRefChip.
   const existingPage = existingRef ? pageForResultRef(existingRef.type) : null
@@ -75,6 +78,7 @@ export default function AssistDeclinedFace({ code, reason, applicationId, propos
       <Caption as="span" title={reason} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'help' }}>
         <ShieldAlert size={13} /> {label}
       </Caption>
+      {showDetail && <Caption as="span" style={{ flexBasis: '100%' }}>{detail}</Caption>}
       {proposalId != null && applicationId != null && (
         <Button href={buildEntityDeepLink('applications', applicationId)} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm">
           {t('notesAssist.execute.openProposal')} <ExternalLink size={11} />

@@ -21,6 +21,13 @@ describe('AssistDeclinedFace — refusal slugs (KOIOS-DECLINE-ENVELOPE-LOCALE-1)
     expect(screen.getByText(i18n.t('common:koios.pendingAction.reasons.task_not_found'))).toBeInTheDocument()
   })
 
+  // The five field-carrying slugs show the server sentence as a detail line under the translated label.
+  it('shows the server sentence as a detail line for validation_failed, next to the translated label', () => {
+    render(<AssistDeclinedFace code="validation_failed" reason="The field title is required." onForceSend={vi.fn()} />)
+    expect(screen.getByText(i18n.t('common:koios.pendingAction.reasons.validation_failed'))).toBeInTheDocument()
+    expect(screen.getByText('The field title is required.')).toBeInTheDocument()
+  })
+
   it('keeps a server sentence as the fallback, and the forbidden text for an unknown slug without one', () => {
     const { rerender } = render(<AssistDeclinedFace code="not_a_known_slug" reason="Own server sentence." onForceSend={vi.fn()} />)
     expect(screen.getByText('Own server sentence.')).toBeInTheDocument()

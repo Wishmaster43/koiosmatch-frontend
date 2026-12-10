@@ -15,7 +15,7 @@ vi.mock('./koiosApi', () => ({ confirmPendingAction: vi.fn(), cancelPendingActio
 vi.mock('@/context/NavigationContext', () => ({ useNavigation: vi.fn() }))
 // useKoiosToolCapabilities fetches GET /ai/koios/capabilities directly via the axios client.
 vi.mock('@/lib/api', () => ({ default: { get: vi.fn() }, unwrap: (r: { data: unknown }) => r.data }))
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, opts?: { defaultValue?: string; count?: number }) => (k === 'koios.pendingAction.reasons.send_failed' ? 'Sending failed.' : null) ?? opts?.defaultValue ?? (opts?.count != null ? `${k}|${opts.count}` : k), i18n: { exists: () => false } }) }))
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, opts?: { defaultValue?: string; count?: number }) => (k === 'koios.pendingAction.reasons.send_failed' ? 'Sending failed.' : k === 'koios.pendingAction.reasons.validation_failed' ? 'Validation failed.' : null) ?? opts?.defaultValue ?? (opts?.count != null ? `${k}|${opts.count}` : k), i18n: { exists: () => false } }) }))
 vi.mock('@/lib/formatters', () => ({ useNumberFormat: () => ({ formatNumber: (n: number) => String(n) }) }))
 // PROPOSAL-CV-PANEL-1: the lazy host that wraps the shared ensure hook is mocked (the hook renders a PDF and fetches).
 const mockEnsure = vi.fn()
@@ -200,5 +200,29 @@ describe('KoiosPendingActionCard', () => {
     await waitFor(() => expect(screen.getByTestId('koios-pending-action')).toHaveAttribute('data-status', 'refused'))
     expect(screen.getByText('notesAssist.execute.declined.contact_required')).toBeInTheDocument()
     expect(screen.queryByText('CV required.')).not.toBeInTheDocument()
+  })
+
+  // KOIOS-DECLINE-ENVELOPE-LOCALE-1 part 2: a field-carrying slug shows the translated title AND the server sentence as detail.
+  it('renders the translated validation_failed title with the server message as a detail line', async () => {
+    mockConfirm.mockRejectedValue({
+      response: { status: 422, data: { status: 'declined', message: 'The field title is required.', data: { ok: false, reason: 'validation_failed', error: 'The field title is required.' } } },
+    })
+    const user = userEvent.setup()
+    renderCard(action())
+    await user.click(screen.getByText('koios.pendingAction.confirm'))
+    await waitFor(() => expect(screen.getByTestId('koios-pending-action')).toHaveAttribute('data-status', 'refused'))
+    expect(screen.getByText('Validation failed.')).toBeInTheDocument()
+    expect(screen.getByText('The field title is required.')).toBeInTheDocument()
+  })
+
+  // A slug outside the detail set never shows the server sentence next to its translation.
+  it('renders no detail line for a refusal slug outside the detail set', async () => {
+    mockConfirm.mockResolvedValue({ status: 'executed', data: { ok: false, reason: 'send_failed', error: 'SMTP down.' } })
+    const user = userEvent.setup()
+    renderCard(action())
+    await user.click(screen.getByText('koios.pendingAction.confirm'))
+    await waitFor(() => expect(screen.getByTestId('koios-pending-action')).toHaveAttribute('data-status', 'refused'))
+    expect(screen.getByText('Sending failed.')).toBeInTheDocument()
+    expect(screen.queryByText('SMTP down.')).not.toBeInTheDocument()
   })
 })

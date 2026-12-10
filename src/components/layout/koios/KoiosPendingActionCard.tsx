@@ -33,7 +33,7 @@ import { createdRefFromToolResult } from './koiosToolResult'
 import { useProposalCvConfirm, PrepareFailure } from './useProposalCvConfirm'
 import { KoiosRefChip } from './KoiosResultCards'
 import { pageForResultRef } from './koiosResultLinks'
-import { translateRefusalReason } from './refusalReasonText'
+import { translateRefusalReason, refusalDetailText } from './refusalReasonText'
 import type { KoiosContextRef } from '@/types/koios'
 import { entityIconEl } from './koiosEntityIcons'
 import { useKoiosToolCapabilities, findToolCapability, KOIOS_CONNECTION_HASH } from './useKoiosToolCapabilities'
@@ -82,6 +82,8 @@ export default function KoiosPendingActionCard({ action }: { action: KoiosPendin
   const [status, setStatus] = useState<CardStatus>('proposed')
   const [remaining, setRemaining] = useState(() => secondsLeft(action.expires_at))
   const [refusedReason, setRefusedReason] = useState<string | null>(null)
+  // KOIOS-DECLINE-ENVELOPE-LOCALE-1: the server sentence under the translated title, only for the field-carrying slugs.
+  const [refusedDetail, setRefusedDetail] = useState<string | null>(null)
   // KOIOS-CONFIRM-DECLINE-1 (PRIJSMODEL-C): the staffel stand on a budget-full decline.
   const [budget, setBudget] = useState<ActionBudget | null>(null)
   // KOIOS-DEDUPE-1: a duplicate-twin decline's existing record, present only
@@ -150,11 +152,13 @@ export default function KoiosPendingActionCard({ action }: { action: KoiosPendin
         const hasOkKey = data != null && 'ok' in data
         if (ok === false || (!hasOkKey && (reason || error))) {
           setRefusedReason(translateReason(reason, error))
+          setRefusedDetail(refusalDetailText(reason, error))
           setStatus('refused')
           return
         }
         if (remembered?.length || reason) {
           setRefusedReason(translateReason(reason, error))
+          setRefusedDetail(refusalDetailText(reason, error))
           setStatus('partial')
           return
         }
@@ -200,6 +204,7 @@ export default function KoiosPendingActionCard({ action }: { action: KoiosPendin
           } else {
             // Any other decline: translate the stable reason slug, fall back to the server message.
             setRefusedReason(translateReason(code, body.message))
+            setRefusedDetail(refusalDetailText(code, body.message))
           }
           setBudget(body.data?.budget ?? null)
           setExistingRef(body.data?.ref ?? null)
@@ -283,11 +288,16 @@ export default function KoiosPendingActionCard({ action }: { action: KoiosPendin
       )}
 
       {status === 'partial' && (
-        <CalloutBox variant="warning" title={t('koios.pendingAction.partialTitle')}>{refusedReason}</CalloutBox>
+        <CalloutBox variant="warning" title={t('koios.pendingAction.partialTitle')}>
+          {refusedReason}
+          {refusedDetail && refusedDetail !== refusedReason && <Caption as="p" style={{ marginTop: 4 }}>{refusedDetail}</Caption>}
+        </CalloutBox>
       )}
       {status === 'refused' && (
         <CalloutBox variant="warning" title={t('koios.pendingAction.refusedTitle')}>
           {refusedReason}
+          {/* The detail line is skipped when the title already IS the server sentence (unknown slug fallback). */}
+          {refusedDetail && refusedDetail !== refusedReason && <Caption as="p" style={{ marginTop: 4 }}>{refusedDetail}</Caption>}
           {/* KOIOS-CONFIRM-DECLINE-1: the staffel stand on a budget-full decline. */}
           {budget && (
             <Caption as="p" style={{ marginTop: 4 }}>
