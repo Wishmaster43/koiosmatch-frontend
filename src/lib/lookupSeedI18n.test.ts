@@ -61,12 +61,12 @@ describe('seedKeyFor — label-keyed families (the row carries only a uuid)', ()
     expect(seedKeyFor('rejectionReasons', { value: '01a03913-e812-4c4d-9f0a-000000000000', label: ' Niet gekwalificeerd ' })).toBe(englishKey)
   })
 
-  it('resolves the OpenCage geocoding templates to their English keys (the gap R2 closed, WORKFLOW-SEED-NAMES-TEMPLATE-KEY-FE-1)', () => {
+  it('resolves the Stadia geocoding templates to their English keys (the gap R2 closed, WORKFLOW-SEED-NAMES-TEMPLATE-KEY-FE-1)', () => {
     // Until batch R2 these labels sat in the catalogue without a map entry and fell back to labelKey(); the template
     // mirror gave them keys, so the fallback branch has no shipped case left and the English key is what resolves.
-    const label = 'Adres geocoderen (OpenCage)'
-    expect(SEED_LABEL_KEYS.workflowNames[label]).toBe('geocodeAddressOpenCage')
-    expect(seedKeyFor('workflowNames', { label })).toBe('geocodeAddressOpenCage')
+    const label = 'Adres geocoderen (Stadia)'
+    expect(SEED_LABEL_KEYS.workflowNames[label]).toBe('geocodeAddressStadia')
+    expect(seedKeyFor('workflowNames', { label })).toBe('geocodeAddressStadia')
     expect(seedKeyFor('workflowNames', { label })).not.toBe(labelKey(label))
   })
 })

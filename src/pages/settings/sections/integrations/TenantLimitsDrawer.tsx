@@ -3,7 +3,7 @@
  * contract §3/§4): opened from AdminLimitsSettings on a chosen tenant, shows every
  * row of GET /admin/tenants/{tenant}/limits (usage bar, cap+mode override, cap
  * source, approval) and the ApprovalPanel per connector. `tenant_settable: false`
- * rows (wa_web/anthropic/whatsapp/opencage per the contract) render read-only.
+ * rows (wa_web/anthropic/whatsapp/stadia per the contract) render read-only.
  */
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
@@ -43,7 +43,7 @@ function TenantConnectorRow({ tenantId, row }: { tenantId: string; row: AdminTen
           onSave={() => save()} />
       )}
       {/* Grant form only where a POST can succeed (contract §3: not_tenant_scoped
-          422s on wa_web/anthropic/whatsapp/opencage) — the read-only badge still shows either way. */}
+          422s on wa_web/anthropic/whatsapp/stadia) — the read-only badge still shows either way. */}
       {row.tenant_settable ? (
         <ApprovalPanel tenantId={tenantId} connector={row.connector} approval={row.approval} />
       ) : row.approval ? (

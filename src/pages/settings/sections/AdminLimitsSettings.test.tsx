@@ -30,7 +30,7 @@ const mockGetByUrl = (adminLimitsPayload: unknown) => {
 
 const payload = (over: Record<string, unknown> = {}) => ({ data: { data: {
   platform: [
-    { key: 'opencage', label: 'OpenCage geocoding', scope: 'platform', window: 'day', used: 9000, cap: 9000, percent: 100, cap_reached: true, source: 'x', enforced: true },
+    { key: 'stadia', label: 'Stadia geocoding', scope: 'platform', window: 'day', used: 9000, cap: 9000, percent: 100, cap_reached: true, source: 'x', enforced: true },
     { key: 'whatsapp', label: 'WhatsApp Business (Meta)', scope: 'platform', window: 'day', used: 58, cap: 50, percent: 116, cap_reached: true, source: 'y', enforced: false },
   ],
   tenants_near_cap: [
@@ -51,7 +51,7 @@ describe('AdminLimitsSettings', () => {
   it('GETs /admin/limits and renders the platform meters', async () => {
     mockGetByUrl(payload())
     renderPage()
-    expect(await screen.findByText('OpenCage geocoding')).toBeInTheDocument()
+    expect(await screen.findByText('Stadia geocoding')).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('/admin/limits')
     expect(screen.getByText(t('limits.cap_reached'))).toBeInTheDocument()
   })

@@ -116,7 +116,6 @@
       "shiftmanager": "ShiftManager",
       "helloflex": "HelloFlex",
       "other": "Sonstiges",
-      "opencage": "Geocodierung",
       "stadia": "Geocodierung"
     },
     "kindRead": "Lesen",
@@ -201,7 +200,6 @@
     "max": "Maximum"
   },
   "tools": {
-    "opencage": "OpenCage-Geocoding",
     "stadia": "Stadia-Geocoding"
   },
   "budget": {

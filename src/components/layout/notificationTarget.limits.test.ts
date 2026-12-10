@@ -20,7 +20,7 @@ describe('resolveNotificationTarget — connector.limit_warning', () => {
   })
 
   it('platform scope opens the super-admin platform limits section', () => {
-    expect(resolveNotificationTarget(row({ connector: 'opencage', scope: 'platform', percent: 100, level: 100 })))
+    expect(resolveNotificationTarget(row({ connector: 'stadia', scope: 'platform', percent: 100, level: 100 })))
       .toEqual({ page: 'settings', id: 'admin_limits', hash: '#settings/superadmin/admin_limits' })
   })
 

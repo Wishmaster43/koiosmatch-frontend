@@ -21,7 +21,7 @@ export type CapabilityDomain =
   | 'candidates' | 'vacancies' | 'applications' | 'customers' | 'matches' | 'tasks'
   | 'calllists' | 'notes' | 'reports' | 'appointments' | 'workflows'
   | 'opportunities' | 'departments' | 'locations' | 'contacts'
-  | 'whatsapp' | 'shiftmanager' | 'helloflex' | 'opencage' | 'stadia' | 'other'
+  | 'whatsapp' | 'shiftmanager' | 'helloflex' | 'stadia' | 'other'
 
 export interface CapabilityGroup { id: CapabilityDomain; tools: KoiosCapabilityTool[] }
 
@@ -51,8 +51,7 @@ const TOKEN_DOMAIN: Record<string, CapabilityDomain> = {
 
 // Connection → domain always wins first (an explicit integration beats a name guess).
 const CONNECTION_DOMAIN: Partial<Record<string, CapabilityDomain>> = {
-  // opencage stays until the BE hash of MAPS-ONE-PROVIDER-1 lands; then it goes.
-  whatsapp: 'whatsapp', shiftmanager: 'shiftmanager', helloflex: 'helloflex', opencage: 'opencage', stadia: 'stadia',
+  whatsapp: 'whatsapp', shiftmanager: 'shiftmanager', helloflex: 'helloflex', stadia: 'stadia',
 }
 
 // Known split cases under the first-token rule (KOIOS-TOOL-MATRIX-FE-3 verdict

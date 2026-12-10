@@ -165,7 +165,7 @@ describe('useCandidateFilters — date-range filter (dashboard period click)', (
   })
 })
 
-describe('useCandidateFilters — geo radius (straal-blok, OpenCage)', () => {
+describe('useCandidateFilters — geo radius (straal-blok, Stadia)', () => {
   it('sends lat/lng/radius once a place is applied', async () => {
     const { result } = renderHook(() => useCandidateFilters(baseArgs))
     await act(async () => { await result.current.applyGeo('Utrecht', 25) })

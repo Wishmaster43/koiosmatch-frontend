@@ -20,9 +20,9 @@ vi.mock('@/lib/api', async () => {
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ns: 'settings', ...o })
 
 const rows: PlatformLimitRow[] = [
-  // opencage's mode is server-fixed to 'block' (contract §2 point 2) — mode_fixed:true
+  // stadia's mode is server-fixed to 'block' (contract §2 point 2) — mode_fixed:true
   // so the row renders read-only text instead of a picker whose PUT would 422.
-  { key: 'opencage', label: 'OpenCage geocoding', scope: 'platform', window: 'day', used: 120, cap: 9000, percent: 1, cap_reached: false, source: 'x', enforced: true, mode: 'block', mode_fixed: true, settable: true },
+  { key: 'stadia', label: 'Stadia geocoding', scope: 'platform', window: 'day', used: 120, cap: 9000, percent: 1, cap_reached: false, source: 'x', enforced: true, mode: 'block', mode_fixed: true, settable: true },
   { key: 'ai', label: 'Koios AI-tokens', scope: 'platform', window: 'day', used: 0, cap: null, percent: null, cap_reached: false, source: 'x', enforced: false, settable: false },
 ]
 
@@ -42,12 +42,12 @@ describe('AdminLimitsTable', () => {
     vi.mocked(api.put).mockResolvedValueOnce({ data: { data: { platform: rows, tenants_near_cap: [], skipped_tenants: { count: 0, ids: [] } } } })
     const user = userEvent.setup()
     renderTable()
-    const capInput = screen.getByLabelText(t('limits.platform.capLabel', { label: 'OpenCage geocoding' }))
+    const capInput = screen.getByLabelText(t('limits.platform.capLabel', { label: 'Stadia geocoding' }))
     await user.clear(capInput)
     await user.type(capInput, '5000')
     await user.tab()
     await user.click(screen.getAllByRole('button', { name: t('common.save') })[0])
-    expect(api.put).toHaveBeenCalledWith('/admin/limits', { limits: [{ connector: 'opencage', cap: 5000, mode: 'block' }] })
+    expect(api.put).toHaveBeenCalledWith('/admin/limits', { limits: [{ connector: 'stadia', cap: 5000, mode: 'block' }] })
   })
 
   it('renders a mode_fixed connector\'s mode as read-only text, never a picker', () => {
@@ -60,7 +60,7 @@ describe('AdminLimitsTable', () => {
     vi.mocked(api.put).mockRejectedValueOnce({ response: { data: { message: 'Deze limiet kan niet worden ingesteld.' } } })
     const user = userEvent.setup()
     renderTable()
-    const capInput = screen.getByLabelText(t('limits.platform.capLabel', { label: 'OpenCage geocoding' }))
+    const capInput = screen.getByLabelText(t('limits.platform.capLabel', { label: 'Stadia geocoding' }))
     await user.clear(capInput)
     await user.type(capInput, '5000')
     await user.tab()
@@ -72,10 +72,10 @@ describe('AdminLimitsTable', () => {
     vi.mocked(api.put).mockResolvedValueOnce({ data: { data: { platform: rows, tenants_near_cap: [], skipped_tenants: { count: 0, ids: [] } } } })
     const user = userEvent.setup()
     renderTable()
-    const capInput = screen.getByLabelText(t('limits.platform.capLabel', { label: 'OpenCage geocoding' }))
+    const capInput = screen.getByLabelText(t('limits.platform.capLabel', { label: 'Stadia geocoding' }))
     await user.clear(capInput)
     await user.tab()
     await user.click(screen.getAllByRole('button', { name: t('common.save') })[0])
-    expect(api.put).toHaveBeenCalledWith('/admin/limits', { limits: [{ connector: 'opencage', cap: null, mode: 'block' }] })
+    expect(api.put).toHaveBeenCalledWith('/admin/limits', { limits: [{ connector: 'stadia', cap: null, mode: 'block' }] })
   })
 })

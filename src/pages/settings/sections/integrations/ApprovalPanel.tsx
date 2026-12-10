@@ -25,7 +25,7 @@ interface Props {
   tenantId: string
   connector: string
   approval: LimitApproval | null
-  // Contract §3: wa_web/anthropic/whatsapp/opencage connectors 422 `limits.not_tenant_scoped` on
+  // Contract §3: wa_web/anthropic/whatsapp/stadia connectors 422 `limits.not_tenant_scoped` on
   // POST/DELETE approvals — render the existing approval as read-only there, no grant/revoke.
   readOnly?: boolean
 }

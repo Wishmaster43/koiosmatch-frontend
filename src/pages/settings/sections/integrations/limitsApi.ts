@@ -60,7 +60,7 @@ export interface PlatformLimitRow {
   enforced: boolean
   mode?: LimitMode | null
   mode_effective?: LimitMode | null
-  // opencage/geocode_search carry mode_fixed:true (contract §2 point 2) — their mode
+  // stadia/geocode_search carry mode_fixed:true (contract §2 point 2) — their mode
   // can never be changed to anything but block, so the editor must render it read-only.
   mode_fixed?: boolean
   cap_source?: string | null

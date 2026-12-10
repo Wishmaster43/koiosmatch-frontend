@@ -24,7 +24,7 @@ interface Props {
   saved: boolean
   saving: boolean
   error?: string | null
-  // opencage/geocode_search's mode is fixed to 'block' server-side (contract §2 point
+  // stadia/geocode_search's mode is fixed to 'block' server-side (contract §2 point
   // 2) — a picker whose PUT always 422s is a fake affordance, so it renders read-only.
   modeFixed?: boolean
   onSave: () => void

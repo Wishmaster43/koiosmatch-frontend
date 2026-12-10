@@ -28,17 +28,17 @@ const hfRow: AdminTenantLimitRow = {
   mode: 'signal', mode_effective: 'signal', mode_fixed: false, percent: 10, cap_reached: false,
   approval: { id: 'ap1', until: '2026-09-30', extra_cap: 200, approved_by_name: 'Danny' }, tenant_settable: true,
 }
-// Not tenant-scoped (contract §3: wa_web/anthropic/whatsapp/opencage 422 on approvals POST/DELETE) with an
+// Not tenant-scoped (contract §3: wa_web/anthropic/whatsapp/stadia 422 on approvals POST/DELETE) with an
 // active approval already granted — the badge stays visible, the grant/revoke controls do not.
 const waWebRow: AdminTenantLimitRow = {
   connector: 'wa_web', label: 'WhatsApp Web', window: 'day', used: 5, cap: 100, cap_source: 'platform',
   mode: 'block', mode_effective: 'block', mode_fixed: false, percent: 5, cap_reached: false,
   approval: { id: 'ap3', until: '2026-09-30', extra_cap: 50, approved_by_name: 'Danny' }, tenant_settable: false,
 }
-// opencage's mode is server-fixed to 'block' (contract §2 point 2) — the picker must
+// stadia's mode is server-fixed to 'block' (contract §2 point 2) — the picker must
 // never render, since any other mode 422s `limits.mode_fixed`.
-const opencageRow: AdminTenantLimitRow = {
-  connector: 'opencage', label: 'OpenCage geocoding', window: 'day', used: 120, cap: 9000, cap_source: 'tenant',
+const stadiaRow: AdminTenantLimitRow = {
+  connector: 'stadia', label: 'Stadia geocoding', window: 'day', used: 120, cap: 9000, cap_source: 'tenant',
   mode: 'block', mode_effective: 'block', mode_fixed: true, percent: 1, cap_reached: false, approval: null, tenant_settable: true,
 }
 
@@ -142,9 +142,9 @@ describe('TenantLimitsDrawer', () => {
   })
 
   it('renders a mode_fixed connector\'s mode as read-only text, never a picker', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: { data: [opencageRow] } })
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { data: [stadiaRow] } })
     renderDrawer()
-    await screen.findByText('OpenCage geocoding')
+    await screen.findByText('Stadia geocoding')
     expect(screen.getByText(t('limits.mode.block'))).toBeInTheDocument()
     expect(document.querySelector('button[aria-haspopup="listbox"]')).not.toBeInTheDocument()
   })

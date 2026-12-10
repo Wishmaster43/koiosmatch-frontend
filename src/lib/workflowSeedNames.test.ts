@@ -48,9 +48,9 @@ describe('seedKeyFor · workflowNames through the template key', () => {
     expect(seedKeyFor('workflowNames', { value: 'no_such_template', label: 'Onze eigen automatisering' })).toBeNull()
   })
 
-  it('resolves the OpenCage geocoding templates that never matched before (comma label vs the seeded em dash)', () => {
-    expect(seedKeyFor('workflowNames', { value: 'candidate_geocode_bulk', label: 'Adressen geocoderen — bulk (OpenCage)' })).toBe('geocodeAddressesBulkOpenCage')
-    expect(seedKeyFor('workflowNames', { label: 'Adres geocoderen (OpenCage)' })).toBe('geocodeAddressOpenCage')
+  it('resolves the Stadia geocoding templates that never matched before (comma label vs the seeded em dash)', () => {
+    expect(seedKeyFor('workflowNames', { value: 'candidate_geocode_bulk', label: 'Adressen geocoderen — bulk (Stadia)' })).toBe('geocodeAddressesBulkStadia')
+    expect(seedKeyFor('workflowNames', { label: 'Adres geocoderen (Stadia)' })).toBe('geocodeAddressStadia')
   })
 
   it('gives the reworded "Match loopt af — melding eigenaar(s)" its own key and keeps the old wording translatable', () => {

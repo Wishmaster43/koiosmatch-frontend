@@ -23,7 +23,7 @@ export interface KoiosCapabilityTool {
   enabled_for_tenant: boolean
   default_enabled: boolean
   connection_active: boolean | null
-  connection: 'whatsapp' | 'shiftmanager' | 'helloflex' | 'opencage' | 'stadia' | null
+  connection: 'whatsapp' | 'shiftmanager' | 'helloflex' | 'stadia' | null
 }
 
 // One surface that Koios can assist on (chat, notes, reports, etc).
