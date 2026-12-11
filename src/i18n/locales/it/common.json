@@ -285,6 +285,12 @@
       "back": "Indietro",
       "expiresIn": "Scade tra {{count}} min",
       "expiresSoon": "Scade entro un minuto",
+      "loggedAs": "Questa modifica viene registrata come {{actor}}.",
+      "preview": {
+        "applications": "Candidature",
+        "recordCount_one": "{{count}} record",
+        "recordCount_other": "{{count}} record"
+      },
       "confirmed": "Fatto.",
       "warnings": "Nota",
       "cancelled": "Annullato.",

@@ -58,6 +58,39 @@ function humanise(key: string): string {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// True when the whole value is one UUID (never shown to a user).
+export function isUuid(value: string | null | undefined): boolean {
+  return value != null && UUID_RE.test(value.trim())
+}
+
+// Owner suffix for the card title: the first owner row, never a raw id.
+export function findOwner(rows: KoiosPreviewRow[]): string | null {
+  const row = rows.find((r) => /eigenaar|owner/i.test(r.label))
+  const value = row ? (row.after ?? row.text ?? row.before ?? null) : null
+  return isUuid(value) ? null : value
+}
+
+// Entity plural label key per bulk id field: koios results.group.* where it exists, else the preview copy.
+const IDS_ENTITY_KEYS: Record<string, { key: string; ns: string }> = {
+  candidate: { key: 'results.group.candidates', ns: 'koios' },
+  customer: { key: 'results.group.customers', ns: 'koios' },
+  opportunity: { key: 'results.group.opportunities', ns: 'koios' },
+  task: { key: 'results.group.tasks', ns: 'koios' },
+  vacancy: { key: 'results.group.vacancies', ns: 'koios' },
+  application: { key: 'koios.pendingAction.preview.applications', ns: 'common' },
+}
+
+// Number of records in a JSON-array text, or null when it is not an array.
+function countIds(text: string | null | undefined): number | null {
+  if (text == null) return null
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return Array.isArray(parsed) ? parsed.length : null
+  } catch {
+    return null
+  }
+}
+
 // A row never shown to a user: any `_id`/`id` field, or a value that IS a UUID
 // (a1: candidate_id was rendering as a raw parameter row + label).
 function isHiddenRow(key: string, row: KoiosPreviewRow): boolean {
@@ -96,7 +129,7 @@ export interface ShapedPreview {
 // dates, id/UUID rows hidden, and the confidence value pulled out of the list.
 export function shapePreviewRows(
   rows: KoiosPreviewRow[],
-  t: (key: string, opts?: { ns?: string }) => string,
+  t: (key: string, opts?: { ns?: string; count?: number }) => string,
   i18n: KeyChecker,
 ): ShapedPreview {
   const shaped: ShapedPreviewRow[] = []
@@ -107,6 +140,18 @@ export function shapePreviewRows(
     const rawValue = row.text ?? row.after ?? row.before
     if (key === 'confidence') {
       confidence = rawValue != null ? translateConfidence(rawValue, t, i18n) : null
+      continue
+    }
+    // A bulk `<entity>_ids` array becomes one count row; no raw id is ever shown.
+    if (key.endsWith('_ids')) {
+      const count = countIds(rawValue)
+      const entity = IDS_ENTITY_KEYS[key.slice(0, -4)]
+      if (count != null && entity) {
+        shaped.push({
+          label: t(entity.key, { ns: entity.ns }),
+          text: t('koios.pendingAction.preview.recordCount', { ns: 'common', count }),
+        })
+      }
       continue
     }
     if (isHiddenRow(key, row)) continue

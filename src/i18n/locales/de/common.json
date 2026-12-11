@@ -285,6 +285,12 @@
       "back": "Zurück",
       "expiresIn": "Läuft in {{count}} Min. ab",
       "expiresSoon": "Läuft innerhalb einer Minute ab",
+      "loggedAs": "Diese Änderung wird als {{actor}} protokolliert.",
+      "preview": {
+        "applications": "Bewerbungen",
+        "recordCount_one": "{{count}} Datensatz",
+        "recordCount_other": "{{count}} Datensätze"
+      },
       "confirmed": "Erledigt.",
       "warnings": "Hinweis",
       "cancelled": "Abgebrochen.",

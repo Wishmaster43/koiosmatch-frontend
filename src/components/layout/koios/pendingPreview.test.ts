@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { shapePreviewRows } from './pendingPreview'
+import { shapePreviewRows, findOwner } from './pendingPreview'
 
 // A key-echo t() stand-in plus a checker stub: only the keys in `translations` exist.
 const translations: Record<string, string> = {
   'koios.pendingAction.fields.title': 'Title',
   'koios.pendingAction.confidence.high': 'high',
 }
-const t = (key: string) => translations[key] ?? key
+const t = (key: string, opts?: { count?: number; ns?: string }) => (opts?.count != null ? `${key}|${opts.count}` : key in translations ? translations[key] : opts?.ns === 'common' ? `common:${key}` : key)
 const i18n = { exists: (key: string) => key in translations }
 
 describe('shapePreviewRows', () => {
@@ -73,5 +73,48 @@ describe('shapePreviewRows', () => {
   it('keeps the model word as data when the confidence key does not exist', () => {
     const { confidence } = shapePreviewRows([{ label: 'zekerheid', text: 'laag' }], t, i18n)
     expect(confidence).toBe('laag')
+  })
+})
+
+const ID_A = '3f2b8c1e-1111-4222-8333-444455556666'
+const ID_B = '9a8b7c6d-1111-4222-8333-444455556666'
+
+describe('bulk id rows', () => {
+  it('turns an ids array into one count row without any UUID', () => {
+    const { rows } = shapePreviewRows([{ label: 'candidate_ids', text: JSON.stringify([ID_A, ID_B]) }], t, i18n)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].label).toBe('results.group.candidates')
+    expect(rows[0].text).toBe('koios.pendingAction.preview.recordCount|2')
+    expect(JSON.stringify(rows)).not.toContain(ID_A)
+  })
+
+  // One row per BE bulk tool: entity plural label and the namespace it is read from.
+  it.each([
+    ['application_ids', 'common:koios.pendingAction.preview.applications'],
+    ['candidate_ids', 'results.group.candidates'],
+    ['customer_ids', 'results.group.customers'],
+    ['opportunity_ids', 'results.group.opportunities'],
+    ['task_ids', 'results.group.tasks'],
+    ['vacancy_ids', 'results.group.vacancies'],
+  ])('renders %s as one translated count row', (field, label) => {
+    const { rows } = shapePreviewRows([{ label: field, text: JSON.stringify([ID_A, ID_B]) }], t, i18n)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].label).toBe(label)
+    expect(rows[0].text).toBe('koios.pendingAction.preview.recordCount|2')
+    expect(JSON.stringify(rows)).not.toContain(ID_A)
+    expect(JSON.stringify(rows)).not.toContain(ID_B)
+  })
+
+  it('drops an ids row that is not a parsable array', () => {
+    expect(shapePreviewRows([{ label: 'task_ids', text: ID_A }], t, i18n).rows).toEqual([])
+  })
+})
+
+describe('findOwner', () => {
+  it('never returns a raw owner UUID', () => {
+    expect(findOwner([{ label: 'owner_id', text: ID_A }])).toBeNull()
+  })
+  it('returns a readable owner name', () => {
+    expect(findOwner([{ label: 'owner', text: 'Sara' }])).toBe('Sara')
   })
 })

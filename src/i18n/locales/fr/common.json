@@ -285,6 +285,12 @@
       "back": "Retour",
       "expiresIn": "Expire dans {{count}} min",
       "expiresSoon": "Expire dans moins d’une minute",
+      "loggedAs": "Cette modification est enregistrée sous {{actor}}.",
+      "preview": {
+        "applications": "Candidatures",
+        "recordCount_one": "{{count}} enregistrement",
+        "recordCount_other": "{{count}} enregistrements"
+      },
       "confirmed": "Terminé.",
       "warnings": "Remarque",
       "cancelled": "Annulé.",

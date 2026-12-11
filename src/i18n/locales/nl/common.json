@@ -285,6 +285,12 @@
       "back": "Terug",
       "expiresIn": "Verloopt over {{count}} min",
       "expiresSoon": "Verloopt binnen een minuut",
+      "loggedAs": "Deze wijziging wordt vastgelegd als {{actor}}.",
+      "preview": {
+        "applications": "Sollicitaties",
+        "recordCount_one": "{{count}} record",
+        "recordCount_other": "{{count}} records"
+      },
       "confirmed": "Gelukt.",
       "warnings": "Let op",
       "cancelled": "Geannuleerd.",

@@ -285,6 +285,12 @@
       "back": "Back",
       "expiresIn": "Expires in {{count}} min",
       "expiresSoon": "Expires within a minute",
+      "loggedAs": "This change is logged as {{actor}}.",
+      "preview": {
+        "applications": "Applications",
+        "recordCount_one": "{{count}} record",
+        "recordCount_other": "{{count}} records"
+      },
       "confirmed": "Done.",
       "warnings": "Note",
       "cancelled": "Cancelled.",
