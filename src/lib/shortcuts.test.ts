@@ -1,10 +1,10 @@
 // SNELTOETSEN-1-REST-1 — the one shortcut registry: the matcher, the key caps and the labels behind every row.
 import { describe, it, expect } from 'vitest'
-import { NAMED_KEYS, SHORTCUTS, SHORTCUT_SCOPES, isApplePlatform, matchesShortcut, shortcutCaps, shortcutLabelKey } from './shortcuts'
+import { NAMED_KEYS, POINTER_KEYS, SHORTCUTS, SHORTCUT_SCOPES, capText, isApplePlatform, matchesShortcut, shortcutCaps, shortcutLabelKey } from './shortcuts'
 
 // A keydown shape with every modifier off unless the case says otherwise.
-const press = (key: string | undefined, mods: Partial<{ metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }> = {}) =>
-  ({ key, metaKey: false, ctrlKey: false, shiftKey: false, ...mods })
+const press = (key: string | undefined, mods: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) =>
+  ({ key, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...mods })
 
 // The seven shipped common bundles, read as raw JSON (the keysExist guard skips runtime-built keys, so this test owns them).
 const BUNDLES = import.meta.glob('/src/i18n/locales/*/common.json', { import: 'default', eager: true }) as Record<string, unknown>
@@ -33,6 +33,18 @@ describe('matchesShortcut', () => {
     expect(matchesShortcut(press('/'), 'overview.open')).toBe(false)
   })
 
+  it('opens the overview on a Mac layout where / is shifted (Cmd+Shift+7 arrives as 7, Cmd+Shift+: as :), never on Cmd+7', () => {
+    expect(matchesShortcut(press('7', { metaKey: true, shiftKey: true }), 'overview.open')).toBe(true)
+    expect(matchesShortcut(press(':', { metaKey: true, shiftKey: true }), 'overview.open')).toBe(true)
+    expect(matchesShortcut(press('7', { metaKey: true }), 'overview.open')).toBe(false)
+    expect(matchesShortcut(press('7', { shiftKey: true }), 'overview.open')).toBe(false)
+  })
+
+  it('pins Alt where the chord holds it (editor.heading)', () => {
+    expect(matchesShortcut(press('2', { metaKey: true, altKey: true }), 'editor.heading')).toBe(true)
+    expect(matchesShortcut(press('2', { metaKey: true }), 'editor.heading')).toBe(false)
+  })
+
   it('tells Enter (send, any mod) from Shift+Enter (new line)', () => {
     expect(matchesShortcut(press('Enter'), 'composer.send')).toBe(true)
     expect(matchesShortcut(press('Enter', { metaKey: true }), 'composer.send')).toBe(true)
@@ -55,6 +67,18 @@ describe('shortcutCaps', () => {
     expect(shortcutCaps('composer.newLine', false)).toEqual([{ kind: 'named', name: 'shift' }, { kind: 'named', name: 'enter' }])
     expect(shortcutCaps('popup.close', true)).toEqual([{ kind: 'named', name: 'escape' }])
     expect(shortcutCaps('overview.open', true)).toEqual([{ kind: 'glyph', text: '⌘' }, { kind: 'glyph', text: '/' }])
+  })
+
+  it('shows Alt as ⌥ on Apple, names Delete and the pointer actions, and renders a cap as glyph or key name', () => {
+    expect(shortcutCaps('editor.heading', true)).toEqual([{ kind: 'glyph', text: '⌘' }, { kind: 'glyph', text: '⌥' }, { kind: 'glyph', text: '2' }])
+    expect(shortcutCaps('editor.heading', false)).toEqual([{ kind: 'named', name: 'ctrl' }, { kind: 'named', name: 'alt' }, { kind: 'glyph', text: '2' }])
+    expect(shortcutCaps('workflow.deleteSelection', false)).toEqual([{ kind: 'named', name: 'delete' }])
+    expect(shortcutCaps('workflow.multiSelect', true)).toEqual([{ kind: 'glyph', text: '⌘' }, { kind: 'named', name: 'click' }])
+    expect(shortcutCaps('workflow.boxSelect', false)).toEqual([{ kind: 'named', name: 'shift' }, { kind: 'named', name: 'drag' }])
+    const echo = (key: string) => key
+    expect(capText({ kind: 'glyph', text: '⌘' }, echo)).toBe('⌘')
+    expect(capText({ kind: 'named', name: 'delete' }, echo)).toBe('shortcuts.keys.delete')
+    for (const name of POINTER_KEYS) expect(NAMED_KEYS).toContain(name)
   })
 })
 

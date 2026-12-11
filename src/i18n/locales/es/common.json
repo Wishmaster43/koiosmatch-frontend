@@ -2076,9 +2076,10 @@
     "scopes": {
       "general": "General",
       "popups": "Ventanas y menús",
-      "composer": "Campo de mensaje",
+      "composer": "Chat",
       "editor": "Editor de texto",
       "tables": "Tablas",
+      "workflow": "Editor de workflows",
       "settings": "Configuración",
       "textPopout": "Ventana de texto"
     },
@@ -2098,6 +2099,11 @@
       "table": {
         "selectRange": "Seleccionar un rango de filas con las casillas"
       },
+      "workflow": {
+        "deleteSelection": "Eliminar los módulos y las conexiones seleccionados",
+        "multiSelect": "Añadir un módulo a la selección",
+        "boxSelect": "Seleccionar varios módulos arrastrando un recuadro"
+      },
       "settings": {
         "search": "Buscar en la configuración"
       },
@@ -2107,11 +2113,14 @@
     },
     "keys": {
       "ctrl": "Ctrl",
+      "alt": "Alt",
       "shift": "Mayús",
       "enter": "Intro",
       "escape": "Esc",
       "tab": "Tab",
-      "click": "Clic"
+      "delete": "Supr",
+      "click": "Clic",
+      "drag": "Arrastrar"
     }
   }
 }

@@ -1,12 +1,12 @@
 // SNELTOETSEN-1-REST-1 — useShortcut binds one registry chord on the window; useShortcutText renders it as one hint.
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, fireEvent } from '@testing-library/react'
-import { useShortcut, useShortcutText } from './useShortcut'
+import { setShortcutOverviewOpen, useShortcut, useShortcutText } from './useShortcut'
 
 // Key echo (KEY-ECHO-TEST-1): the hint test asserts the key path, never a translated word.
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
-afterEach(() => { vi.restoreAllMocks() })
+afterEach(() => { vi.restoreAllMocks(); setShortcutOverviewOpen(false) })
 
 describe('useShortcut', () => {
   it('runs the handler once on the chord and stops the browser default', () => {
@@ -42,6 +42,23 @@ describe('useShortcut', () => {
     unmount()
     fireEvent.keyDown(window, { key: 's', ctrlKey: true })
     expect(second).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useShortcut while the overview is open', () => {
+  it('pauses every binding but the overview chord, and resumes them when it closes', () => {
+    const search = vi.fn()
+    const overview = vi.fn()
+    renderHook(() => { useShortcut('settings.search', search); useShortcut('overview.open', overview) })
+    setShortcutOverviewOpen(true)
+    const notPrevented = fireEvent.keyDown(window, { key: 'k', metaKey: true })
+    fireEvent.keyDown(window, { key: '/', metaKey: true })
+    expect(search).not.toHaveBeenCalled()
+    expect(notPrevented).toBe(true)
+    expect(overview).toHaveBeenCalledTimes(1)
+    setShortcutOverviewOpen(false)
+    fireEvent.keyDown(window, { key: 'k', metaKey: true })
+    expect(search).toHaveBeenCalledTimes(1)
   })
 })
 

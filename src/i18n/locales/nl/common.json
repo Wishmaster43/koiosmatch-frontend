@@ -2076,9 +2076,10 @@
     "scopes": {
       "general": "Algemeen",
       "popups": "Pop-ups en menu's",
-      "composer": "Berichtveld",
+      "composer": "Chat",
       "editor": "Teksteditor",
       "tables": "Tabellen",
+      "workflow": "Workfloweditor",
       "settings": "Instellingen",
       "textPopout": "Tekstvenster"
     },
@@ -2098,6 +2099,11 @@
       "table": {
         "selectRange": "Reeks rijen selecteren met de selectievakjes"
       },
+      "workflow": {
+        "deleteSelection": "Geselecteerde modules en verbindingslijnen verwijderen",
+        "multiSelect": "Module aan de selectie toevoegen",
+        "boxSelect": "Meerdere modules selecteren door een kader te slepen"
+      },
       "settings": {
         "search": "Instellingen doorzoeken"
       },
@@ -2107,11 +2113,14 @@
     },
     "keys": {
       "ctrl": "Ctrl",
+      "alt": "Alt",
       "shift": "Shift",
       "enter": "Enter",
       "escape": "Esc",
       "tab": "Tab",
-      "click": "Klik"
+      "delete": "Delete",
+      "click": "Klik",
+      "drag": "Slepen"
     }
   }
 }

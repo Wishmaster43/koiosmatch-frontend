@@ -12,18 +12,43 @@ const asUserAgent = (ua: string) => vi.spyOn(window.navigator, 'userAgent', 'get
 afterEach(() => { vi.restoreAllMocks() })
 
 describe('ShortcutsOverview', () => {
-  it('lists every registry row under its surface heading, the action next to its keys', () => {
+  it('lists every registry row under its own surface heading, in registry order, the action next to its keys', () => {
     asUserAgent(WINDOWS)
     render(<ShortcutsOverview open onClose={() => {}} />)
     const dialog = screen.getByRole('dialog', { name: i18n.t('common:shortcuts.title') })
-    for (const scope of SHORTCUT_SCOPES) {
-      expect(within(dialog).getByRole('heading', { name: i18n.t(`common:shortcuts.scopes.${scope}`) })).toBeInTheDocument()
-    }
+    const sections = dialog.querySelectorAll('section')
+    expect(sections).toHaveLength(SHORTCUT_SCOPES.length)
+    SHORTCUT_SCOPES.forEach((scope, i) => {
+      const section = sections[i] as HTMLElement
+      expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent(i18n.t(`common:shortcuts.scopes.${scope}`))
+      const actions = Array.from(section.querySelectorAll('dt')).map(dt => dt.textContent)
+      expect(actions).toEqual(SHORTCUTS.filter(row => row.scope === scope).map(row => i18n.t(`common:${shortcutLabelKey(row.id)}`)))
+    })
     expect(dialog.querySelectorAll('dt')).toHaveLength(SHORTCUTS.length)
     const save = within(dialog).getByText(i18n.t(`common:${shortcutLabelKey('textPopout.save')}`))
     const row = save.closest('div') as HTMLElement
     expect(within(row).getByText(i18n.t('common:shortcuts.keys.ctrl'))).toBeInTheDocument()
     expect(within(row).getByText('S')).toBeInTheDocument()
+  })
+
+  it('scrolls the list in its own named region with a tab stop, so a keyboard user can reach every row', () => {
+    render(<ShortcutsOverview open onClose={() => {}} />)
+    const dialog = screen.getByRole('dialog', { name: i18n.t('common:shortcuts.title') })
+    const region = within(dialog).getByRole('region', { name: i18n.t('common:shortcuts.title') })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(region.querySelectorAll('dt')).toHaveLength(SHORTCUTS.length)
+  })
+
+  it('renders a key as a <kbd> cap and a pointer action (click, drag) as plain text', () => {
+    asUserAgent(WINDOWS)
+    render(<ShortcutsOverview open onClose={() => {}} />)
+    const row = (id: string) => document.querySelector(`[data-shortcut="${id}"]`) as HTMLElement
+    const multi = row('workflow.multiSelect')
+    expect(within(multi).getByText(i18n.t('common:shortcuts.keys.ctrl')).closest('kbd')).not.toBeNull()
+    expect(within(multi).getByText(i18n.t('common:shortcuts.keys.click')).closest('kbd')).toBeNull()
+    const box = row('workflow.boxSelect')
+    expect(within(box).getByText(i18n.t('common:shortcuts.keys.shift')).closest('kbd')).not.toBeNull()
+    expect(within(box).getByText(i18n.t('common:shortcuts.keys.drag')).closest('kbd')).toBeNull()
   })
 
   it('shows ⌘ on a Mac and the localized Ctrl elsewhere, once per mod row', () => {

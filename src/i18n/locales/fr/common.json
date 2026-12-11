@@ -2076,9 +2076,10 @@
     "scopes": {
       "general": "Général",
       "popups": "Fenêtres et menus",
-      "composer": "Champ de message",
+      "composer": "Discussion",
       "editor": "Éditeur de texte",
       "tables": "Tableaux",
+      "workflow": "Éditeur de workflows",
       "settings": "Paramètres",
       "textPopout": "Fenêtre de texte"
     },
@@ -2098,6 +2099,11 @@
       "table": {
         "selectRange": "Sélectionner une plage de lignes avec les cases à cocher"
       },
+      "workflow": {
+        "deleteSelection": "Supprimer les modules et les liaisons sélectionnés",
+        "multiSelect": "Ajouter un module à la sélection",
+        "boxSelect": "Sélectionner plusieurs modules en traçant un cadre"
+      },
       "settings": {
         "search": "Rechercher dans les paramètres"
       },
@@ -2107,11 +2113,14 @@
     },
     "keys": {
       "ctrl": "Ctrl",
+      "alt": "Alt",
       "shift": "Maj",
       "enter": "Entrée",
       "escape": "Échap",
       "tab": "Tab",
-      "click": "Clic"
+      "delete": "Suppr",
+      "click": "Clic",
+      "drag": "Glisser"
     }
   }
 }

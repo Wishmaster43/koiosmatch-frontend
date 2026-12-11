@@ -2076,9 +2076,10 @@
     "scopes": {
       "general": "Allgemein",
       "popups": "Pop-ups und Menüs",
-      "composer": "Nachrichtenfeld",
+      "composer": "Chat",
       "editor": "Texteditor",
       "tables": "Tabellen",
+      "workflow": "Workflow-Editor",
       "settings": "Einstellungen",
       "textPopout": "Textfenster"
     },
@@ -2098,6 +2099,11 @@
       "table": {
         "selectRange": "Zeilenbereich über die Kontrollkästchen auswählen"
       },
+      "workflow": {
+        "deleteSelection": "Ausgewählte Module und Verbindungslinien löschen",
+        "multiSelect": "Modul zur Auswahl hinzufügen",
+        "boxSelect": "Mehrere Module mit einem Rahmen auswählen"
+      },
       "settings": {
         "search": "Einstellungen durchsuchen"
       },
@@ -2107,11 +2113,14 @@
     },
     "keys": {
       "ctrl": "Strg",
+      "alt": "Alt",
       "shift": "Umschalt",
       "enter": "Eingabe",
       "escape": "Esc",
       "tab": "Tab",
-      "click": "Klick"
+      "delete": "Entf",
+      "click": "Klick",
+      "drag": "Ziehen"
     }
   }
 }

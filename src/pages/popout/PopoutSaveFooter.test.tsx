@@ -9,14 +9,15 @@ describe('PopoutSaveFooter keyboard save', () => {
     const onSave = vi.fn().mockResolvedValue(true)
     render(<PopoutSaveFooter dirty onSave={onSave} />)
     expect(fireEvent.keyDown(window, { key: 's', metaKey: true })).toBe(false)
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true })
+    expect(fireEvent.keyDown(window, { key: 's', ctrlKey: true })).toBe(false)
     expect(onSave).toHaveBeenCalledTimes(2)
   })
 
-  it('does not save on Cmd+Shift+S, on a held-down repeat or on a plain s', () => {
+  it('does not save on Cmd+Shift+S (the editor\'s strike, as a Mac and as Windows report it), on a held-down repeat or on a plain s', () => {
     const onSave = vi.fn().mockResolvedValue(true)
     render(<PopoutSaveFooter dirty onSave={onSave} />)
-    fireEvent.keyDown(window, { key: 'S', metaKey: true, shiftKey: true })
+    fireEvent.keyDown(window, { key: 's', metaKey: true, shiftKey: true })
+    fireEvent.keyDown(window, { key: 'S', ctrlKey: true, shiftKey: true })
     fireEvent.keyDown(window, { key: 's', metaKey: true, repeat: true })
     fireEvent.keyDown(window, { key: 's' })
     expect(onSave).not.toHaveBeenCalled()

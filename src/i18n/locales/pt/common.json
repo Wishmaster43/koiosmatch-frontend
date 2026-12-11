@@ -2076,9 +2076,10 @@
     "scopes": {
       "general": "Geral",
       "popups": "Janelas e menus",
-      "composer": "Campo de mensagem",
+      "composer": "Conversa",
       "editor": "Editor de texto",
       "tables": "Tabelas",
+      "workflow": "Editor de workflows",
       "settings": "Definições",
       "textPopout": "Janela de texto"
     },
@@ -2098,6 +2099,11 @@
       "table": {
         "selectRange": "Selecionar um intervalo de linhas com as caixas de seleção"
       },
+      "workflow": {
+        "deleteSelection": "Eliminar os módulos e as ligações selecionados",
+        "multiSelect": "Adicionar um módulo à seleção",
+        "boxSelect": "Selecionar vários módulos arrastando uma moldura"
+      },
       "settings": {
         "search": "Pesquisar nas definições"
       },
@@ -2107,11 +2113,14 @@
     },
     "keys": {
       "ctrl": "Ctrl",
+      "alt": "Alt",
       "shift": "Shift",
       "enter": "Enter",
       "escape": "Esc",
       "tab": "Tab",
-      "click": "Clique"
+      "delete": "Delete",
+      "click": "Clique",
+      "drag": "Arrastar"
     }
   }
 }

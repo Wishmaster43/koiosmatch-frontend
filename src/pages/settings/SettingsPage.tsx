@@ -33,7 +33,7 @@ import SettingsChangelogButton from './components/SettingsChangelogButton'
 // short lists — replaces the mobile category native <select> below.
 import SelectMenu from '@/components/ui/SelectMenu'
 import Button from '@/components/ui/Button'
-import { PageTitle, bodyTextStyle, captionStyle } from '@/components/ui/typography'
+import { Caption, PageTitle } from '@/components/ui/typography'
 import { useShortcut, useShortcutText } from '@/hooks/useShortcut'
 import { FIELD_HEIGHT, FIELD_FONT_SIZE } from '@/components/forms/fieldMetrics'
 import { useSettingsNavColors } from './catalog/useSettingsNavColors'
@@ -293,11 +293,9 @@ export default function SettingsPage() {
           </div>
 
           {/* Search trigger */}
-          {/* Audit finding (§4/§10): the hairline border here is now the standard --border
-              token (close enough to the old #EEF0F3 to be indistinguishable — no need for a
-              literal). The shortcut hint's colour stays a literal: it is deliberately lighter than
-              --text-muted (a barely-there shortcut hint, not body text) and no existing
-              token sits that light — kept as documented DATA-adjacent chrome. */}
+          {/* Audit finding (§4/§10): the hairline border here is the standard --border token.
+              The shortcut hint is the Caption atom (--text-muted): the old lighter literal
+              read about 1.7:1 on --hover-bg, below the §6 4.5:1 (SNELTOETSEN-1-REST-1 review). */}
           <button onClick={() => setSearchOpen(true)}
             // eslint-disable-next-line huisstijl/no-restricted-syntax, huisstijlLegacy/no-restricted-syntax -- the search-trigger bar, styled to the 34px search-chrome height Button's own docs carve out (§4), not a text/action Button copy
             style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', height: 34, padding: '0 10px',
@@ -305,9 +303,9 @@ export default function SettingsPage() {
             cursor: 'pointer', color: 'var(--text-muted)',
           }}>
             <Search size={14} />
-            <span style={{ fontSize: bodyTextStyle.fontSize }}>{t('shell.search')}</span>
-            {/* eslint-disable-next-line no-restricted-syntax -- no --text-muted-adjacent token this light exists; a barely-there shortcut hint, kept literal on purpose (see comment above) */}
-            <kbd style={{ marginLeft: 'auto', fontSize: captionStyle.fontSize, fontFamily: 'inherit', color: '#C4C4CF' }}>{searchHint}</kbd>
+            {/* The label takes the search-field face (fieldMetrics), like the trigger it sits in. */}
+            <span style={{ fontSize: FIELD_FONT_SIZE }}>{t('shell.search')}</span>
+            <Caption as="kbd" style={{ marginLeft: 'auto', fontFamily: 'inherit' }}>{searchHint}</Caption>
           </button>
 
           {visibleGroups.map(group => {

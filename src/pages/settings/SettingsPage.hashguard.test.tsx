@@ -45,6 +45,7 @@ vi.mock('@/context/AppsContext', () => ({
 afterEach(() => {
   window.location.hash = ''
   vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
 describe('SettingsPage — hashchange dirty-guard', () => {
@@ -106,7 +107,6 @@ describe('SettingsPage — Cmd/Ctrl+K', () => {
     render(<SettingsPage />)
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     expect(search()).toBeInTheDocument()
-    vi.restoreAllMocks()
   })
 })
 
