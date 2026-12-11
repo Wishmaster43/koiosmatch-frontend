@@ -1,26 +1,38 @@
 /**
  * GeocodeMark — the Stadia Maps mark for every geocoding surface: the geocode
  * workflow module (editor node + picker) and the geocoding card on the
- * Koppelingen tab of candidate, customer, location and vacancy. An own-design
- * vector mark, a map pin standing on a folded map, drawn in-house like
- * ShiftManagerMark / HelloFlexMark (MAPS-STADIA-BRAND-1, Danny 10-12 "met juiste
- * icon"; replaces the neutral compass of GEO-OPENCAGE-ICON-1). No downloaded
- * logo file: a brand's own vector only lands when Danny supplies it. Props
- * mirror the lucide icon contract (`size`, `color`) so it drops in anywhere an
- * icon fits; `color` paints the pin and the map, `cut` fills the pin head.
+ * Koppelingen tab of candidate, customer, location and vacancy. This is the
+ * provider's own mark, a map pin on an isometric map: the five shapes below are
+ * the path data of the logo that Stadia Maps, Inc. serves at stadiamaps.com
+ * (logo-with-text, fetched 11-12-2026), copied verbatim and only scaled into the
+ * shared 96-unit brand-mark box. It names the geocoding provider and is never
+ * redrawn or recoloured per shape (MAPS-STADIA-BRAND-1; Danny 11-12 on the
+ * in-house stand-in of 10-12: "Dat jkan jij toch ook fixen"). The logo is one
+ * colour, so the whole mark paints in `color`, currentColor by default, which
+ * keeps it legible in both themes. Props mirror the lucide icon contract (`size`,
+ * `color`) so it drops in anywhere an icon fits.
  */
 import { BrandMarkSvg, type BrandMarkProps } from './brandMarkSvg'
 
-// Stadia Maps mark: pin on a folded map, colour-themeable via the icon's own contract.
-export default function GeocodeMark({ size = 24, color = 'currentColor', cut = 'none', title = 'Stadia Maps', ...rest }: BrandMarkProps) {
+// Fits the mark area of the 133x48 logo (x -0.34..45.85, y 6.78..42.87) centred into the 96-unit box, 4 units of air on the long side.
+const FIT = 'translate(4.6425 0.7028) scale(1.9055)'
+
+// The five shapes of the official mark, verbatim and in the logo's own order.
+const MARK_PATHS = [
+  'M23.0783 28.3605C24.4431 22.093 26.8857 19.8262 28.2914 16.7043L28.3059 16.6708C28.6573 15.9269 28.8244 15.1345 28.8244 14.256C28.8244 11.0813 26.2472 8.51562 23.0607 8.51562C19.8741 8.51562 17.3203 11.0813 17.3203 14.256C17.3203 15.1345 17.5077 15.9546 17.8593 16.6985C19.2533 19.8266 21.6901 22.0875 23.0607 28.3548L23.0783 28.3605ZM21.4615 12.6216C21.4615 11.7319 22.1828 11.0109 23.0722 11.0109C23.9619 11.0109 24.6828 11.7323 24.6828 12.6216C24.6828 13.5113 23.9615 14.2323 23.0722 14.2323C22.1828 14.2323 21.4615 13.511 21.4615 12.6216Z',
+  'M5.43836 27.3571L0.877188 31.0657C-0.337164 32.0532 -0.28813 33.2749 1.0084 33.7869L15.5542 39.5327L22.3767 33.4914L5.43836 27.3571ZM15.3858 38.2727L1.93801 33.0227C1.18154 32.7275 1.14637 32.017 1.85212 31.4401L5.52392 28.4399L20.3738 33.8806L15.3858 38.2727Z',
+  'M16.668 39.973L22.4445 42.2546C23.995 42.867 26.2759 42.4338 27.5021 41.2922L32.0978 37.0124L23.4918 33.8955L16.668 39.973Z',
+  'M23.7979 29.0166C23.7275 29.3565 23.4229 29.6023 23.0776 29.6023V29.5966C22.7262 29.5966 22.4334 29.3622 22.3512 29.0109C21.963 27.2382 21.4882 25.7591 20.9749 24.4686L14.8301 29.6818L32.9885 36.1823L39.7765 29.8607L24.9558 25.0124C24.5249 26.173 24.1283 27.4844 23.7979 29.0166Z',
+  'M43.8923 22.5733L29.4334 18.2779C29.5778 17.9912 29.7182 17.7024 29.8487 17.4071L29.9072 17.2901C30.3346 16.3237 30.5514 15.3102 30.5514 14.2561C30.5514 10.1325 27.1951 6.77625 23.0654 6.77625C18.9418 6.77625 15.5913 10.1325 15.5855 14.2561C15.5855 15.3572 15.8199 16.4292 16.2886 17.4075C16.4134 17.6831 16.5453 17.9509 16.6799 18.2164L6.32422 26.6367L13.7929 29.3102L20.5989 23.5665C19.9614 22.1168 19.2841 20.9105 18.6493 19.7797C18.2652 19.0966 17.8952 18.4308 17.555 17.7578C17.4279 17.5076 17.3011 17.2573 17.1851 17.0034C16.7925 16.1482 16.5875 15.2111 16.5875 14.2504C16.5875 10.6773 19.487 7.77214 23.0658 7.77214C26.6507 7.77214 29.5677 10.6773 29.5677 14.2565C29.5677 15.182 29.3391 16.1485 28.9525 17.0037C28.7767 17.4055 28.5799 17.7998 28.3723 18.1934C28.096 18.7179 27.7991 19.2414 27.488 19.7801C27.3659 19.9978 27.2418 20.2193 27.117 20.4439C27.1079 20.4604 27.0987 20.4763 27.0896 20.4929L27.0899 20.4926C26.6219 21.3359 26.1417 22.2378 25.6791 23.2584L25.6778 23.2581C25.6679 23.2797 25.6585 23.3031 25.649 23.3247C25.6264 23.3754 25.603 23.4241 25.5804 23.4755L25.5831 23.4765C25.4887 23.6892 25.394 23.9019 25.3014 24.1262L40.6169 29.0789L44.78 25.2019C45.8453 24.2093 45.4364 23.0318 43.8923 22.5733ZM43.5968 24.8397L40.2669 27.9217L26.6381 23.5645C27.2049 22.3288 27.796 21.2632 28.355 20.2657C28.5816 19.8639 28.8007 19.4716 29.0134 19.0794L43.0902 23.3088C43.9874 23.5787 44.218 24.2648 43.5968 24.8397Z',
+] as const
+
+// Stadia Maps mark: every shape in one colour, sized through the lucide-style contract (a one-colour logo has no cut colour).
+export default function GeocodeMark({ size = 24, color = 'currentColor', title = 'Stadia Maps', ...rest }: Omit<BrandMarkProps, 'cut'>) {
   return (
     <BrandMarkSvg size={size} title={title} {...rest}>
-      {/* Folded map: a trapezoid seen in perspective, the ground the pin stands on */}
-      <path d="M12 88 L30 74 H66 L84 88 Z" stroke={color} strokeWidth="7" strokeLinejoin="round" fill="none" />
-      {/* Pin: teardrop outline with its tip on the map */}
-      <path d="M48 74 C48 74 22 48 22 32 A26 26 0 0 1 74 32 C74 48 48 74 48 74 Z" stroke={color} strokeWidth="8" strokeLinejoin="round" fill={cut} />
-      {/* Pin head: the located point */}
-      <circle cx="48" cy="32" r="9" fill={color} />
+      <g transform={FIT}>
+        {MARK_PATHS.map(d => <path key={d} d={d} fill={color} />)}
+      </g>
     </BrandMarkSvg>
   )
 }
