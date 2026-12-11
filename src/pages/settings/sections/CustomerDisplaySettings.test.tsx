@@ -57,11 +57,23 @@ describe('customerDisplay · chip colours keep the documented default when absen
   })
 })
 
+// Render the section and return the location chip-colour field once its mount effects ran.
+// findByRole can resolve on the commit that mounts the fields while ColorField's re-sync effect is
+// still queued (a loaded CI runner, red on c2e51aa03); the first change event then flushes that
+// effect after the keystroke, the draft snaps back and blur commits the old value, so the error
+// never shows. A same-props rerender inside act flushes the queued effects first: the test types
+// into a settled field, as a user does.
+async function settledLocationColour(): Promise<HTMLElement> {
+  const { rerender } = render(<SchemaSection schema={customerDisplay} />)
+  const label = st('customerDisplay.fields.customer_location_chip_color.label')
+  const input = await screen.findByRole('textbox', { name: label })
+  rerender(<SchemaSection schema={customerDisplay} />)
+  return input
+}
+
 describe('customerDisplay · invalid colour is rejected in the field (CHIPKLEUR-INSTELBAAR-1)', () => {
   it('shows the validation message and never becomes savable for a bad value', async () => {
-    render(<SchemaSection schema={customerDisplay} />)
-    const locationLabel = st('customerDisplay.fields.customer_location_chip_color.label')
-    const input = await screen.findByRole('textbox', { name: locationLabel })
+    const input = await settledLocationColour()
 
     // Not a hex, not a --color-* token — the exact shape App\Rules\ChipColor rejects.
     fireEvent.change(input, { target: { value: 'javascript:alert(1)' } })
@@ -80,19 +92,15 @@ describe('customerDisplay · invalid colour is rejected in the field (CHIPKLEUR-
   })
 
   it('accepts a valid hex value, clears the error and saves the exact key', async () => {
-    render(<SchemaSection schema={customerDisplay} />)
-    const locationLabel = st('customerDisplay.fields.customer_location_chip_color.label')
-    const input = await screen.findByRole('textbox', { name: locationLabel })
+    const input = await settledLocationColour()
 
     // eslint-disable-next-line no-restricted-syntax -- DATA: a tenant-typed hex value under test, not a UI colour choice
     fireEvent.change(input, { target: { value: '#0EA5E9' } })
     fireEvent.blur(input)
     expect(screen.queryByText(st('common.invalidColorValue'))).toBeNull()
 
-    // 10s budget: under full-suite CPU load the form's async load+dirty cycle can
-    // exceed waitFor's 1s default (measured 3048ms on a saturated 8-way run, so
-    // the earlier 3s budget still lost the race) — the assertion itself is not
-    // timing-sensitive, only slow.
+    // The wait inherits the one global asyncUtilTimeout (src/test/setup.js): under full-suite CPU
+    // load the dirty cycle was measured at 3048 ms once, the assertion itself is not timing-sensitive.
     const saveBtn = await waitFor(() => {
       const btn = screen.getByRole('button', { name: st('common.save') })
       expect(btn).toBeEnabled()
