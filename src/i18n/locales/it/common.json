@@ -623,6 +623,7 @@
   "editor": {
     "bold": "Grassetto",
     "italic": "Corsivo",
+    "underline": "Sottolineato",
     "bulletList": "Elenco puntato",
     "orderedList": "Elenco numerato",
     "heading": "Titolo",
@@ -2069,5 +2070,48 @@
   "minWidth": {
     "notice": "Koios Match è pensato per uno schermo desktop largo almeno {{width}} pixel. Allarga la finestra per una visualizzazione completa.",
     "dismiss": "Chiudi avviso"
+  },
+  "shortcuts": {
+    "title": "Scorciatoie da tastiera",
+    "scopes": {
+      "general": "Generale",
+      "popups": "Finestre e menu",
+      "composer": "Campo messaggio",
+      "editor": "Editor di testo",
+      "tables": "Tabelle",
+      "settings": "Impostazioni",
+      "textPopout": "Finestra di testo"
+    },
+    "actions": {
+      "overview": {
+        "open": "Mostra le scorciatoie da tastiera"
+      },
+      "popup": {
+        "close": "Chiudi la finestra o il menu in primo piano",
+        "nextField": "Campo successivo",
+        "previousField": "Campo precedente"
+      },
+      "composer": {
+        "send": "Invia il messaggio",
+        "newLine": "Nuova riga"
+      },
+      "table": {
+        "selectRange": "Seleziona un intervallo di righe con le caselle"
+      },
+      "settings": {
+        "search": "Cerca nelle impostazioni"
+      },
+      "textPopout": {
+        "save": "Salva il testo"
+      }
+    },
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Maiusc",
+      "enter": "Invio",
+      "escape": "Esc",
+      "tab": "Tab",
+      "click": "Clic"
+    }
   }
 }

@@ -33,7 +33,8 @@ import SettingsChangelogButton from './components/SettingsChangelogButton'
 // short lists — replaces the mobile category native <select> below.
 import SelectMenu from '@/components/ui/SelectMenu'
 import Button from '@/components/ui/Button'
-import { PageTitle } from '@/components/ui/typography'
+import { PageTitle, bodyTextStyle, captionStyle } from '@/components/ui/typography'
+import { useShortcut, useShortcutText } from '@/hooks/useShortcut'
 import { FIELD_HEIGHT, FIELD_FONT_SIZE } from '@/components/forms/fieldMetrics'
 import { useSettingsNavColors } from './catalog/useSettingsNavColors'
 
@@ -167,6 +168,9 @@ export default function SettingsPage() {
   const [category, setCategory] = useState(initial.category)
   const [tab,      setTab]      = useState(initial.tab)
   const [searchOpen, setSearchOpen] = useState(false)
+  // Cmd/Ctrl+K opens the settings search palette (registry row settings.search); the bar shows the same chord.
+  useShortcut('settings.search', () => setSearchOpen(true))
+  const searchHint = useShortcutText('settings.search')
   // Names the mobile category SelectMenu (its trigger is a <button>, not labelable
   // via htmlFor/aria-label — see SelectMenu's own doc comment) via a sr-only span.
   const categoryPickerLabelId = useId()
@@ -237,7 +241,7 @@ export default function SettingsPage() {
     if (window.location.hash !== next) window.history.replaceState(null, '', next)
   }, [category, tab])
 
-  // One effect owns two listeners: hash changes (back/forward, manual edit) resync the active tab, and Cmd/Ctrl+K opens the search palette.
+  // Hash changes (back/forward, manual edit) resync the active tab; Cmd/Ctrl+K lives in useShortcut above.
   useEffect(() => {
     // Re-parses the hash on navigation. The browser URL has ALREADY changed by the
     // time this fires, so a dirty section can't simply be guarded the normal way
@@ -265,16 +269,8 @@ export default function SettingsPage() {
       }
       goTo(loc.category, loc.tab, { guard: false })
     }
-    // Opens the settings search palette on Cmd/Ctrl+K.
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true) }
-    }
     window.addEventListener('hashchange', onHashChange)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('hashchange', onHashChange)
-      window.removeEventListener('keydown', onKey)
-    }
+    return () => window.removeEventListener('hashchange', onHashChange)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, tab])
 
@@ -299,7 +295,7 @@ export default function SettingsPage() {
           {/* Search trigger */}
           {/* Audit finding (§4/§10): the hairline border here is now the standard --border
               token (close enough to the old #EEF0F3 to be indistinguishable — no need for a
-              literal). The ⌘K hint stays a literal: it is deliberately lighter than
+              literal). The shortcut hint's colour stays a literal: it is deliberately lighter than
               --text-muted (a barely-there shortcut hint, not body text) and no existing
               token sits that light — kept as documented DATA-adjacent chrome. */}
           <button onClick={() => setSearchOpen(true)}
@@ -309,9 +305,9 @@ export default function SettingsPage() {
             cursor: 'pointer', color: 'var(--text-muted)',
           }}>
             <Search size={14} />
-            <span style={{ fontSize: 13 }}>{t('shell.search')}</span>
-            {/* eslint-disable-next-line no-restricted-syntax -- no --text-muted-adjacent token this light exists; a barely-there ⌘K hint, kept literal on purpose (see comment above) */}
-            <kbd style={{ marginLeft: 'auto', fontSize: 11, fontFamily: 'inherit', color: '#C4C4CF' }}>⌘K</kbd>
+            <span style={{ fontSize: bodyTextStyle.fontSize }}>{t('shell.search')}</span>
+            {/* eslint-disable-next-line no-restricted-syntax -- no --text-muted-adjacent token this light exists; a barely-there shortcut hint, kept literal on purpose (see comment above) */}
+            <kbd style={{ marginLeft: 'auto', fontSize: captionStyle.fontSize, fontFamily: 'inherit', color: '#C4C4CF' }}>{searchHint}</kbd>
           </button>
 
           {visibleGroups.map(group => {

@@ -12,9 +12,10 @@
  * dialog (never window.confirm — untranslatable, unstylable); saveAndClose
  * closes only when onSave resolves true.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useConfirm } from '@/hooks/useConfirm'
+import { useShortcut } from '@/hooks/useShortcut'
 import { Save, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { captionStyle } from '@/components/ui/typography'
@@ -52,21 +53,10 @@ export default function PopoutSaveFooter({ dirty, onSave }: PopoutSaveFooterProp
     confirm(t('discardChangesConfirm'), () => window.close(), { danger: true, confirmLabel: t('close') })
   }
 
-  // Cmd/Ctrl+S saves without reaching for the mouse (§6). Read off a ref so the
-  // listener binds ONCE, not per keystroke (the parent re-renders per character).
-  const saveRef = useRef(onSave)
-  // Keeps the ref pointed at the latest onSave without re-binding the keydown listener below on every parent re-render.
-  useEffect(() => { saveRef.current = onSave })
-  useEffect(() => {
-    // Only Cmd/Ctrl+S proceeds; preventDefault stops the browser's own save-page shortcut from firing too.
-    const handler = (e: KeyboardEvent) => {
-      if (!(e.key === 's' && (e.metaKey || e.ctrlKey))) return
-      e.preventDefault()
-      saveRef.current()
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [])
+  // Cmd/Ctrl+S saves without reaching for the mouse (§6) through the shared registry
+  // row textPopout.save: useShortcut binds ONCE and reads the latest onSave (the parent
+  // re-renders per character), and its preventDefault stops the browser's save-page dialog.
+  useShortcut('textPopout.save', () => { void onSave() })
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexShrink: 0 }}>

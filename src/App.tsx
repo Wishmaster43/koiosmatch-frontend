@@ -17,6 +17,7 @@ import { AppsProvider }                           from './context/AppsContext'
 import { LookupsProvider }                        from './context/LookupsContext'
 import ErrorBoundary                              from '@/components/ui/ErrorBoundary'
 import Toaster                                    from '@/components/ui/Toaster'
+import ShortcutsOverviewHost                      from '@/components/layout/ShortcutsOverviewHost'
 import LoginPage                                  from './pages/auth/LoginPage'
 import DashboardLayout                            from './components/layout/DashboardLayout'
 import TenantThemed from './components/layout/TenantThemed'
@@ -117,6 +118,8 @@ export default function App() {
           {/* Global boundary: a crash in any page shows a recoverable fallback,
               not a blank screen (§3). Heavy widgets get their own local boundaries. */}
           <ErrorBoundary>
+            {/* App-wide keyboard-shortcut overview (Cmd/Ctrl+/) on every screen and pop-out window. */}
+            <ShortcutsOverviewHost />
             <Routes>
               <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
               <Route path="/forgot-password" element={<PublicRoute><Suspense fallback={<BootLoader />}><ForgotPasswordPage /></Suspense></PublicRoute>} />

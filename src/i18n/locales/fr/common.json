@@ -623,6 +623,7 @@
   "editor": {
     "bold": "Gras",
     "italic": "Italique",
+    "underline": "Souligné",
     "bulletList": "Liste à puces",
     "orderedList": "Liste numérotée",
     "heading": "Titre",
@@ -2069,5 +2070,48 @@
   "minWidth": {
     "notice": "Koios Match est conçu pour un écran de bureau d’au moins {{width}} pixels de large. Agrandissez la fenêtre pour un affichage complet.",
     "dismiss": "Fermer l’avis"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "scopes": {
+      "general": "Général",
+      "popups": "Fenêtres et menus",
+      "composer": "Champ de message",
+      "editor": "Éditeur de texte",
+      "tables": "Tableaux",
+      "settings": "Paramètres",
+      "textPopout": "Fenêtre de texte"
+    },
+    "actions": {
+      "overview": {
+        "open": "Afficher les raccourcis clavier"
+      },
+      "popup": {
+        "close": "Fermer la fenêtre ou le menu au premier plan",
+        "nextField": "Champ suivant",
+        "previousField": "Champ précédent"
+      },
+      "composer": {
+        "send": "Envoyer le message",
+        "newLine": "Nouvelle ligne"
+      },
+      "table": {
+        "selectRange": "Sélectionner une plage de lignes avec les cases à cocher"
+      },
+      "settings": {
+        "search": "Rechercher dans les paramètres"
+      },
+      "textPopout": {
+        "save": "Enregistrer le texte"
+      }
+    },
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Maj",
+      "enter": "Entrée",
+      "escape": "Échap",
+      "tab": "Tab",
+      "click": "Clic"
+    }
   }
 }

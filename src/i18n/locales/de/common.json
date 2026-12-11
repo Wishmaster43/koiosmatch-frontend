@@ -623,6 +623,7 @@
   "editor": {
     "bold": "Fett",
     "italic": "Kursiv",
+    "underline": "Unterstrichen",
     "bulletList": "Aufzählung",
     "orderedList": "Nummerierte Liste",
     "heading": "Überschrift",
@@ -2069,5 +2070,48 @@
   "minWidth": {
     "notice": "Koios Match ist für einen Desktop-Bildschirm mit mindestens {{width}} Pixeln Breite gemacht. Vergrößern Sie das Fenster für die vollständige Ansicht.",
     "dismiss": "Hinweis schließen"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "scopes": {
+      "general": "Allgemein",
+      "popups": "Pop-ups und Menüs",
+      "composer": "Nachrichtenfeld",
+      "editor": "Texteditor",
+      "tables": "Tabellen",
+      "settings": "Einstellungen",
+      "textPopout": "Textfenster"
+    },
+    "actions": {
+      "overview": {
+        "open": "Tastenkürzel anzeigen"
+      },
+      "popup": {
+        "close": "Oberstes Pop-up oder Menü schließen",
+        "nextField": "Nächstes Feld",
+        "previousField": "Vorheriges Feld"
+      },
+      "composer": {
+        "send": "Nachricht senden",
+        "newLine": "Neue Zeile"
+      },
+      "table": {
+        "selectRange": "Zeilenbereich über die Kontrollkästchen auswählen"
+      },
+      "settings": {
+        "search": "Einstellungen durchsuchen"
+      },
+      "textPopout": {
+        "save": "Text speichern"
+      }
+    },
+    "keys": {
+      "ctrl": "Strg",
+      "shift": "Umschalt",
+      "enter": "Eingabe",
+      "escape": "Esc",
+      "tab": "Tab",
+      "click": "Klick"
+    }
   }
 }

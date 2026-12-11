@@ -91,3 +91,22 @@ describe('SettingsPage — hashchange dirty-guard', () => {
     await waitFor(() => expect(window.location.hash).toBe('#settings/general/tab_a'))
   })
 })
+
+// SNELTOETSEN-1-REST-1: Cmd/Ctrl+K binds through the shared registry (settings.search) and the bar names the chord.
+describe('SettingsPage — Cmd/Ctrl+K', () => {
+  it('opens the settings search on Cmd+K and on Ctrl+K, and the search bar shows the Ctrl chord off a Mac', () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+    const search = () => screen.queryByRole('dialog', { name: i18n.t('settings:shell.search') })
+    const { unmount } = render(<SettingsPage />)
+    expect(screen.getByText(`${i18n.t('common:shortcuts.keys.ctrl')}+K`)).toBeInTheDocument()
+    expect(search()).toBeNull()
+    fireEvent.keyDown(window, { key: 'k', metaKey: true })
+    expect(search()).toBeInTheDocument()
+    unmount()
+    render(<SettingsPage />)
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(search()).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+})
+

@@ -1,20 +1,14 @@
 /**
- * popupCommands — THE one shortcut-key file for popups (walkthrough 21-08,
- * POP-UPS 3.2, verbatim: "a separate TSX for shortcut keys"). Every key that a popup understands app-wide lives
- * HERE — nowhere else. Consumers:
+ * popupCommands — THE one key-HANDLING file for popups (walkthrough 21-08,
+ * POP-UPS 3.2, verbatim: "a separate TSX for shortcut keys"). Every key that a popup handles app-wide is
+ * handled HERE; its human-readable row (what the Cmd/Ctrl+/ overview lists) lives in the one
+ * registry, lib/shortcuts (popup.close / popup.nextField / popup.previousField). Consumers:
  *   - useFocusTrap (every FloatingPanel modal + the standalone trapped panels)
  *     routes its keydown through this for Tab-trap; Escape itself now goes
  *     through the layered stack (useEscapeLayer, TRIAGE-3.3) instead.
  * A NEW popup shortcut (e.g. Cmd+Enter = primary action) lands as one case in
- * handlePopupKeydown + one line in POPUP_COMMANDS, and then works everywhere.
+ * handlePopupKeydown + one row in lib/shortcuts SHORTCUTS, and then works everywhere.
  */
-
-// Human-readable command table — the one source for a future shortcuts
-// overview in the UI (labels go through i18n at the place that shows it).
-export const POPUP_COMMANDS = [
-  { keys: 'Escape', command: 'close (top layer first — useEscapeLayer stack)' },
-  { keys: 'Tab / Shift+Tab', command: 'cycle-focus (within the popup)' },
-] as const
 
 interface PopupKeyHandlers {
   // Focus cycle (Tab): only set by useFocusTrap, which knows the focusables.

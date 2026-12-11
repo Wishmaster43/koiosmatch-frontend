@@ -623,6 +623,7 @@
   "editor": {
     "bold": "Vet",
     "italic": "Cursief",
+    "underline": "Onderstreept",
     "bulletList": "Opsomming",
     "orderedList": "Genummerde lijst",
     "heading": "Kop",
@@ -2069,5 +2070,48 @@
   "minWidth": {
     "notice": "Koios Match is gemaakt voor een desktopscherm van minimaal {{width}} pixels breed. Maak het venster breder voor een volledige weergave.",
     "dismiss": "Melding sluiten"
+  },
+  "shortcuts": {
+    "title": "Sneltoetsen",
+    "scopes": {
+      "general": "Algemeen",
+      "popups": "Pop-ups en menu's",
+      "composer": "Berichtveld",
+      "editor": "Teksteditor",
+      "tables": "Tabellen",
+      "settings": "Instellingen",
+      "textPopout": "Tekstvenster"
+    },
+    "actions": {
+      "overview": {
+        "open": "Sneltoetsen tonen"
+      },
+      "popup": {
+        "close": "Bovenste pop-up of menu sluiten",
+        "nextField": "Volgend veld",
+        "previousField": "Vorig veld"
+      },
+      "composer": {
+        "send": "Bericht versturen",
+        "newLine": "Nieuwe regel"
+      },
+      "table": {
+        "selectRange": "Reeks rijen selecteren met de selectievakjes"
+      },
+      "settings": {
+        "search": "Instellingen doorzoeken"
+      },
+      "textPopout": {
+        "save": "Tekst opslaan"
+      }
+    },
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "escape": "Esc",
+      "tab": "Tab",
+      "click": "Klik"
+    }
   }
 }

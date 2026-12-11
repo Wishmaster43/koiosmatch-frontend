@@ -623,6 +623,7 @@
   "editor": {
     "bold": "Bold",
     "italic": "Italic",
+    "underline": "Underline",
     "bulletList": "Bullet list",
     "orderedList": "Numbered list",
     "heading": "Heading",
@@ -2069,5 +2070,48 @@
   "minWidth": {
     "notice": "Koios Match is built for a desktop screen at least {{width}} pixels wide. Make the window wider for the full view.",
     "dismiss": "Dismiss notice"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "scopes": {
+      "general": "General",
+      "popups": "Pop-ups and menus",
+      "composer": "Message field",
+      "editor": "Text editor",
+      "tables": "Tables",
+      "settings": "Settings",
+      "textPopout": "Text window"
+    },
+    "actions": {
+      "overview": {
+        "open": "Show keyboard shortcuts"
+      },
+      "popup": {
+        "close": "Close the top pop-up or menu",
+        "nextField": "Next field",
+        "previousField": "Previous field"
+      },
+      "composer": {
+        "send": "Send the message",
+        "newLine": "New line"
+      },
+      "table": {
+        "selectRange": "Select a range of rows with the checkboxes"
+      },
+      "settings": {
+        "search": "Search settings"
+      },
+      "textPopout": {
+        "save": "Save the text"
+      }
+    },
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "escape": "Esc",
+      "tab": "Tab",
+      "click": "Click"
+    }
   }
 }

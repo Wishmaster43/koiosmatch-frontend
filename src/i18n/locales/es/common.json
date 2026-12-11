@@ -623,6 +623,7 @@
   "editor": {
     "bold": "Negrita",
     "italic": "Cursiva",
+    "underline": "Subrayado",
     "bulletList": "Lista con viñetas",
     "orderedList": "Lista numerada",
     "heading": "Encabezado",
@@ -2069,5 +2070,48 @@
   "minWidth": {
     "notice": "Koios Match está diseñado para una pantalla de escritorio de al menos {{width}} píxeles de ancho. Amplía la ventana para ver la vista completa.",
     "dismiss": "Cerrar aviso"
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "scopes": {
+      "general": "General",
+      "popups": "Ventanas y menús",
+      "composer": "Campo de mensaje",
+      "editor": "Editor de texto",
+      "tables": "Tablas",
+      "settings": "Configuración",
+      "textPopout": "Ventana de texto"
+    },
+    "actions": {
+      "overview": {
+        "open": "Mostrar atajos de teclado"
+      },
+      "popup": {
+        "close": "Cerrar la ventana o el menú superior",
+        "nextField": "Campo siguiente",
+        "previousField": "Campo anterior"
+      },
+      "composer": {
+        "send": "Enviar el mensaje",
+        "newLine": "Nueva línea"
+      },
+      "table": {
+        "selectRange": "Seleccionar un rango de filas con las casillas"
+      },
+      "settings": {
+        "search": "Buscar en la configuración"
+      },
+      "textPopout": {
+        "save": "Guardar el texto"
+      }
+    },
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Mayús",
+      "enter": "Intro",
+      "escape": "Esc",
+      "tab": "Tab",
+      "click": "Clic"
+    }
   }
 }
