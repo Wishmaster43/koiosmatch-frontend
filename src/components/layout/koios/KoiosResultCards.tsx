@@ -1,6 +1,6 @@
 /**
- * KoiosResultCards — search results grouped by entity type (kandidaten, vacatures,
- * klanten, kansen, matches) with per-group truncation and "Toon meer" expansion.
+ * KoiosResultCards — search results grouped by entity type (candidates, vacancies,
+ * customers, opportunities, matches) with per-group truncation and "show more" expansion.
  * Each group shows a translated entity name + count, up to 5 cards per group.
  * Skipped entities (no permission) render a calm notice instead. Clicking a card
  * navigates via the cross-entity intent (useNavigation().openEntity).
@@ -15,13 +15,14 @@ import { pageForResultRef, tabForChildRef } from './koiosResultLinks'
 import { humanizeIsoDates } from '@/lib/localDate'
 import { labelOrRaw } from '@/lib/labelOrRaw'
 import { useNumberFormat } from '@/lib/formatters'
-import { Caption, GroupLabel } from '@/components/ui/typography'
+import { Caption, GroupLabel, formLabelStyle } from '@/components/ui/typography'
 import Button from '@/components/ui/Button'
+import { groupRefsByOwnType } from './koiosSearchResultsGrouping'
 import type { KoiosSearchResultsGrouped, KoiosResultRef } from './koiosTypes'
 
 // Entity group label keys inside the `koios` namespace (results.group.*); an entity
-// type without a key falls back to the raw type so a new backend type never renders
-// as an untranslated dotted key.
+// type without a key renders its group without a heading, so a new backend type never
+// shows a raw slug or an untranslated dotted key.
 const ENTITY_LABELS: Record<string, string> = {
   candidate: 'candidates',
   vacancy: 'vacancies',
@@ -31,16 +32,6 @@ const ENTITY_LABELS: Record<string, string> = {
   contact: 'contacts',
   task: 'tasks',
   location: 'locations',
-}
-// Legacy `refs` prop (assistant suggestions): bucket by the ref's own type, in first-seen order.
-function groupRefsByType(refs: KoiosResultRef[]): Array<{ entity: string; refs: KoiosResultRef[]; count: number; more: boolean }> {
-  const order: string[] = []
-  const byType: Record<string, KoiosResultRef[]> = {}
-  for (const r of refs) {
-    if (!byType[r.type]) { byType[r.type] = []; order.push(r.type) }
-    byType[r.type].push(r)
-  }
-  return order.map(entity => ({ entity, refs: byType[entity], count: byType[entity].length, more: false }))
 }
 // Resolves the click target for one ref: a direct page for a mapped type, or
 // (for a child ref) the parent's page + measured sub-tab; null when neither applies.
@@ -92,7 +83,7 @@ export function KoiosRefChip({ item, icon, title }: { item: KoiosResultRef; icon
       {...(clickable ? { type: 'button' as const, onClick: () => (target!.tab ? openEntity(target!.page, target!.id, target!.tab) : openEntity(target!.page, target!.id)) } : {})}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px',
-        borderRadius: 8, fontSize: 12, fontWeight: 500, color: 'var(--text)',
+        borderRadius: 8, ...formLabelStyle, color: 'var(--text)',
         background: 'var(--surface)', border: '1px solid var(--border)',
         cursor: clickable ? 'pointer' : 'default', textAlign: 'left',
       }}>
@@ -123,7 +114,7 @@ export default function KoiosResultCards({
   const { t: tk, i18n } = useTranslation('koios')
   const { formatNumber } = useNumberFormat()
   // Support both the old refs prop and the new groups prop.
-  const { groups: actualGroups } = groups || { groups: refs && refs.length > 0 ? groupRefsByType(refs) : [] }
+  const { groups: actualGroups } = groups || { groups: refs && refs.length > 0 ? groupRefsByOwnType(refs) : [] }
   const { skipped: actualSkipped } = groups || { skipped: [] }
   // Track which entity groups are expanded (show all refs instead of just 5).
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
@@ -153,12 +144,13 @@ export default function KoiosResultCards({
         const hasMore = unique.length > ITEMS_PER_GROUP
 
         const labelKey = ENTITY_LABELS[group.entity]
-        const entityLabel = labelKey ? labelOrRaw(tk, i18n, `results.group.${labelKey}`, group.entity, 'koios') : group.entity
+        // An unmapped type has no heading: its cards render headless, never under a raw slug.
+        const entityLabel = labelKey ? labelOrRaw(tk, i18n, `results.group.${labelKey}`, group.entity, 'koios') : null
 
         return (
           <div key={group.entity}>
             {/* Group label with entity name and count (skipped in compact mode). */}
-            {!compact && (
+            {!compact && entityLabel && (
               <GroupLabel style={{ marginBottom: 6 }}>
                 {entityLabel} ({formatNumber(unique.length)})
               </GroupLabel>
@@ -175,7 +167,6 @@ export default function KoiosResultCards({
                 size="sm"
                 variant="ghost"
                 onClick={() => toggleExpanded(group.entity)}
-                style={{ fontSize: 12 }}
               >
                 {isExpanded ? tk('results.showLess') : tk('results.showMore')}
               </Button>

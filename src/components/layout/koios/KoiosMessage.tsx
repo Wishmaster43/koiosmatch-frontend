@@ -7,6 +7,7 @@
  */
 import { Bot } from 'lucide-react'
 import SafeHtml from '@/components/ui/SafeHtml'
+import { Caption, bodyTextStyle } from '@/components/ui/typography'
 import { humanizeIsoDates } from '@/lib/localDate'
 import { koiosMarkdownToHtml } from './koiosMarkdown'
 import KoiosSteps from './KoiosSteps'
@@ -15,7 +16,7 @@ import KoiosResultCards from './KoiosResultCards'
 import KoiosFeedback from './KoiosFeedback'
 import type { KoiosResultRef, KoiosSearchResultsGrouped } from './koiosTypes'
 import type { KoiosChatMessage, TFn } from '@/types/koios'
-import { groupSearchResults } from './koiosSearchResultsGrouping'
+import { groupSearchResults, groupRefsByOwnType } from './koiosSearchResultsGrouping'
 import { GRADIENT, resolveMessage, type KoiosGreeting } from './koiosMessageParts'
 import { canonicalToolId } from './koiosToolIds'
 
@@ -38,7 +39,7 @@ export default function KoiosMessage({ msg, isNew, t, greeting }: { msg: KoiosCh
   const searchAllStep = (msg.steps ?? []).find((s) => s.tool && canonicalToolId(s.tool) === 'search_all')
   const groupedResults: KoiosSearchResultsGrouped = searchAllStep
     ? groupSearchResults(searchAllStep, resultRefs)
-    : { groups: resultRefs.length > 0 ? [{ entity: 'candidate', refs: resultRefs, count: resultRefs.length, more: false }] : [], skipped: [] }
+    : { groups: groupRefsByOwnType(resultRefs), skipped: [] }
 
   return (
     <div style={{ display: 'flex', gap: 8, flexDirection: isKoios ? 'row' : 'row-reverse',
@@ -55,7 +56,7 @@ export default function KoiosMessage({ msg, isNew, t, greeting }: { msg: KoiosCh
         <div style={{
           padding: '9px 13px',
           borderRadius: isKoios ? '4px 16px 16px 16px' : '16px 4px 16px 16px',
-          fontSize: 13, lineHeight: 1.6, whiteSpace: isKoios && !notice ? 'normal' : 'pre-wrap',
+          ...bodyTextStyle, lineHeight: 1.6, whiteSpace: isKoios && !notice ? 'normal' : 'pre-wrap',
           background: isKoios ? 'var(--surface)' : GRADIENT,
           color:      isKoios ? (notice ? 'var(--text-muted)' : 'var(--text)') : 'var(--color-on-accent)',
           border:     isKoios ? '1px solid var(--border)' : 'none',
@@ -65,7 +66,7 @@ export default function KoiosMessage({ msg, isNew, t, greeting }: { msg: KoiosCh
           {/* DATUM-1: rewrite any AI-composed ISO date to DD-MM-YYYY before markdown/DOMPurify; assistant replies render basic markdown (bold/lists) through SafeHtml, user text and notices stay plain. */}
           {isKoios && !notice ? <SafeHtml html={koiosMarkdownToHtml(humanizeIsoDates(text ?? ''))} /> : text}
         </div>
-        {stopTag && <div style={{ marginTop: 4, fontSize: 10, color: 'var(--text-muted)' }}>{stopTag}</div>}
+        {stopTag && <Caption style={{ display: 'block', marginTop: 4 }}>{stopTag}</Caption>}
         {/* Job 2 (dormant): a proposed write waiting for the user's confirm/cancel. */}
         {isKoios && !notice && msg.pendingAction && <KoiosPendingActionCard action={msg.pendingAction} />}
         {/* Job 3: deep-link cards grouped by entity type, from a search tool step. */}

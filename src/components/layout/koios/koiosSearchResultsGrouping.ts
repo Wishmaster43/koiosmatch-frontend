@@ -47,7 +47,8 @@ export function groupSearchResults(step: Record<string, unknown>, refs: KoiosRes
 
   // Render groups in a canonical order, then anything else the backend sent
   // (FIND-1: a bucket key this FE has never seen still gets its own group,
-  // never silently dropped: the raw key is the fallback entity label).
+  // never silently dropped; the raw key stays the group entity, and
+  // KoiosResultCards renders such a group without a heading).
   const entityOrder = ['candidate', 'vacancy', 'customer', 'opportunity', 'match', 'contact', 'task', 'location']
   const seen = new Set<string>()
   const bucketEntityTypes = Object.keys(bucketsByEntity).map((key) => ENTITY_TYPE_MAP[key] || key)
@@ -80,4 +81,15 @@ export function groupSearchResults(step: Record<string, unknown>, refs: KoiosRes
   }
 
   return { groups, skipped }
+}
+
+// Groups refs of a step without bucket metadata by each ref's own type (a plural bucket name maps to its entity
+// via ENTITY_TYPE_MAP), in the order the first ref of each type appears.
+export function groupRefsByOwnType(refs: KoiosResultRef[]): KoiosSearchResultsGrouped['groups'] {
+  const byEntity = new Map<string, KoiosResultRef[]>()
+  for (const ref of refs) {
+    const entity = ENTITY_TYPE_MAP[ref.type] || ref.type
+    byEntity.set(entity, [...(byEntity.get(entity) ?? []), ref])
+  }
+  return Array.from(byEntity, ([entity, list]) => ({ entity, refs: list, count: list.length, more: false }))
 }

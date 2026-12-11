@@ -139,8 +139,8 @@ describe('KoiosMessage — search results grouping', () => {
   })
 
   // FIND-1: a bucket type this FE has never mapped keeps its own group instead
-  // of being silently dropped — falls back to the raw type as its label.
-  it('keeps an unknown bucket type as its own group', () => {
+  // of being silently dropped — renders headless (no heading).
+  it('keeps an unknown bucket type as its own headless group', () => {
     const msg: KoiosChatMessage = {
       role: 'assistant',
       answer: 'Found some results',
@@ -149,7 +149,8 @@ describe('KoiosMessage — search results grouping', () => {
       ],
     }
     render(<KoiosMessage msg={msg} t={t} />)
-    expect(screen.getByText('reference (1)')).toBeInTheDocument()
+    expect(screen.getByText('Some reference')).toBeInTheDocument()
+    expect(screen.queryByText('reference (1)')).not.toBeInTheDocument()
   })
 })
 
@@ -171,5 +172,41 @@ describe('KoiosMessage — legacy result key alias', () => {
     legacy.unmount()
     const dutchReason = render(<KoiosMessage msg={build({ result: { candidates: { count: 1 }, tasks: { skipped: true, 'reden': 'no permission' } } })} t={t} />)
     expect(dutchReason.container.textContent).not.toContain('no permission')
+  })
+})
+
+describe('KoiosMessage — refs without a search_all step', () => {
+  it('groups vacancy refs under the vacancy heading, not the candidate one', () => {
+    const msg: KoiosChatMessage = {
+      role: 'assistant', answer: 'Found',
+      steps: [{ tool: 'search_vacancies', refs: [{ type: 'vacancy', id: 'v1', label: 'Magazijnmedewerker' }] }],
+    }
+    render(<KoiosMessage msg={msg} t={t} />)
+    expect(screen.getByText(`${t('koios:results.group.vacancies')} (1)`)).toBeInTheDocument()
+    expect(screen.queryByText(`${t('koios:results.group.candidates')} (1)`)).not.toBeInTheDocument()
+  })
+
+  it('renders a mixed candidate and task message as two groups with their own headings', () => {
+    const msg: KoiosChatMessage = {
+      role: 'assistant', answer: 'Done',
+      steps: [
+        { tool: 'search_candidates', refs: [{ type: 'candidate', id: 'c1', label: 'Ahmed Vos' }] },
+        { tool: 'create_task', refs: [{ type: 'task', id: 'tk1', label: 'Bellen' }] },
+      ],
+    }
+    render(<KoiosMessage msg={msg} t={t} />)
+    expect(screen.getByText(`${t('koios:results.group.candidates')} (1)`)).toBeInTheDocument()
+    expect(screen.getByText(`${t('koios:results.group.tasks')} (1)`)).toBeInTheDocument()
+  })
+
+  it('renders child refs of an unmapped type headless, never under the candidate heading', () => {
+    const msg: KoiosChatMessage = {
+      role: 'assistant', answer: 'Found',
+      steps: [{ tool: 'search_notes', refs: [{ type: 'note', id: 'n1', label: 'Call note', parent: { type: 'candidate', id: 'c1' } }] }],
+    }
+    render(<KoiosMessage msg={msg} t={t} />)
+    expect(screen.getByText('Call note')).toBeInTheDocument()
+    expect(screen.queryByText(`${t('koios:results.group.candidates')} (1)`)).not.toBeInTheDocument()
+    expect(screen.queryByText('note (1)')).not.toBeInTheDocument()
   })
 })
