@@ -71,8 +71,9 @@ export default function AdminSubscriptionCard({ subscription }: { subscription?:
           </Caption>
         </div>
       )}
+      {/* Add-on names come from the modules screen's keys (one source per label); an unknown key stays raw. */}
       {(subscription.addons ?? []).map((a, i) => (
-        <MoneyRow key={a.key ?? i} label={labelOrRaw(t, i18n, `usage.subscription.addon.${a.key}`, a.key ?? '—', 'settings')} amount={a.amount} formatCurrency={formatCurrency} />
+        <MoneyRow key={a.key ?? i} label={labelOrRaw(t, i18n, `modules.addon.${a.key}`, a.key ?? '—', 'settings')} amount={a.amount} formatCurrency={formatCurrency} />
       ))}
       {/* Tier prices are part of the total, so they get their own rows when above 0. */}
       {(subscription.ai_tier_amount ?? 0) > 0 && (

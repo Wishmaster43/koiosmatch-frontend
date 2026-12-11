@@ -25,10 +25,21 @@ describe('AdminSubscriptionCard', () => {
     render(<AdminSubscriptionCard subscription={sub} />)
     expect(screen.getByText(i18n.t('settings:usage.subscription.title'))).toBeInTheDocument()
     expect(screen.getByText('€ 995,00')).toBeInTheDocument()
-    expect(screen.getByText('8 gebruikers (5 inbegrepen)')).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('settings:usage.subscription.usersLine', { active: '8', included: '5' }))).toBeInTheDocument()
     expect(screen.getByText('€ 465,00')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('3 gebruikers boven het pakket')
+    expect(screen.getByRole('status')).toHaveTextContent(i18n.t('settings:usage.subscription.overLimit', { extra: '3' }))
     expect(screen.getByText('€ 1.509,00')).toBeInTheDocument()
+  })
+
+  // Add-on rows carry the modules screen's translated name; a key without a name stays readable as the raw key.
+  it('names each add-on like the modules screen and keeps an unknown key raw', () => {
+    render(<AdminSubscriptionCard subscription={{ ...sub, addons: [{ key: 'plan', amount: 49 }, { key: 'sm', amount: 175 }, { key: 'speech', amount: 10 }, { key: 'future_addon', amount: 5 }] }} />)
+    expect(screen.getByText(i18n.t('settings:modules.addon.plan'))).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('settings:modules.addon.sm'))).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('settings:modules.addon.speech'))).toBeInTheDocument()
+    expect(screen.getByText('future_addon')).toBeInTheDocument()
+    expect(screen.queryByText('plan')).toBeNull()
+    expect(screen.getByText('€ 175,00')).toBeInTheDocument()
   })
 
   it('shows no over-limit line when the tenant sits within its package', () => {

@@ -2127,6 +2127,7 @@
       "hf": "Reporting HelloFlex",
       "sm_ai": "Shiftmanager AI Planner",
       "plan": "Planung",
+      "speech": "Sprachsteuerung",
       "invoicing": "Fakturierung"
     },
     "addonDesc": {
