@@ -4097,6 +4097,7 @@
       "pickTenant": "Elegir un cliente",
       "minFlavor": "Variante mínima",
       "minFlavorHint": "Un piso: eleva todas las solicitudes de este cliente al menos a esta variante.",
+      "floorCost": "Modelo piso {{model}}: {{price}}",
       "noFloor": "Sin piso",
       "allowedFlavors": "Variantes permitidas",
       "allowedFlavorsHint": "Dejar vacío para recurrir a las variantes permitidas del paquete."

@@ -21,15 +21,19 @@ export interface KoiosModelInfo {
   capabilities?: string[]
   catalog_id: string | null
   linkable: boolean
+  // Decided by the backend from the live entry first, the catalogue second.
+  supports_effort?: boolean
 }
 
-// Per-model platform facts: whether it accepts an effort knob, plus whatever
-// price fields the backend attaches (kept loose — pricing shape is still moving).
+// One catalogue row as the backend lists it (buildResponse): the id a flavour is
+// pinned to, its label and the catalogue prices per 1M tokens in EUR. The catalogue
+// carries no effort support; that lives on the available entries.
 export interface KoiosCatalogEntry {
-  supports_effort: boolean
-  input_price_per_1m?: number
-  output_price_per_1m?: number
-  [key: string]: unknown
+  id: string
+  label: string
+  input: number
+  output: number
+  legacy: boolean
 }
 
 export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
@@ -56,7 +60,7 @@ export interface KoiosTenantOverride {
 export interface KoiosModelsAdminData {
   available: KoiosModelInfo[]
   flavors: Record<FlavorKey, string>
-  catalog: Record<string, KoiosCatalogEntry>
+  catalog: KoiosCatalogEntry[]
   packages: Record<string, KoiosPackageEntry>
   routing: Record<KoiosRequestType, KoiosRoutingEntry>
   tenants: Record<string, KoiosTenantOverride>

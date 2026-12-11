@@ -13,9 +13,11 @@ import CreatableSelect from '@/components/ui/CreatableSelect'
 import ChipMultiSelect from '@/components/ui/ChipMultiSelect'
 import SaveRow from '@/components/ui/SaveRow'
 import { SectionTitle, Caption } from '@/components/ui/typography'
+import { useNumberFormat } from '@/lib/formatters'
 import { useAuth } from '@/context/AuthContext'
 import { patchKoiosModelsAdmin } from './api'
 import { FLAVOR_KEYS } from './types'
+import { catalogEntryFor, costHintText } from './catalogLookup'
 import { useCardDraft } from './useCardDraft'
 import { cardStyle } from './cardStyles'
 import type { FlavorKey, KoiosTenantOverride, KoiosModelsAdminData } from './types'
@@ -26,6 +28,7 @@ const EMPTY_OVERRIDE: KoiosTenantOverride = { allowed_flavors: null, min_flavor:
 
 // Card body: picks a tenant then edits its flavour floor/ceiling in a local draft, saved only on explicit Save.
 export default function TenantOverridesCard({ data, onSaved }: { data: KoiosModelsAdminData; onSaved: (patch: Partial<KoiosModelsAdminData>) => void }) {
+  const { formatCurrency } = useNumberFormat()
   const { t } = useTranslation('settings')
   const tenants = useAuth()?.tenants ?? []
   const [tenantId, setTenantId] = useState<string>('')
@@ -42,6 +45,10 @@ export default function TenantOverridesCard({ data, onSaved }: { data: KoiosMode
     { value: NO_FLOOR, label: t('koiosModelsAdmin.tenantOverrides.noFloor') },
     ...FLAVOR_KEYS.map(f => ({ value: f, label: t(`koiosModelsAdmin.flavorLabel.${f}`) })),
   ]
+
+  // Cost line of the chosen floor model, from the catalogue; null when no floor or no priced entry.
+  const floorEntry = current?.min_flavor ? catalogEntryFor(data.catalog, data.flavors[current.min_flavor]) : undefined
+  const floorPrice = costHintText(floorEntry, v => formatCurrency(v, 'EUR', 2, 2), t('koiosModelsAdmin.flavors.per1m'))
 
   // Merges a partial patch into the currently selected tenant's draft override.
   const updateCurrent = (patch: Partial<KoiosTenantOverride>) => {
@@ -84,6 +91,9 @@ export default function TenantOverridesCard({ data, onSaved }: { data: KoiosMode
             />
           </div>
           <Caption>{t('koiosModelsAdmin.tenantOverrides.minFlavorHint')}</Caption>
+          {floorEntry && floorPrice && (
+            <Caption>{t('koiosModelsAdmin.tenantOverrides.floorCost', { model: floorEntry.label, price: floorPrice })}</Caption>
+          )}
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
             <Caption style={{ width: 140, flexShrink: 0 }}>{t('koiosModelsAdmin.tenantOverrides.allowedFlavors')}</Caption>

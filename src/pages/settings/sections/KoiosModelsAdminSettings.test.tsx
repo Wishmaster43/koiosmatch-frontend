@@ -33,18 +33,19 @@ vi.mock('@/context/AuthContext', () => ({
 
 const REGISTRY = {
   available: [
-    { id: 'claude-haiku-4-5-20251001', display_name: 'Claude Haiku', catalog_id: 'claude-haiku-4-5', linkable: true },
-    { id: 'claude-sonnet-5-20251001', display_name: 'Claude Sonnet', catalog_id: 'claude-sonnet-5', linkable: true },
-    { id: 'claude-opus-4-8-20251001', display_name: 'Claude Opus', catalog_id: 'claude-opus-4-8', linkable: true },
-    // No catalogue price yet — must be filtered out of the flavour pickers.
+    { id: 'claude-haiku-4-5-20251001', display_name: 'Claude Haiku', catalog_id: 'claude-haiku-4-5', linkable: true, supports_effort: false },
+    { id: 'claude-sonnet-5-20251001', display_name: 'Claude Sonnet', catalog_id: 'claude-sonnet-5', linkable: true, supports_effort: true },
+    { id: 'claude-opus-4-8-20251001', display_name: 'Claude Opus', catalog_id: 'claude-opus-4-8', linkable: true, supports_effort: true },
+    // No catalogue price yet: must be filtered out of the flavour pickers.
     { id: 'claude-experimental-preview', display_name: 'Claude Experimental', catalog_id: null, linkable: false },
   ],
   flavors: { fast: 'claude-haiku-4-5', smart: 'claude-sonnet-5', max: 'claude-opus-4-8' },
-  catalog: {
-    'claude-haiku-4-5': { supports_effort: false },
-    'claude-sonnet-5': { supports_effort: true, input_price_per_1m: 3, output_price_per_1m: 15 },
-    'claude-opus-4-8': { supports_effort: true },
-  },
+  // Backend shape: a list with EUR prices per 1M tokens.
+  catalog: [
+    { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', input: 1, output: 5, legacy: false },
+    { id: 'claude-sonnet-5', label: 'Claude Sonnet 5', input: 3, output: 15, legacy: false },
+    { id: 'claude-opus-4-8', label: 'Claude Opus 4.8', input: 5, output: 25, legacy: false },
+  ],
   packages: { core: { allowed_flavors: ['fast'], max_effort: 'medium' } },
   routing: {
     note_assist: { flavor: 'fast', effort: null },
@@ -104,6 +105,13 @@ describe('KoiosModelsAdminSettings', () => {
     // note_assist routes to 'fast' == claude-haiku-4-5, supports_effort: false.
     const row = screen.getByText('Note assist').closest('div')!
     expect(within(row.parentElement as HTMLElement).getByText('This model has no effort levels.')).toBeInTheDocument()
+  })
+
+  it('renders the cost hint and the Haiku no-effort caption on the Models tab', async () => {
+    renderScreen()
+    await screen.findByText('Flavours')
+    expect(screen.getByText(/€3\.00 \/ €15\.00/)).toBeInTheDocument()
+    expect(screen.getAllByText('This model has no effort levels.')).toHaveLength(1)
   })
 
   it('refresh POSTs only on click, never on mount', async () => {

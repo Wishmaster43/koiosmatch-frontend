@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/formatters'
+import { useNumberFormat } from '@/lib/formatters'
 import { useTranslation } from 'react-i18next'
 import { Zap, Sparkles, Crown } from 'lucide-react'
 import CreatableSelect from '@/components/ui/CreatableSelect'
@@ -8,25 +8,20 @@ import { patchKoiosModelsAdmin } from './api'
 import { FLAVOR_KEYS } from './types'
 import { useCardDraft } from './useCardDraft'
 import { cardStyle } from './cardStyles'
-import type { FlavorKey, KoiosModelInfo, KoiosCatalogEntry, KoiosModelsAdminData } from './types'
+import { catalogEntryFor, modelSupportsEffort, costHintText } from './catalogLookup'
+import type { FlavorKey, KoiosModelInfo, KoiosModelsAdminData } from './types'
 
 const TIER_ICON = { fast: Zap, smart: Sparkles, max: Crown }
-
-// Compact cost hint — house currency formatting (§5), omitted entirely when the
-// catalog carries no price fields, rather than rendering "€undefined".
-function costHint(entry: KoiosCatalogEntry | undefined, fmt: (v: number) => string, per1m: string): string | null {
-  if (!entry || entry.input_price_per_1m == null || entry.output_price_per_1m == null) return null
-  return `${fmt(Number(entry.input_price_per_1m))} / ${fmt(Number(entry.output_price_per_1m))} ${per1m}`
-}
 
 /**
  * FlavorsCard — the platform-wide Snel/Slim/Max → vendor model map. Each stand
  * gets a searchable model picker over `available` (never a native <select>,
  * CLAUDE.md §3A) plus an honest Caption when the picked model has no effort
- * knob (catalog[id].supports_effort === false — the "Haiku-eerlijkheid" the
+ * knob (its available entry says supports_effort === false: the "Haiku honesty" the
  * brief asks for), and a Mono cost hint pulled from the same catalog entry.
  */
 export default function FlavorsCard({ data, onSaved }: { data: KoiosModelsAdminData; onSaved: (patch: Partial<KoiosModelsAdminData>) => void }) {
+  const { formatCurrency } = useNumberFormat()
   const { t } = useTranslation('settings')
   const { draft, setDraft, saving, saved, error, dirty, save } = useCardDraft(
     data.flavors,
@@ -56,13 +51,13 @@ export default function FlavorsCard({ data, onSaved }: { data: KoiosModelsAdminD
         {FLAVOR_KEYS.map((flavor: FlavorKey) => {
           const Icon = TIER_ICON[flavor]
           const modelId = draft[flavor]
-          const entry = data.catalog?.[modelId]
-          const hint = costHint(entry, (v) => formatCurrency(v, 'EUR', undefined, 2, 2), t('koiosModelsAdmin.flavors.per1m'))
+          const entry = catalogEntryFor(data.catalog, modelId)
+          const hint = costHintText(entry, (v) => formatCurrency(v, 'EUR', 2, 2), t('koiosModelsAdmin.flavors.per1m'))
           return (
             <div key={flavor} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 90, flexShrink: 0 }}>
                 <Icon size={14} style={{ color: 'var(--text-muted)' }} />
-                <span style={{ fontSize: 12, fontWeight: 600 }}>{t(`koiosModelsAdmin.flavorLabel.${flavor}`)}</span>
+                <SectionTitle as="span">{t(`koiosModelsAdmin.flavorLabel.${flavor}`)}</SectionTitle>
               </div>
               <CreatableSelect
                 value={modelId}
@@ -73,7 +68,7 @@ export default function FlavorsCard({ data, onSaved }: { data: KoiosModelsAdminD
                 menuWidth={320}
               />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {entry && !entry.supports_effort && (
+                {modelSupportsEffort(data.available, modelId) === false && (
                   <Caption>{t('koiosModelsAdmin.flavors.noEffort')}</Caption>
                 )}
                 {hint && <Caption><Mono>{hint}</Mono></Caption>}

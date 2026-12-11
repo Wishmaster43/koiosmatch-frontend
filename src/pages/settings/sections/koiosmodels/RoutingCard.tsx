@@ -3,7 +3,7 @@
  * absent from the four rows (note/generate/conversation/report-advice only) —
  * a Caption explains it follows the tenant's own flavour pick instead. The
  * effort picker collapses to "standard" and hides its options whenever the
- * routed flavour's model doesn't support an effort knob (catalog lookup).
+ * routed flavour's model doesn't support an effort knob (available-model lookup).
  */
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +12,7 @@ import SaveRow from '@/components/ui/SaveRow'
 import { SectionTitle, Caption } from '@/components/ui/typography'
 import { patchKoiosModelsAdmin } from './api'
 import { REQUEST_TYPES, EFFORT_LEVELS } from './types'
+import { modelSupportsEffort } from './catalogLookup'
 import { useCardDraft } from './useCardDraft'
 import { cardStyle } from './cardStyles'
 import type { KoiosRequestType, KoiosModelsAdminData } from './types'
@@ -48,12 +49,12 @@ export default function RoutingCard({ data, onSaved }: { data: KoiosModelsAdminD
         {REQUEST_TYPES.map((rt: KoiosRequestType) => {
           const entry = draft[rt]
           const modelId = data.flavors[entry.flavor]
-          const supportsEffort = data.catalog?.[modelId]?.supports_effort !== false
+          const supportsEffort = modelSupportsEffort(data.available, modelId) !== false
           return (
             <div key={rt} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, fontWeight: 600, width: 150, flexShrink: 0 }}>
+              <SectionTitle as="span" style={{ width: 150, flexShrink: 0 }}>
                 {t(`koiosModelsAdmin.requestType.${rt}`)}
-              </span>
+              </SectionTitle>
               <CreatableSelect
                 value={entry.flavor}
                 options={flavorOptions}
@@ -63,7 +64,7 @@ export default function RoutingCard({ data, onSaved }: { data: KoiosModelsAdminD
                   // the stale effort — hiding the picker alone still PATCHed
                   // the old value (Opus round).
                   const nextFlavor = v as typeof entry.flavor
-                  const nextSupports = data.catalog?.[data.flavors[nextFlavor]]?.supports_effort !== false
+                  const nextSupports = modelSupportsEffort(data.available, data.flavors[nextFlavor]) !== false
                   return { ...d, [rt]: { ...d[rt], flavor: nextFlavor, effort: nextSupports ? d[rt].effort : null } }
                 })}
                 menuWidth={160}

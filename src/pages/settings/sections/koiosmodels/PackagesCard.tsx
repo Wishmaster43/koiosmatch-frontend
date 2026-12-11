@@ -6,6 +6,7 @@
  * vocabulary) via CreatableSelect.
  */
 import { useTranslation } from 'react-i18next'
+import { labelOrRaw } from '@/lib/labelOrRaw'
 import CreatableSelect from '@/components/ui/CreatableSelect'
 import ChipMultiSelect from '@/components/ui/ChipMultiSelect'
 import SaveRow from '@/components/ui/SaveRow'
@@ -18,7 +19,7 @@ import type { FlavorKey, KoiosPackageEntry, KoiosModelsAdminData } from './types
 
 // Per-package flavour toggles + effort ceiling editor.
 export default function PackagesCard({ data, onSaved }: { data: KoiosModelsAdminData; onSaved: (patch: Partial<KoiosModelsAdminData>) => void }) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { draft, setDraft, saving, saved, error, dirty, save } = useCardDraft(
     data.packages,
     (draft) => patchKoiosModelsAdmin({ packages: draft }),
@@ -46,7 +47,9 @@ export default function PackagesCard({ data, onSaved }: { data: KoiosModelsAdmin
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {packageKeys.map(pkg => (
           <div key={pkg} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12, fontWeight: 600, width: 140, flexShrink: 0 }}>{pkg}</span>
+            <SectionTitle as="span" style={{ width: 140, flexShrink: 0 }}>
+              {labelOrRaw(t, i18n, 'billingBudgets.package.' + pkg, pkg, 'settings')}
+            </SectionTitle>
             <ChipMultiSelect
               options={FLAVOR_KEYS.map(f => ({ value: f, label: t(`koiosModelsAdmin.flavorLabel.${f}`) }))}
               values={draft[pkg].allowed_flavors}

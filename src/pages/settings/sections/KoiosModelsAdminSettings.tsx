@@ -118,14 +118,14 @@ export default function KoiosModelsAdminSettings() {
       </div>
 
       {phase === 'loading' && (
-        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
-          <Spinner size={14} /> {t('koiosModelsAdmin.loading')}
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Spinner size={14} /> <Caption>{t('koiosModelsAdmin.loading')}</Caption>
         </div>
       )}
 
       {phase === 'error' && (
-        <div role="alert" style={{ fontSize: 12, color: 'var(--color-danger-text)' }}>
-          {error ?? t('koiosModelsAdmin.loadFailed')}
+        <div role="alert">
+          <BodyText style={{ color: 'var(--color-danger-text)' }}>{error ?? t('koiosModelsAdmin.loadFailed')}</BodyText>
         </div>
       )}
 
@@ -134,8 +134,8 @@ export default function KoiosModelsAdminSettings() {
       )}
 
       {refreshError && (
-        <div role="alert" style={{ fontSize: 12, color: 'var(--color-danger-text)', marginBottom: 10 }}>
-          {refreshError}
+        <div role="alert" style={{ marginBottom: 10 }}>
+          <BodyText style={{ color: 'var(--color-danger-text)' }}>{refreshError}</BodyText>
         </div>
       )}
 

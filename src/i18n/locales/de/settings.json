@@ -4097,6 +4097,7 @@
       "pickTenant": "Mandant wählen",
       "minFlavor": "Mindestvariante",
       "minFlavorHint": "Eine Untergrenze: hebt alle Anfragen dieses Mandanten mindestens auf diese Variante.",
+      "floorCost": "Untergrenzen-Modell {{model}}: {{price}}",
       "noFloor": "Keine Untergrenze",
       "allowedFlavors": "Erlaubte Varianten",
       "allowedFlavorsHint": "Leer lassen, um auf die erlaubten Varianten des Pakets zurückzufallen."

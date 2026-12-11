@@ -4097,6 +4097,7 @@
       "pickTenant": "Choisir un client",
       "minFlavor": "Variante minimale",
       "minFlavorHint": "Un plancher : relève toutes les requêtes de ce client à au moins cette variante.",
+      "floorCost": "Modèle plancher {{model}} : {{price}}",
       "noFloor": "Aucun plancher",
       "allowedFlavors": "Variantes autorisées",
       "allowedFlavorsHint": "Laisser vide pour revenir aux variantes autorisées du forfait."

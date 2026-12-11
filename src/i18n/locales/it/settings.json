@@ -4098,6 +4098,7 @@
       "pickTenant": "Scegli un’agenzia",
       "minFlavor": "Variante minima",
       "minFlavorHint": "Un minimo: alza tutte le richieste di questa agenzia almeno a questa variante.",
+      "floorCost": "Modello minimo {{model}}: {{price}}",
       "noFloor": "Nessun minimo",
       "allowedFlavors": "Varianti consentite",
       "allowedFlavorsHint": "Lascia vuoto per usare le varianti consentite dal pacchetto."

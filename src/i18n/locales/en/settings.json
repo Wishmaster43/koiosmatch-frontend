@@ -4097,6 +4097,7 @@
       "pickTenant": "Pick a tenant",
       "minFlavor": "Minimum flavour",
       "minFlavorHint": "A floor: lifts every request for this tenant to at least this flavour.",
+      "floorCost": "Floor model {{model}}: {{price}}",
       "noFloor": "No floor",
       "allowedFlavors": "Allowed flavours",
       "allowedFlavorsHint": "Leave empty to fall back to the package's allowed flavours."

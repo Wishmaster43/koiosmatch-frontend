@@ -4097,6 +4097,7 @@
       "pickTenant": "Kies een tenant",
       "minFlavor": "Minimale smaak",
       "minFlavorHint": "Een vloer: tilt alle verzoeken voor deze tenant op naar minimaal deze smaak.",
+      "floorCost": "Ondergrensmodel {{model}}: {{price}}",
       "noFloor": "Geen vloer",
       "allowedFlavors": "Toegestane smaken",
       "allowedFlavorsHint": "Laat leeg om terug te vallen op de toegestane smaken van het pakket."
