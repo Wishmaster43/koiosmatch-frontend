@@ -48,6 +48,16 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+// The composer appears in the commit that auto-opens the thread; the draft reset and the message
+// fetch of that thread run in one later passive-effect flush. On a loaded runner a test could type
+// before that flush and the reset wiped the draft (CI red on 9d841604c, 11-12: zero sends). The
+// fetch call proves the flush has run, so every test that types waits for it first.
+async function settledComposer(): Promise<HTMLTextAreaElement> {
+  const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+  await waitFor(() => expect(api.get).toHaveBeenCalledWith('/conversations/conv-1/messages'))
+  return input as HTMLTextAreaElement
+}
+
 // WHATSAPP-COMPOSE-1 (Danny 06-08): the free-text composer inside an OPEN thread —
 // gated on the row's own `last_inbound_at` (Meta's 24h session anchor, the same
 // field WhatsAppBundleSender gates session sends on server-side). Offered iff read:
@@ -110,7 +120,7 @@ describe('ConversationsSection · session composer (WHATSAPP-COMPOSE-1)', () => 
     const user = userEvent.setup()
     render(<ConversationsSection composerEnabled threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+    const input = await settledComposer()
     await user.type(input, 'Tot morgen!')
     await user.click(screen.getByRole('button', { name: 'common:send' }))
 
@@ -138,7 +148,7 @@ describe('ConversationsSection · session composer (WHATSAPP-COMPOSE-1)', () => 
     const user = userEvent.setup()
     render(<ConversationsSection composerEnabled threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+    const input = await settledComposer()
     await user.type(input, 'regel 1{Shift>}{Enter}{/Shift}regel 2')
     expect(api.post).not.toHaveBeenCalled()
     await user.type(input, '{Enter}')
@@ -162,7 +172,7 @@ describe('ConversationsSection · session composer (WHATSAPP-COMPOSE-1)', () => 
     vi.mocked(api.post).mockReturnValueOnce(new Promise(() => {}))
     render(<ConversationsSection composerEnabled threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+    const input = await settledComposer()
     fireEvent.change(input, { target: { value: 'Tot morgen!' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     fireEvent.keyDown(input, { key: 'Enter' })
@@ -181,7 +191,7 @@ describe('ConversationsSection · session composer (WHATSAPP-COMPOSE-1)', () => 
     const user = userEvent.setup()
     render(<ConversationsSection composerEnabled threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder') as HTMLTextAreaElement
+    const input = await settledComposer()
     await user.type(input, 'urgent')
     input.setSelectionRange(0, input.value.length)
     await user.click(screen.getByRole('button', { name: 'conversations.composer.bold' }))
@@ -247,7 +257,7 @@ describe('ConversationsSection · send outcomes (WA-SEND-TRANSPORT-1)', () => {
     render(<ConversationsSection threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
     expect(await screen.findByText('d(2026-07-17T09:00:00Z)')).toBeInTheDocument()
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+    const input = await settledComposer()
     await user.type(input, 'Zo goed?')
     await user.click(screen.getByRole('button', { name: 'common:send' }))
 
@@ -270,7 +280,7 @@ describe('ConversationsSection · send outcomes (WA-SEND-TRANSPORT-1)', () => {
     const user = userEvent.setup()
     render(<ConversationsSection threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+    const input = await settledComposer()
     await user.type(input, 'Nog een poging')
     await user.click(screen.getByRole('button', { name: 'common:send' }))
 
@@ -290,7 +300,7 @@ describe('ConversationsSection · send outcomes (WA-SEND-TRANSPORT-1)', () => {
     const user = userEvent.setup()
     render(<ConversationsSection threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+    const input = await settledComposer()
     await user.type(input, 'Zo terug')
     await user.click(screen.getByRole('button', { name: 'common:send' }))
 
@@ -313,7 +323,7 @@ describe('ConversationsSection · send outcomes (WA-SEND-TRANSPORT-1)', () => {
     const user = userEvent.setup()
     render(<ConversationsSection threadsUrl="/conversations" threadsParams={{ candidate_id: 'cand-1' }} />)
 
-    const input = await screen.findByPlaceholderText('conversations.composerPlaceholder')
+    const input = await settledComposer()
     await user.type(input, 'Nu wel')
     await user.click(screen.getByRole('button', { name: 'common:send' }))
     expect(await screen.findByText('Even niet.')).toBeInTheDocument()
