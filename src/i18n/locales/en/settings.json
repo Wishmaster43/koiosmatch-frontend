@@ -1431,7 +1431,8 @@
           "exceededOverageNoTier": "Your bundle is full. Further usage counts as extra: {{price}} per {{unit}}."
         },
         "users": {
-          "line": "{{active}} users ({{included}} included)",
+          "line_one": "{{active}} user ({{included}} included)",
+          "line_other": "{{active}} users ({{included}} included)",
           "extra": "{{extra}} extra · {{amount}}"
         },
         "overBudget": "{{meter}}: {{n}} over budget → {{amount}}",
@@ -3522,8 +3523,10 @@
     "subscription": {
       "title": "Subscription",
       "base": "Package base price",
-      "usersLine": "{{active}} users ({{included}} included)",
-      "overLimit": "{{extra}} users above the package",
+      "usersLine_one": "{{active}} user ({{included}} included)",
+      "usersLine_other": "{{active}} users ({{included}} included)",
+      "overLimit_one": "{{extra}} user above the package",
+      "overLimit_other": "{{extra}} users above the package",
       "aiTier": "Koios AI tokens tier",
       "workflowTier": "Workflow tokens tier",
       "total": "Total this month"

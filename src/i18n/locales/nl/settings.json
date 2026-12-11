@@ -1431,7 +1431,8 @@
           "exceededOverageNoTier": "Je bundel is vol. Verder verbruik telt als extra: {{price}} per {{unit}}."
         },
         "users": {
-          "line": "{{active}} gebruikers ({{included}} inbegrepen)",
+          "line_one": "{{active}} gebruiker ({{included}} inbegrepen)",
+          "line_other": "{{active}} gebruikers ({{included}} inbegrepen)",
           "extra": "{{extra}} extra · {{amount}}"
         },
         "overBudget": "{{meter}}: {{n}} boven budget → {{amount}}",
@@ -3522,8 +3523,10 @@
     "subscription": {
       "title": "Abonnement",
       "base": "Basisprijs pakket",
-      "usersLine": "{{active}} gebruikers ({{included}} inbegrepen)",
-      "overLimit": "{{extra}} gebruikers boven het pakket",
+      "usersLine_one": "{{active}} gebruiker ({{included}} inbegrepen)",
+      "usersLine_other": "{{active}} gebruikers ({{included}} inbegrepen)",
+      "overLimit_one": "{{extra}} gebruiker boven het pakket",
+      "overLimit_other": "{{extra}} gebruikers boven het pakket",
       "aiTier": "Staffel Koios AI-tokens",
       "workflowTier": "Staffel Workflow-tokens",
       "total": "Totaal deze maand"

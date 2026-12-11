@@ -1155,7 +1155,8 @@
           "exceededOverageNoTier": "Votre forfait est complet. L’utilisation supplémentaire est facturée en extra : {{price}} par {{unit}}."
         },
         "users": {
-          "line": "{{active}} utilisateurs ({{included}} inclus)",
+          "line_one": "{{active}} utilisateur ({{included}} inclus)",
+          "line_other": "{{active}} utilisateurs ({{included}} inclus)",
           "extra": "{{extra}} en plus · {{amount}}"
         },
         "overBudget": "{{meter}} : {{n}} au-delà du budget → {{amount}}",
@@ -3522,8 +3523,10 @@
     "subscription": {
       "title": "Abonnement",
       "base": "Prix de base du forfait",
-      "usersLine": "{{active}} utilisateurs ({{included}} inclus)",
-      "overLimit": "{{extra}} utilisateurs au-delà du forfait",
+      "usersLine_one": "{{active}} utilisateur ({{included}} inclus)",
+      "usersLine_other": "{{active}} utilisateurs ({{included}} inclus)",
+      "overLimit_one": "{{extra}} utilisateur au-delà du forfait",
+      "overLimit_other": "{{extra}} utilisateurs au-delà du forfait",
       "aiTier": "Palier Jetons Koios IA",
       "workflowTier": "Palier Jetons de workflow",
       "total": "Total ce mois-ci"

@@ -1155,7 +1155,8 @@
           "exceededOverageNoTier": "Tu paquete está completo. El uso adicional cuenta como extra: {{price}} por {{unit}}."
         },
         "users": {
-          "line": "{{active}} usuarios ({{included}} incluidos)",
+          "line_one": "{{active}} usuario ({{included}} en el paquete)",
+          "line_other": "{{active}} usuarios ({{included}} en el paquete)",
           "extra": "{{extra}} adicionales · {{amount}}"
         },
         "overBudget": "{{meter}}: {{n}} por encima del presupuesto → {{amount}}",
@@ -3522,8 +3523,10 @@
     "subscription": {
       "title": "Suscripción",
       "base": "Precio base del paquete",
-      "usersLine": "{{active}} usuarios ({{included}} incluidos)",
-      "overLimit": "{{extra}} usuarios por encima del paquete",
+      "usersLine_one": "{{active}} usuario ({{included}} en el paquete)",
+      "usersLine_other": "{{active}} usuarios ({{included}} en el paquete)",
+      "overLimit_one": "{{extra}} usuario por encima del paquete",
+      "overLimit_other": "{{extra}} usuarios por encima del paquete",
       "aiTier": "Nivel Tokens de Koios IA",
       "workflowTier": "Nivel Tokens de workflow",
       "total": "Total este mes"

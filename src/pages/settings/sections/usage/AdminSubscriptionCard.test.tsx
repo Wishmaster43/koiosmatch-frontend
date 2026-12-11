@@ -25,9 +25,9 @@ describe('AdminSubscriptionCard', () => {
     render(<AdminSubscriptionCard subscription={sub} />)
     expect(screen.getByText(i18n.t('settings:usage.subscription.title'))).toBeInTheDocument()
     expect(screen.getByText('€ 995,00')).toBeInTheDocument()
-    expect(screen.getByText(i18n.t('settings:usage.subscription.usersLine', { active: '8', included: '5' }))).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('settings:usage.subscription.usersLine', { count: 8, active: '8', included: '5' }))).toBeInTheDocument()
     expect(screen.getByText('€ 465,00')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(i18n.t('settings:usage.subscription.overLimit', { extra: '3' }))
+    expect(screen.getByRole('status')).toHaveTextContent(i18n.t('settings:usage.subscription.overLimit', { count: 3, extra: '3' }))
     expect(screen.getByText('€ 1.509,00')).toBeInTheDocument()
   })
 
@@ -40,6 +40,19 @@ describe('AdminSubscriptionCard', () => {
     expect(screen.getByText('future_addon')).toBeInTheDocument()
     expect(screen.queryByText('plan')).toBeNull()
     expect(screen.getByText('€ 175,00')).toBeInTheDocument()
+  })
+
+  it('names one active user and one user over the package in the singular (ICU plural, §5)', () => {
+    const { unmount } = render(<AdminSubscriptionCard subscription={{ ...sub, users: { included: 5, active: 1, extra: 0, extra_amount: 0 } }} />)
+    const usersOne = i18n.t('settings:usage.subscription.usersLine_one', { active: '1', included: '5' })
+    expect(usersOne).not.toBe(i18n.t('settings:usage.subscription.usersLine_other', { active: '1', included: '5' }))
+    expect(screen.getByText(usersOne)).toBeInTheDocument()
+    unmount()
+    render(<AdminSubscriptionCard subscription={{ ...sub, users: { included: 5, active: 6, extra: 1, extra_amount: 155.0 } }} />)
+    const overOne = i18n.t('settings:usage.subscription.overLimit_one', { extra: '1' })
+    expect(overOne).not.toBe(i18n.t('settings:usage.subscription.overLimit_other', { extra: '1' }))
+    expect(screen.getByRole('status').textContent).toBe(overOne)
+    expect(screen.getByText(i18n.t('settings:usage.subscription.usersLine_other', { active: '6', included: '5' }))).toBeInTheDocument()
   })
 
   it('shows no over-limit line when the tenant sits within its package', () => {

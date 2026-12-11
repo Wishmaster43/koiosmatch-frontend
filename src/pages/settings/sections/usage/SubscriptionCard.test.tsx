@@ -107,7 +107,7 @@ describe('SubscriptionCard', () => {
   it('renders the users line when subscription.users is present', () => {
     const withUsers = { ...subscription, users: { included: 5, active: 7, extra: 2, extra_amount: 9.5 } }
     render(<SubscriptionCard subscription={withUsers} phase="ready" />)
-    expect(screen.getByText(t('billing.usage.plan.users.line', { active: '7', included: '5' }))).toBeInTheDocument()
+    expect(screen.getByText(t('billing.usage.plan.users.line', { count: 7, active: '7', included: '5' }))).toBeInTheDocument()
   })
 
   // O1 regression: the mailto subject names the real tenant, not the package.

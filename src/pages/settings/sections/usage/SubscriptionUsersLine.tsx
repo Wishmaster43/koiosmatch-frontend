@@ -22,8 +22,9 @@ export default function SubscriptionUsersLine({ users }: SubscriptionUsersLinePr
 
   return (
     <div style={{ marginTop: 4 }}>
+      {/* `count` picks the singular or plural noun (§5 ICU); the figure shown stays the locale-formatted one (GETALLEN-1). */}
       <Caption>
-        {t('billing.usage.plan.users.line', { active: formatNumber(users.active ?? 0), included: formatNumber(users.included ?? 0) })}
+        {t('billing.usage.plan.users.line', { count: users.active ?? 0, active: formatNumber(users.active ?? 0), included: formatNumber(users.included ?? 0) })}
       </Caption>
       {(users.extra ?? 0) > 0 && (
         <p style={notice}>

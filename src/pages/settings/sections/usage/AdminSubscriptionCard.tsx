@@ -55,10 +55,10 @@ export default function AdminSubscriptionCard({ subscription }: { subscription?:
         <Caption style={{ display: 'block', marginBottom: 8, textTransform: 'capitalize' }}>{subscription.package}</Caption>
       )}
       <MoneyRow label={t('usage.subscription.base')} amount={subscription.base_amount} formatCurrency={formatCurrency} />
-      {/* The user split — counts as plain text, the surcharge as money. */}
+      {/* The user split: counts as plain text, the surcharge as money. `count` picks the singular or plural noun (§5 ICU); the figure shown stays the formatted one (GETALLEN-1). */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 0' }}>
         <BodyText as="span">
-          {t('usage.subscription.usersLine', { active: formatNumber(users.active ?? 0), included: formatNumber(users.included ?? 0) })}
+          {t('usage.subscription.usersLine', { count: users.active ?? 0, active: formatNumber(users.active ?? 0), included: formatNumber(users.included ?? 0) })}
         </BodyText>
         <BodyText as="span" style={monoStyle}>{(users.extra ?? 0) > 0 ? formatCurrency(users.extra_amount ?? 0) : '—'}</BodyText>
       </div>
@@ -67,7 +67,7 @@ export default function AdminSubscriptionCard({ subscription }: { subscription?:
         <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 0 8px' }}>
           <AlertTriangle size={13} color="var(--color-warning-text)" aria-hidden="true" />
           <Caption style={{ color: 'var(--color-warning-text)' }}>
-            {t('usage.subscription.overLimit', { extra: formatNumber(users.extra ?? 0) })}
+            {t('usage.subscription.overLimit', { count: users.extra ?? 0, extra: formatNumber(users.extra ?? 0) })}
           </Caption>
         </div>
       )}

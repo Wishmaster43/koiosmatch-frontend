@@ -1155,7 +1155,8 @@
           "exceededOverageNoTier": "Dein Kontingent ist voll. Weiterer Verbrauch zählt als Extra: {{price}} pro {{unit}}."
         },
         "users": {
-          "line": "{{active}} Nutzer ({{included}} inklusive)",
+          "line_one": "{{active}} Nutzer ({{included}} inklusive)",
+          "line_other": "{{active}} Nutzer ({{included}} inklusive)",
           "extra": "{{extra}} zusätzlich · {{amount}}"
         },
         "overBudget": "{{meter}}: {{n}} über Budget → {{amount}}",
@@ -3522,8 +3523,10 @@
     "subscription": {
       "title": "Abonnement",
       "base": "Paket-Grundpreis",
-      "usersLine": "{{active}} Benutzer ({{included}} inklusive)",
-      "overLimit": "{{extra}} Benutzer über dem Paket",
+      "usersLine_one": "{{active}} Benutzer ({{included}} inklusive)",
+      "usersLine_other": "{{active}} Benutzer ({{included}} inklusive)",
+      "overLimit_one": "{{extra}} Benutzer über dem Paket",
+      "overLimit_other": "{{extra}} Benutzer über dem Paket",
       "aiTier": "Stufe Koios KI-Tokens",
       "workflowTier": "Stufe Workflow-Tokens",
       "total": "Gesamt diesen Monat"
