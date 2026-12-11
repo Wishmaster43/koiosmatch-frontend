@@ -699,6 +699,8 @@
     }
   },
   "statusList": {
+    "noWriteRight": "Du hast kein Recht, diese Liste zu ändern.",
+    "viewOnlyNotice": "Nur ansehen: Du siehst diese Liste, kannst sie aber nicht ändern.",
     "nameLabel": "Name",
     "namePlaceholder": "Name",
     "colorLabel": "Farbe",

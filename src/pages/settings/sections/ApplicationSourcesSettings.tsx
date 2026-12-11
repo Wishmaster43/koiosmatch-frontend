@@ -36,6 +36,7 @@ export default function ApplicationSourcesSettings() {
       useLookup={useApplicationSources}
       endpoint="/candidate-sources"
       i18nPrefix="applicationSourcesSettings"
+      statusListEditorProps={{ writePermission: 'candidates.update' }}
     />
   )
 }

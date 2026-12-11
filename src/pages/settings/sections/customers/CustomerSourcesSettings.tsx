@@ -19,6 +19,7 @@ export default function CustomerSourcesSettings() {
       useLookup={useCustomerSources}
       endpoint="/customer-sources"
       i18nPrefix="customerSourcesSettings"
+      statusListEditorProps={{ writePermission: 'customers.update' }}
     />
   )
 }

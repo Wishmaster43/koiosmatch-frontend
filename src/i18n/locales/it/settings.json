@@ -721,6 +721,8 @@
     }
   },
   "statusList": {
+    "noWriteRight": "Non hai il diritto di modificare questo elenco.",
+    "viewOnlyNotice": "Sola lettura: puoi vedere questo elenco ma non modificarlo.",
     "nameLabel": "Nome",
     "namePlaceholder": "Nome",
     "colorLabel": "Colore",

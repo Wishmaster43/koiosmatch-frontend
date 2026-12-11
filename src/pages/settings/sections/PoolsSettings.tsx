@@ -19,6 +19,7 @@ export default function PoolsSettings() {
       addLabel={t('poolsSettings.add')}
       withColor
       withIcon
+      writePermission="candidates.update"
     />
   )
 }

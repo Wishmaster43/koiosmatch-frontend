@@ -721,6 +721,8 @@
     }
   },
   "statusList": {
+    "noWriteRight": "Je hebt geen recht om deze lijst te wijzigen.",
+    "viewOnlyNotice": "Alleen bekijken: je ziet deze lijst maar kunt hem niet wijzigen.",
     "nameLabel": "Naam",
     "namePlaceholder": "Naam",
     "colorLabel": "Kleur",

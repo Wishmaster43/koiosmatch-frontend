@@ -20,7 +20,7 @@ export function SkillLevelSettings() {
           would be mass-assignment-dropped (§3 fake affordance). icon stays on. */}
       <StatusListEditor compact withColor={false} withIcon reorderable={false}
         title={t('skillLevels.title')} subtitle={t('skillLevels.subtitle')}
-        endpoint="/skill-levels" addLabel={t('skillLevels.add')} />
+        endpoint="/skill-levels" addLabel={t('skillLevels.add')} writePermission="candidates.update" />
     </div>
   )
 }

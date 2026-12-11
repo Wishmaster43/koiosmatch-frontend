@@ -95,6 +95,8 @@ export interface StatusListEditorProps {
   // hidden), reason statusList.systemValueLocked; colour/icon and drag-reorder
   // stay editable. Supersedes the old `locked` (which hid add/delete outright).
   readOnly?: boolean
+  // Permission the list's write routes need (default settings.update); without it the editor is view-only.
+  writePermission?: string
 }
 
 export type StatusListDraft = Record<string, unknown> & { name: string; color?: string }

@@ -721,6 +721,8 @@
     }
   },
   "statusList": {
+    "noWriteRight": "Não tem permissão para alterar esta lista.",
+    "viewOnlyNotice": "Só leitura: pode ver esta lista, mas não a pode alterar.",
     "nameLabel": "Nome",
     "namePlaceholder": "Nome",
     "colorLabel": "Cor",

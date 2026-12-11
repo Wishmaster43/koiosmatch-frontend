@@ -29,7 +29,7 @@ export default function ContactFunctionsSettings() {
       useLookup={useContactFunctions}
       endpoint="/contact-functions"
       i18nPrefix="contactFunctionsSettings"
-      statusListEditorProps={{ notFoundNotice: t('contactFunctionsSettings.notAvailable') }}
+      statusListEditorProps={{ notFoundNotice: t('contactFunctionsSettings.notAvailable'), writePermission: 'customers.update' }}
     />
   )
 }

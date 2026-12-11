@@ -4,15 +4,17 @@ import { useTranslation } from 'react-i18next'
 import { Trash2, Pencil, Lock } from 'lucide-react'
 import Spinner from '@/components/ui/Spinner'
 import Button from '@/components/ui/Button'
-import { Caption, BodyText, monoStyle } from '@/components/ui/typography'
+import { Caption, BodyText, captionStyle, monoStyle } from '@/components/ui/typography'
+import SoftChip from '@/components/ui/SoftChip'
 import { DefaultToggle } from '../components/SettingsControls'
 import LookupValueMark from './LookupValueMark'
+import StaticValueMark from './StaticValueMark'
 import { FALLBACK_SWATCH } from './statusListEditorTypes'
 import type { StatusListItem, ExtraFieldDef, FlagFieldDef, NumberFieldDef, DefaultFieldDef, IconPickerDef } from './statusListEditorTypes'
 
 export default function StatusListRow({
   item, items, showRank, withColor, resolvedIconPicker, rowPrefix, flagList, numberField, extraField, singletons,
-  busyDefaultKey, deleting, labelOf, commitRank, updateColor, updateIcon, setDefault, openEdit, remove, inUse, readOnly = false, rowActions = null,
+  busyDefaultKey, deleting, labelOf, commitRank, updateColor, updateIcon, setDefault, openEdit, remove, inUse, readOnly = false, canWrite = true, rowActions = null,
 }: {
   item: StatusListItem; items: StatusListItem[]; showRank: boolean; withColor: boolean
   resolvedIconPicker: IconPickerDef | null; rowPrefix: ((item: StatusListItem) => React.ReactNode) | null
@@ -29,6 +31,8 @@ export default function StatusListRow({
   // A read-only list (system values a screen depends on) keeps colour/icon and
   // drag-reorder, but the pencil/delete render disabled — never hidden (Danny 13-09).
   readOnly?: boolean
+  // False for a view-only user: every write control disabled, marks static (never hidden).
+  canWrite?: boolean
   // Extra per-row actions rendered before the pencil.
   rowActions?: ((item: StatusListItem) => React.ReactNode) | null
 }) {
@@ -42,12 +46,14 @@ export default function StatusListRow({
           key={`rank-${item.id}-${items.findIndex(x => x.id === item.id)}`}
           defaultValue={items.findIndex(x => x.id === item.id) + 1}
           onMouseDown={e => e.stopPropagation()}
+          disabled={!canWrite}
+          title={canWrite ? t('statusList.priorityRank') : t('statusList.noWriteRight')}
+          aria-description={canWrite ? undefined : t('statusList.noWriteRight')}
           onBlur={e => commitRank(item, e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
           aria-label={t('statusList.priorityRank')}
-          title={t('statusList.priorityRank')}
           style={{ width: 40, height: 24, textAlign: 'center', padding: 0,
-                   fontSize: 11, fontWeight: 700, ...monoStyle,
+                   ...captionStyle, ...monoStyle,
                    color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)',
                    borderRadius: 6, flexShrink: 0, outline: 'none' }} />
       )}
@@ -66,7 +72,10 @@ export default function StatusListRow({
                 with its own adornment (the nationality flag) carries no mark at all — one
                 glyph per row (Danny 09-09: "Een vlag en een icon overkill"). */}
             {(withColor || resolvedIconPicker) && !prefixNode && (
-              <LookupValueMark
+              !canWrite ? (
+                <StaticValueMark color={item.color ?? FALLBACK_SWATCH} icon={item.icon} icons={resolvedIconPicker?.icons ?? null}
+                  resolve={resolvedIconPicker?.resolve} label={labelOf(item)} />
+              ) : <LookupValueMark
                 color={item.color ?? FALLBACK_SWATCH} icon={item.icon} withColor={withColor}
                 icons={resolvedIconPicker?.icons ?? null} resolve={resolvedIconPicker?.resolve}
                 label={labelOf(item)}
@@ -84,15 +93,10 @@ export default function StatusListRow({
       <BodyText as="span">{labelOf(item)}</BodyText>
       {/* One badge per active flag (flagFields) — independent booleans, no singleton rule. */}
       {flagList.map(f => item[f.key] && (
-        <span key={f.key} style={{ fontSize: 10, fontWeight: 600, color: 'var(--color-primary-text)',
-                       background: 'var(--color-primary-bg)', padding: '2px 7px', borderRadius: 999, whiteSpace: 'nowrap' }}>
-          {f.label}
-        </span>
+        <SoftChip key={f.key} label={f.label} color="var(--color-primary)" round />
       ))}
       {numberField && item[numberField.key] != null && (
-        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', background: 'var(--border)', padding: '2px 7px', borderRadius: 999, whiteSpace: 'nowrap' }}>
-          {item[numberField.key] as React.ReactNode}{numberField.suffix ? ` ${numberField.suffix}` : ''}
-        </span>
+        <SoftChip round label={<>{item[numberField.key] as React.ReactNode}{numberField.suffix ? ` ${numberField.suffix}` : ''}</>} />
       )}
       {extraField && !extraField.hideRowBadge && item[extraField.key] && (
         <Caption style={{ background: 'var(--border)', padding: '2px 8px', borderRadius: 99, whiteSpace: 'nowrap' }}>
@@ -106,19 +110,20 @@ export default function StatusListRow({
         const active = Boolean(item[key])
         const label = field.labelKey ? t(field.labelKey) : undefined
         return (
-          <DefaultToggle key={key} active={active} busy={busyDefaultKey === `${key}:${item.id}`}
+          <DefaultToggle key={key} active={active} busy={!canWrite || busyDefaultKey === `${key}:${item.id}`}
             onClick={() => setDefault(field, item)}
             activeLabel={label ?? t('common.default')} inactiveLabel={label ?? t('common.setDefault')}
-            title={active ? t('statusList.clearDefault') : undefined} />
+            title={!canWrite ? t('statusList.noWriteRight') : (active ? t('statusList.clearDefault') : undefined)}
+            ariaDescription={canWrite ? undefined : t('statusList.noWriteRight')} />
         )
       })}
       <div style={{ flex: 1 }} />
       {rowActions?.(item)}
       {/* readOnly (Danny 13-09, rows 45/46): pencil renders DISABLED, never hidden —
           title/aria-description carry the reason; aria-label stays the plain verb. */}
-      <Button variant="secondary" iconOnly disabled={readOnly} onClick={() => openEdit(item)}
-        title={readOnly ? t('statusList.systemValueLocked') : t('statusList.edit')} aria-label={t('statusList.edit')}
-        aria-description={readOnly ? t('statusList.systemValueLocked') : undefined}>
+      <Button variant="secondary" iconOnly disabled={readOnly || !canWrite} onClick={() => openEdit(item)}
+        title={!canWrite ? t('statusList.noWriteRight') : (readOnly ? t('statusList.systemValueLocked') : t('statusList.edit'))} aria-label={t('statusList.edit')}
+        aria-description={!canWrite ? t('statusList.noWriteRight') : (readOnly ? t('statusList.systemValueLocked') : undefined)}>
         <Pencil size={11} />
       </Button>
       {/* Delete is disabled when the item is still referenced by existing data, OR
@@ -126,9 +131,9 @@ export default function StatusListRow({
           Accessible name stays the plain "delete" verb even while disabled —
           title carries the reason as a tooltip, aria-label never goes undefined
           (VAC-CLEAR-style regression: name must survive both states). */}
-      <Button variant="dangerSoft" iconOnly onClick={() => remove(item)} disabled={readOnly || item.is_system === true || deleting === item.id || inUse(item)}
-        title={readOnly ? t('statusList.systemValueLocked') : (item.is_system === true ? t('statusList.systemReasonLocked') : (inUse(item) ? t('statusList.inUse') : undefined))}
-        aria-label={t('common:delete')} aria-description={readOnly ? t('statusList.systemValueLocked') : (item.is_system === true ? t('statusList.systemReasonLocked') : undefined)}>
+      <Button variant="dangerSoft" iconOnly onClick={() => remove(item)} disabled={readOnly || !canWrite || item.is_system === true || deleting === item.id || inUse(item)}
+        title={!canWrite ? t('statusList.noWriteRight') : readOnly ? t('statusList.systemValueLocked') : (item.is_system === true ? t('statusList.systemReasonLocked') : (inUse(item) ? t('statusList.inUse') : undefined))}
+        aria-label={t('common:delete')} aria-description={!canWrite ? t('statusList.noWriteRight') : readOnly ? t('statusList.systemValueLocked') : (item.is_system === true ? t('statusList.systemReasonLocked') : undefined)}>
         {deleting === item.id ? <Spinner size={11} /> : <Trash2 size={11} />}
       </Button>
     </>

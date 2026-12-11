@@ -64,9 +64,10 @@ import { deleteLookupRow } from '../lib/deleteLookupRow'
 import { useLookupRefresh } from '../lib/useLookupRefresh'
 import { DragList } from '../components/SettingsControls'
 import DrawerAddButton from '@/components/drawer/DrawerAddButton'
-import { PageTitle, PageSubtitle } from '@/components/ui/typography'
+import { PageTitle, PageSubtitle, Caption, SectionTitle, BodyText } from '@/components/ui/typography'
 import StatusListRow from './StatusListRow'
 import StatusListModal from './StatusListModal'
+import { useListWriteGate } from './useListWriteGate'
 import type { StatusListEditorProps, StatusListItem, StatusListDraft, DefaultFieldDef } from './statusListEditorTypes'
 
 // Typed label → the immutable backend slug ("Vaste klant" → "vaste_klant"). Diacritics
@@ -83,7 +84,7 @@ const slugify = (s: string): string => {
 // full settings pages get the PageTitle atom.
 function renderEditorTitle(title: ReactNode, compact: boolean) {
   return compact
-    ? <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{title}</h3>
+    ? <SectionTitle as="h3">{title}</SectionTitle>
     : <PageTitle>{title}</PageTitle>
 }
 
@@ -91,9 +92,11 @@ export default function StatusListEditor({
   title, subtitle, endpoint, addLabel, withColor = true, compact = false, extraField = null, flagField = null,
   flagFields = null, numberField = null, defaultField = null, defaultFields = null, withIcon = false, iconPicker = null,
   allowAdd = true, showRank = false, entity = null, fetchEntity = undefined, postFilter = null, notFoundNotice = null,
-  withValueSlug = false, reorderable = true, rowPrefix = null, rowActions = null, readOnly = false,
+  withValueSlug = false, reorderable = true, rowPrefix = null, rowActions = null, readOnly = false, writePermission,
 }: StatusListEditorProps) {
   const { t } = useTranslation('settings')
+  // A user without the write right sees the list but every write control is disabled.
+  const { canWrite } = useListWriteGate(writePermission)
   // defaultField (singular) is sugar for a one-element defaultFields array — both
   // props stay supported so existing callers are untouched (DEFAULT-UNDO, 04-08).
   const singletons: DefaultFieldDef[] = defaultFields ?? (defaultField ? [defaultField] : [])
@@ -295,8 +298,8 @@ export default function StatusListEditor({
     return (
       <div style={{ maxWidth: 640 }}>
         {renderEditorTitle(title, compact)}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, color: 'var(--color-danger-text)', fontSize: 13 }}>
-          <AlertTriangle size={14} /> {t('statusList.loadError')}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, color: 'var(--color-danger-text)' }}>
+          <AlertTriangle size={14} /> <BodyText as="span" style={{ color: 'inherit' }}>{t('statusList.loadError')}</BodyText>
         </div>
       </div>
     )
@@ -313,17 +316,18 @@ export default function StatusListEditor({
           {/* HUISSTIJL-1: the ONE "+ add" affordance, app-wide (§3A). readOnly (Danny
               13-09, rows 45/46): renders DISABLED, never hidden — grey, present. */}
           {allowAdd && (
-            <DrawerAddButton onClick={openCreate} label={addLabel} disabled={readOnly}
-              title={readOnly ? t('statusList.systemValueLocked') : undefined}
-              ariaDescription={readOnly ? t('statusList.systemValueLocked') : undefined} />
+            <DrawerAddButton onClick={openCreate} label={addLabel} disabled={readOnly || !canWrite}
+              title={!canWrite ? t('statusList.noWriteRight') : (readOnly ? t('statusList.systemValueLocked') : undefined)}
+              ariaDescription={!canWrite ? t('statusList.noWriteRight') : (readOnly ? t('statusList.systemValueLocked') : undefined)} />
           )}
         </div>
       </div>
 
-      {loading ? <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t('common.loadingShort')}</p> : (
+      {!canWrite && <Caption as="p" style={{ marginBottom: 8 }}>{t('statusList.viewOnlyNotice')}</Caption>}
+      {loading ? <BodyText as="p" style={{ color: 'var(--text-muted)' }}>{t('common.loadingShort')}</BodyText> : (
         <DragList
           items={items}
-          sortable={reorderable}
+          sortable={reorderable && canWrite}
           onReorder={handleReorder}
           renderItem={(item: StatusListItem) => (
             <StatusListRow
@@ -332,7 +336,7 @@ export default function StatusListEditor({
               numberField={numberField} extraField={extraField} singletons={singletons}
               busyDefaultKey={busyDefaultKey} deleting={deleting} labelOf={labelOf} commitRank={commitRank}
               updateColor={updateColor} updateIcon={updateIcon} setDefault={setDefault} openEdit={openEdit}
-              remove={remove} inUse={inUse} readOnly={readOnly} rowActions={rowActions}
+              remove={remove} inUse={inUse} readOnly={readOnly} canWrite={canWrite} rowActions={rowActions}
             />
           )}
         />

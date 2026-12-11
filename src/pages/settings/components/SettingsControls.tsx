@@ -122,12 +122,14 @@ interface DefaultToggleProps {
   inactiveLabel: string
   undoable?: boolean
   title?: string
+  ariaDescription?: string
 }
-export function DefaultToggle({ active, onClick, busy, activeLabel, inactiveLabel, undoable = true, title }: DefaultToggleProps) {
+export function DefaultToggle({ active, onClick, busy, activeLabel, inactiveLabel, undoable = true, title, ariaDescription }: DefaultToggleProps) {
   const disabled = busy || (!undoable && active)
   return (
     <button type="button" onClick={onClick} disabled={disabled}
       title={title ?? (active ? activeLabel : inactiveLabel)}
+      aria-description={ariaDescription}
       // eslint-disable-next-line huisstijlLegacy/no-restricted-syntax -- §4 soft-tint singleton pill (undo-able active/inactive), not a Button
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 4, height: 22, padding: '0 9px',
