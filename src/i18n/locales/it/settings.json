@@ -3521,6 +3521,8 @@
       "base": "Prezzo base pacchetto",
       "usersLine": "{{active}} utenti ({{included}} inclusi)",
       "overLimit": "{{extra}} utenti oltre il pacchetto",
+      "aiTier": "Fascia Token Koios AI",
+      "workflowTier": "Fascia Token workflow",
       "total": "Totale questo mese"
     }
   },

@@ -3521,6 +3521,8 @@
       "base": "Paket-Grundpreis",
       "usersLine": "{{active}} Benutzer ({{included}} inklusive)",
       "overLimit": "{{extra}} Benutzer über dem Paket",
+      "aiTier": "Stufe Koios KI-Tokens",
+      "workflowTier": "Stufe Workflow-Tokens",
       "total": "Gesamt diesen Monat"
     }
   },

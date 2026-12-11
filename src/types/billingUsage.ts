@@ -10,6 +10,8 @@
  * in ./billingTiers.ts (file-size cap) and are re-exported below.
  */
 
+import type { BillingMeterState, BillingTierRef } from './billingTiers'
+
 export type {
   BillingMeterState,
   BillingPackageKey,
@@ -233,14 +235,25 @@ export interface AdminTenantUsage {
   // CREDITS-2: the budget/reset fields live INSIDE billing — the controller
   // merges billingForMonth() under this key (Opus round, golf 4).
   billing?: {
-    workflow_credit_budget?: number
     resets_at?: string
-    // CMBE c963cdb1: used/budget/over ride along (budget = package free tokens).
-    ai?: { purchase?: number; sale?: number; margin?: number; used?: number; budget?: number; over?: number }
-    // CREDITS-2 — `credits` stays the raw consumed count (unchanged); the three
-    // new fields carry the package-budget split: how many of those credits are
-    // billable vs already included in the package, and the resulting EUR amount.
-    workflow?: { credits?: number; included_budget?: number; billable_credits?: number; amount?: number }
+    // Month money totals (BE: ai_over_amount + workflow_over_amount = total_amount).
+    ai_over_amount?: number
+    workflow_over_amount?: number
+    total_amount?: number
+    total_amount_precise?: number
+    // purchase/sale/margin plus the Koios AI-token tier meter (hand-written: no 2xx schema).
+    ai?: {
+      purchase?: number; sale?: number; margin?: number
+      koios_tokens?: {
+        allowance?: number | null; used?: number; over?: number; over_amount?: number
+        tier?: BillingTierRef | null; state?: BillingMeterState
+      }
+    }
+    // Workflow runs against the allowance; `credits` is a one-release alias of `runs`.
+    workflow?: {
+      runs?: number; allowance?: number | null; over?: number; over_amount?: number
+      tier?: BillingTierRef | null; state?: BillingMeterState; credits?: number
+    }
   }
   history?: AdminUsageMonth[]
 }

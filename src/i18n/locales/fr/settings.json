@@ -3521,6 +3521,8 @@
       "base": "Prix de base du forfait",
       "usersLine": "{{active}} utilisateurs ({{included}} inclus)",
       "overLimit": "{{extra}} utilisateurs au-delà du forfait",
+      "aiTier": "Palier Jetons Koios IA",
+      "workflowTier": "Palier Jetons de workflow",
       "total": "Total ce mois-ci"
     }
   },

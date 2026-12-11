@@ -2,6 +2,7 @@
  * AdminSubscriptionCard — BILLING-FACTUUR-1 final piece (superadmin): renders the
  * `subscription` block CMBE ships on GET /admin/tenants/{id}/usage (d6629eb4):
  * package + base price, the user split (included/active/extra + extra amount),
+ * the PRIJSMODEL-C tier amounts (AI and workflow, own rows only when above 0),
  * add-on modules and the month total — amounts arrive in EUROS, rendered via
  * the house formatCurrency (never cents, GEEN-KOSTEN applies to the CHAT only;
  * this is the superadmin billing surface where money is the point). When the
@@ -11,7 +12,7 @@
 import { useTranslation } from 'react-i18next'
 import { labelOrRaw } from '@/lib/labelOrRaw'
 import { AlertTriangle } from 'lucide-react'
-import { SectionTitle, BodyText, Caption, Mono } from '@/components/ui/typography'
+import { SectionTitle, BodyText, Caption, monoStyle } from '@/components/ui/typography'
 import { useNumberFormat } from '@/lib/formatters'
 import { card } from '../usageCardStyles'
 
@@ -20,6 +21,8 @@ export interface AdminSubscription {
   base_amount?: number | null
   users?: { included?: number; active?: number; extra?: number; extra_amount?: number } | null
   addons?: Array<{ key?: string; amount?: number }> | null
+  ai_tier_amount?: number | null
+  workflow_tier_amount?: number | null
   total_amount?: number | null
 }
 
@@ -28,8 +31,10 @@ export interface AdminSubscription {
 function MoneyRow({ label, amount, strong = false, formatCurrency }: { label: string; amount: number | null | undefined; strong?: boolean; formatCurrency: (n: number) => string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 0' }}>
-      <BodyText as="span" style={strong ? { fontWeight: 600 } : undefined}>{label}</BodyText>
-      <Mono style={{ fontSize: 13, fontWeight: strong ? 600 : 400 }}>{amount != null ? formatCurrency(amount) : '—'}</Mono>
+      {strong ? <SectionTitle as="span">{label}</SectionTitle> : <BodyText as="span">{label}</BodyText>}
+      {strong
+        ? <SectionTitle as="span" style={monoStyle}>{amount != null ? formatCurrency(amount) : '—'}</SectionTitle>
+        : <BodyText as="span" style={monoStyle}>{amount != null ? formatCurrency(amount) : '—'}</BodyText>}
     </div>
   )
 }
@@ -55,7 +60,7 @@ export default function AdminSubscriptionCard({ subscription }: { subscription?:
         <BodyText as="span">
           {t('usage.subscription.usersLine', { active: formatNumber(users.active ?? 0), included: formatNumber(users.included ?? 0) })}
         </BodyText>
-        <Mono style={{ fontSize: 13 }}>{(users.extra ?? 0) > 0 ? formatCurrency(users.extra_amount ?? 0) : '—'}</Mono>
+        <BodyText as="span" style={monoStyle}>{(users.extra ?? 0) > 0 ? formatCurrency(users.extra_amount ?? 0) : '—'}</BodyText>
       </div>
       {overLimit && (
         // Honest over-limit signal: icon + text, warning INK twin (never the raw fill).
@@ -69,6 +74,13 @@ export default function AdminSubscriptionCard({ subscription }: { subscription?:
       {(subscription.addons ?? []).map((a, i) => (
         <MoneyRow key={a.key ?? i} label={labelOrRaw(t, i18n, `usage.subscription.addon.${a.key}`, a.key ?? '—', 'settings')} amount={a.amount} formatCurrency={formatCurrency} />
       ))}
+      {/* Tier prices are part of the total, so they get their own rows when above 0. */}
+      {(subscription.ai_tier_amount ?? 0) > 0 && (
+        <MoneyRow label={t('usage.subscription.aiTier')} amount={subscription.ai_tier_amount} formatCurrency={formatCurrency} />
+      )}
+      {(subscription.workflow_tier_amount ?? 0) > 0 && (
+        <MoneyRow label={t('usage.subscription.workflowTier')} amount={subscription.workflow_tier_amount} formatCurrency={formatCurrency} />
+      )}
       <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>
         <MoneyRow label={t('usage.subscription.total')} amount={subscription.total_amount} strong formatCurrency={formatCurrency} />
       </div>

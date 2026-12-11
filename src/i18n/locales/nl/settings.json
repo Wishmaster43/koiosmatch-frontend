@@ -3521,6 +3521,8 @@
       "base": "Basisprijs pakket",
       "usersLine": "{{active}} gebruikers ({{included}} inbegrepen)",
       "overLimit": "{{extra}} gebruikers boven het pakket",
+      "aiTier": "Staffel Koios AI-tokens",
+      "workflowTier": "Staffel Workflow-tokens",
       "total": "Totaal deze maand"
     }
   },

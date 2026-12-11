@@ -35,4 +35,18 @@ describe('AdminSubscriptionCard', () => {
     render(<AdminSubscriptionCard subscription={{ ...sub, users: { included: 5, active: 4, extra: 0, extra_amount: 0 } }} />)
     expect(screen.queryByRole('status')).toBeNull()
   })
+
+  it('renders both tier rows with labels and amounts when above 0', () => {
+    render(<AdminSubscriptionCard subscription={{ ...sub, ai_tier_amount: 100, workflow_tier_amount: 50 }} />)
+    expect(screen.getByText(i18n.t('settings:usage.subscription.aiTier'))).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('settings:usage.subscription.workflowTier'))).toBeInTheDocument()
+    expect(screen.getByText('€ 100,00')).toBeInTheDocument()
+    expect(screen.getByText('€ 50,00')).toBeInTheDocument()
+  })
+
+  it('omits the tier rows when their amount is 0', () => {
+    render(<AdminSubscriptionCard subscription={{ ...sub, ai_tier_amount: 0, workflow_tier_amount: 0 }} />)
+    expect(screen.queryByText(i18n.t('settings:usage.subscription.aiTier'))).toBeNull()
+    expect(screen.queryByText(i18n.t('settings:usage.subscription.workflowTier'))).toBeNull()
+  })
 })

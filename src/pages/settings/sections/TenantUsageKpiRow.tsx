@@ -2,9 +2,9 @@
  * TenantUsageKpiRow (TENANT-USAGE-POLISH-1) — the superadmin equivalent of the
  * tenant-facing usage/UsageKpiRow, mirroring its equal-footprint KpiCard strip
  * (§3A blueprint) but with the MARGEGEHEIM fields the tenant screen never shows:
- * AI purchase/sale/margin + tokens (billing.ai, additive per CONTRACT-CHANGELOG
- * 13-08 "CREDITS-1 fase 1" §4), Workflow runs + EUR (workflow_tokens.total_module_runs
- * + billing.workflow.amount), WhatsApp Business numbers, processed planning hours.
+ * AI purchase/sale/margin + tokens (billing.ai), Workflow runs + the EUR over the
+ * allowance (billing.workflow.runs / allowance / over_amount), WhatsApp Business
+ * numbers, processed planning hours.
  * All from the ALREADY-FETCHED GET /admin/tenants/{id}/usage response for the
  * selected month — no new request, no re-derivation.
  */
@@ -33,19 +33,16 @@ export default function TenantUsageKpiRow({ usage, loading }: Props) {
   const aiSale = usage?.billing?.ai?.sale
   const aiMargin = usage?.billing?.ai?.margin
   const aiTokens = usage?.ai?.tokens
-  const workflowAmount = usage?.billing?.workflow?.amount
-  // CREDITS-2-FE deel 3 — the package-budget split alongside the raw credits.
-  const workflowCredits = usage?.billing?.workflow?.credits
-  const workflowIncluded = usage?.billing?.workflow?.included_budget
-  // CMBE c963cdb1: AI meter (budget = package free tokens) + the WhatsApp block
-  // in the same tenant-facing shape, scoped to this tenant.
-  const aiUsed = usage?.billing?.ai?.used
-  const aiBudget = usage?.billing?.ai?.budget
-  const aiOver = usage?.billing?.ai?.over
+  // PRIJSMODEL-C tier meters: workflow runs vs allowance, Koios AI tokens vs allowance.
+  const workflow = usage?.billing?.workflow
+  const workflowOverAmount = workflow?.over_amount
+  const workflowRuns = workflow?.runs
+  const workflowAllowance = workflow?.allowance
+  const workflowOver = workflow?.over
+  const aiMeter = usage?.billing?.ai?.koios_tokens
   // K-242 (02-09): the WhatsApp Tokens meter is retired — a wa_web message
   // now counts as a Workflow-token, so `usage.whatsapp` is message-count info only.
   const waChannels = usage?.whatsapp?.by_channel ?? []
-  const workflowBillable = usage?.billing?.workflow?.billable_credits
 
   return (
     <div>
@@ -68,11 +65,11 @@ export default function TenantUsageKpiRow({ usage, loading }: Props) {
         loading={loading}
         icon={Workflow} iconBg="var(--color-primary-bg)" iconColor="var(--color-primary)"
         label={t('usage.kpi.workflowLabel')}
-        value={workflowAmount != null ? formatCurrency(workflowAmount) : '—'}
-        note={workflowBillable != null ? t('usage.kpi.workflowBillableNote', {
-          billable: formatNumber(workflowBillable),
-          credits: formatNumber(workflowCredits ?? 0),
-          included: formatNumber(workflowIncluded ?? 0),
+        value={workflowOverAmount != null ? formatCurrency(workflowOverAmount) : '—'}
+        note={workflowOver != null ? t('usage.kpi.workflowBillableNote', {
+          billable: formatNumber(workflowOver),
+          credits: formatNumber(workflowRuns ?? 0),
+          included: formatNumber(workflowAllowance ?? 0),
         }) : undefined}
       />
       <KpiCard
@@ -89,20 +86,20 @@ export default function TenantUsageKpiRow({ usage, loading }: Props) {
       />
       </div>
 
-      {/* Budget-status strips (CMBE c963cdb1: all three meters now emit a real
-          used/budget/over split on this endpoint). Per meter: a real budget (>0)
-          renders the MeterBar with an honest over/under caption; a 0/absent
-          budget renders the no-budget caption - never a 0-budget danger meter. */}
-      <SectionTitle style={{ marginBottom: 6, fontSize: 12 }}>{t('usage.kpi.budgetStatus.title')}</SectionTitle>
+      {/* Budget-status strips (workflow carries runs, AI carries used; both carry
+          allowance/over/over_amount). Per meter: a real budget (>0)
+          renders the MeterBar with an honest over/under caption; a 0/null
+          allowance renders the no-budget caption - never a 0-budget danger meter. */}
+      <SectionTitle style={{ marginBottom: 6 }}>{t('usage.kpi.budgetStatus.title')}</SectionTitle>
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 18 }}>
         {[
-          { key: 'workflow', label: t('usage.kpi.workflowLabel'), used: workflowCredits, budget: workflowIncluded, over: workflowBillable, amount: workflowAmount },
-          { key: 'ai', label: t('usage.kpi.aiMeterLabel'), used: aiUsed, budget: aiBudget, over: aiOver },
+          { key: 'workflow', label: t('usage.kpi.workflowLabel'), used: workflowRuns, budget: workflowAllowance, over: workflowOver, amount: workflowOverAmount },
+          { key: 'ai', label: t('usage.kpi.aiMeterLabel'), used: aiMeter?.used, budget: aiMeter?.allowance, over: aiMeter?.over, amount: aiMeter?.over_amount },
         ].map(m => (
           <div key={m.key} style={{ width: 300 }}>
             {(m.budget ?? 0) > 0 ? (
               <>
-                <MeterBar label={m.label} used={m.used} budget={m.budget} />
+                <MeterBar label={m.label} used={m.used} budget={m.budget ?? undefined} />
                 {(m.over ?? 0) > 0 ? (
                   <Caption style={{ color: 'var(--color-danger-text)' }}>
                     {t('billing.usage.plan.overBudget', {
@@ -125,7 +122,7 @@ export default function TenantUsageKpiRow({ usage, loading }: Props) {
           Koios-token-billed, waba/coexistence are provider-billed (contract). */}
       {waChannels.length > 0 && (
         <div style={{ marginBottom: 18 }}>
-          <SectionTitle style={{ marginBottom: 6, fontSize: 12 }}>{t('usage.kpi.waSplitTitle')}</SectionTitle>
+          <SectionTitle style={{ marginBottom: 6 }}>{t('usage.kpi.waSplitTitle')}</SectionTitle>
           {waChannels.map(ch => (
             <Caption as="div" key={ch.channel}>
               {(ch.label ?? ch.channel)}: {formatNumber(ch.messages ?? 0)} {t('usage.kpi.waMessages')}
