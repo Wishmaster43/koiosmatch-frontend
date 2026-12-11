@@ -58,4 +58,13 @@ describe('tool refusal reason slugs', () => {
       for (const slug of TOOL_REFUSAL_REASON_SLUGS) expect(reasonsOf(loc)[slug], `${loc}:${slug}`).not.toBe(slug)
     }
   })
+
+  // The interview-consent skip reason has its own sentence in every locale
+  it('has a non-empty no_interview_consent sentence in all seven locales', () => {
+    expect(EXTRA_SOURCE_REFUSAL_SLUGS).toContain('no_interview_consent')
+    for (const loc of Object.keys(LOCALES)) {
+      const v = reasonsOf(loc).no_interview_consent
+      expect(typeof v === 'string' && v.trim().length > 0, loc).toBe(true)
+    }
+  })
 })

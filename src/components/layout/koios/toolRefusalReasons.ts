@@ -7,6 +7,8 @@ import { BE_TOOL_REFUSAL_REASON_SLUGS } from './toolRefusalReasons.generated'
 export const EXTRA_SOURCE_REFUSAL_SLUGS: readonly string[] = [
   // Interview engine start reason
   'no_email_consent',
+  // Interview engine skip reason (ONIX K-006)
+  'no_interview_consent',
   // Interview engine start reason
   'no_mobile_or_consent',
   // Connection check

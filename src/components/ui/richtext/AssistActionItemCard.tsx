@@ -19,11 +19,11 @@
  */
 import type { CSSProperties } from 'react'
 import Button from '../Button'
-import { Caption } from '../typography'
+import { Caption, captionStyle } from '../typography'
 import { humanizeIsoDates } from '@/lib/localDate'
 import { useTranslation } from 'react-i18next'
 import { labelOrRaw } from '@/lib/labelOrRaw'
-import { CheckSquare, MessageCircle, Mail, CalendarClock, Bell, Check, Clock, ShieldAlert, HelpCircle, ExternalLink, AlertTriangle, Send } from 'lucide-react'
+import { CheckSquare, MessageCircle, Mail, CalendarClock, Bell, Check, Clock, ShieldAlert, HelpCircle, ExternalLink, AlertTriangle, Send, XCircle } from 'lucide-react'
 import { useDateFormat } from '@/lib/datetime'
 import { useNumberFormat } from '@/lib/formatters'
 import type { RichTextAssistActionType } from './richTextAssistApi'
@@ -166,6 +166,16 @@ export default function AssistActionItemCard({ item, onConfirm, onViewRun, onCvC
           applicationId={item.link_type === 'application' ? item.link_id : undefined}
           proposalId={item.proposal_id} existingRef={item.ref} confirming={item.confirming}
           onForceSend={() => onConfirm(true)} />
+      )}
+
+      {/* Failed — the execute step did not run (for example a consent skip); danger marker plus the server reason. */}
+      {item.status === 'failed' && (
+        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+          <span style={{ ...captionStyle, display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--color-danger-text)' }}>
+            <XCircle size={13} /> {t('notesAssist.execute.failed')}
+          </span>
+          {item.reason && <Caption as="span">{item.reason}</Caption>}
+        </span>
       )}
 
       {/* Forbidden — the rights matrix blocked it; an honest why-tooltip (the

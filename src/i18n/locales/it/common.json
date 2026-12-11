@@ -295,7 +295,8 @@
       "connectionCheckLoading": "Verifica del collegamento in corso…",
       "connectionCheckUnknown": "Stato del collegamento sconosciuto. Il server lo verifica al momento dell’esecuzione.",
       "reasons": {
-        "no_email_consent": "Il candidato non ha dato il consenso per l’e-mail. Il resto è stato eseguito.",
+        "no_email_consent": "Il contatto del cliente non ha dato il consenso per l’e-mail.",
+        "no_interview_consent": "Il candidato non ha dato il consenso per il colloquio.",
         "no_mobile_or_consent": "Nessun numero di cellulare o nessun consenso per questo canale.",
         "no_active_connection": "Il collegamento necessario non è attivo.",
         "send_failed": "Invio non riuscito.",
@@ -751,6 +752,7 @@
       "confirmNotApplied": "Il server non ha applicato la conferma, riprova",
       "forbidden": "Nessun permesso",
       "unsupported": "Non ancora supportato",
+      "failed": "Non eseguito",
       "forceSend": "Invia comunque",
       "openProposal": "Proposta esistente",
       "forbiddenReason": {

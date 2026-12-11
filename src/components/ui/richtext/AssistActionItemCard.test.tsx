@@ -116,4 +116,16 @@ describe('AssistActionItemCard — executing/declined (CLAIM-1)', () => {
     )
     expect(screen.getByText(i18n.t('common:notesAssist.execute.openExisting'))).toBeInTheDocument()
   })
+
+  // A failed item shows the failed label and the server reason; an executed one shows no failed marker
+  it('renders the failed label and reason for a failed item only', () => {
+    const { rerender } = render(
+      <AssistActionItemCard item={{ ...BASE_ITEM, status: 'failed', reason: 'No consent.' }} onConfirm={() => {}} />,
+    )
+    expect(screen.getByText(i18n.t('common:notesAssist.execute.failed'))).toBeInTheDocument()
+    expect(screen.getByText('No consent.')).toBeInTheDocument()
+    rerender(<AssistActionItemCard item={{ ...BASE_ITEM, status: 'executed' }} onConfirm={() => {}} />)
+    expect(screen.getByText(i18n.t('common:notesAssist.execute.executed'))).toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('common:notesAssist.execute.failed'))).not.toBeInTheDocument()
+  })
 })

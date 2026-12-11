@@ -295,7 +295,8 @@
       "connectionCheckLoading": "Verbindungsprüfung läuft…",
       "connectionCheckUnknown": "Verbindungsstatus unbekannt. Der Server prüft dies bei der Ausführung.",
       "reasons": {
-        "no_email_consent": "Der Kandidat hat keine E-Mail-Einwilligung. Der Rest wurde ausgeführt.",
+        "no_email_consent": "Der Kundenkontakt hat keine E-Mail-Einwilligung.",
+        "no_interview_consent": "Der Kandidat hat keine Einwilligung für das Interview erteilt.",
         "no_mobile_or_consent": "Keine Mobilnummer oder keine Einwilligung für diesen Kanal.",
         "no_active_connection": "Die erforderliche Verbindung ist nicht aktiv.",
         "send_failed": "Senden fehlgeschlagen.",
@@ -751,6 +752,7 @@
       "confirmNotApplied": "Der Server hat die Bestätigung nicht übernommen, bitte erneut versuchen",
       "forbidden": "Keine Berechtigung",
       "unsupported": "Noch nicht unterstützt",
+      "failed": "Nicht ausgeführt",
       "forceSend": "Trotzdem senden",
       "openProposal": "Bestehender Vorschlag",
       "forbiddenReason": {

@@ -295,7 +295,8 @@
       "connectionCheckLoading": "Vérification de la connexion…",
       "connectionCheckUnknown": "Statut de connexion inconnu. Le serveur le vérifie à l’exécution.",
       "reasons": {
-        "no_email_consent": "Le candidat n’a pas donné son consentement e-mail. Le reste a été exécuté.",
+        "no_email_consent": "Le contact client n’a pas donné son consentement e-mail.",
+        "no_interview_consent": "Le candidat n’a pas donné son consentement pour l’entretien.",
         "no_mobile_or_consent": "Pas de numéro mobile ou pas de consentement pour ce canal.",
         "no_active_connection": "La connexion requise n’est pas active.",
         "send_failed": "L’envoi a échoué.",
@@ -751,6 +752,7 @@
       "confirmNotApplied": "Le serveur n’a pas appliqué la confirmation, veuillez réessayer",
       "forbidden": "Aucun droit",
       "unsupported": "Pas encore pris en charge",
+      "failed": "Non exécuté",
       "forceSend": "Envoyer malgré tout",
       "openProposal": "Proposition existante",
       "forbiddenReason": {

@@ -295,7 +295,8 @@
       "connectionCheckLoading": "A verificar a ligação…",
       "connectionCheckUnknown": "Estado da ligação desconhecido. O servidor verifica isto ao executar.",
       "reasons": {
-        "no_email_consent": "O candidato não deu consentimento para e-mail. O resto foi executado.",
+        "no_email_consent": "O contacto do cliente não tem consentimento para e-mail.",
+        "no_interview_consent": "O candidato não deu consentimento para a entrevista.",
         "no_mobile_or_consent": "Sem número de telemóvel ou sem consentimento para este canal.",
         "no_active_connection": "A ligação necessária não está ativa.",
         "send_failed": "O envio falhou.",
@@ -751,6 +752,7 @@
       "confirmNotApplied": "O servidor não aplicou a confirmação, tente novamente",
       "forbidden": "Sem permissões",
       "unsupported": "Ainda não suportado",
+      "failed": "Não executado",
       "forceSend": "Enviar mesmo assim",
       "openProposal": "Proposta existente",
       "forbiddenReason": {

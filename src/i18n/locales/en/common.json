@@ -295,7 +295,8 @@
       "connectionCheckLoading": "Checking the connection…",
       "connectionCheckUnknown": "Connection status unknown. The server checks this on execution.",
       "reasons": {
-        "no_email_consent": "The candidate has no e-mail consent. The rest was executed.",
+        "no_email_consent": "The customer contact has no e-mail consent.",
+        "no_interview_consent": "The candidate has not given consent for the interview.",
         "no_mobile_or_consent": "No mobile number or no consent for this channel.",
         "no_active_connection": "The required connection is not active.",
         "send_failed": "Sending failed.",
@@ -751,6 +752,7 @@
       "confirmNotApplied": "The server did not apply the confirmation, please try again",
       "forbidden": "No permission",
       "unsupported": "Not supported yet",
+      "failed": "Not executed",
       "forceSend": "Send anyway",
       "openProposal": "Existing proposal",
       "forbiddenReason": {
