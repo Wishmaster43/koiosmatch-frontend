@@ -101,7 +101,7 @@ export const overviewGroups: NavGroup[] = [
       { id: 'interview', icon: MessageSquare, component: InterviewSettings },
       // Tenant jargon list (K-155): terms the AI correction prompt uses to fix
       // dictated abbreviations (e.g. "bfv" -> "BHV") in notes/assist results.
-      { id: 'jargon', icon: Languages, component: JargonSettings },
+      { id: 'jargon', icon: Languages, component: JargonSettings, logName: 'jargon_terms' },
     ],
   },
   {

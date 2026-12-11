@@ -96,4 +96,29 @@ describe('JargonSettings', () => {
 
     await waitFor(() => expect(mockedApi.put).toHaveBeenCalledWith('/jargon-terms/reorder', { ids: ['t2', 't1'] }))
   })
+  it('renaming a term PUTs the new name to /jargon-terms/{id}', async () => {
+    mockedApi.get.mockResolvedValue({ data: [row()] })
+    mockedApi.put.mockResolvedValue({ data: row({ name: 'BHV' }) })
+    const user = userEvent.setup()
+    render(<JargonSettings />)
+
+    await screen.findByText('bfv')
+    await user.click(screen.getByRole('button', { name: st('statusList.edit') }))
+    const input = screen.getByDisplayValue('bfv')
+    await user.clear(input)
+    await user.type(input, 'BHV')
+    await user.click(screen.getByRole('button', { name: st('common.save') }))
+
+    await waitFor(() => expect(mockedApi.put).toHaveBeenCalledWith('/jargon-terms/t1', expect.objectContaining({ name: 'BHV' })))
+  })
+
+  it('renders no colour or icon picker on a row (jargon_terms stores neither)', async () => {
+    mockedApi.get.mockResolvedValue({ data: [row()] })
+    render(<JargonSettings />)
+
+    await screen.findByText('bfv')
+    // The mark trigger carries the colour or icon label of its row; neither may exist.
+    expect(screen.queryByRole('button', { name: st('statusList.colorMark', { label: 'bfv' }) })).toBeNull()
+    expect(screen.queryByRole('button', { name: st('statusList.valueMark', { label: 'bfv' }) })).toBeNull()
+  })
 })

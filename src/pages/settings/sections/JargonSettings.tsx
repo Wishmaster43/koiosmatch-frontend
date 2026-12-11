@@ -19,7 +19,8 @@ export default function JargonSettings() {
       subtitle={t('jargonSettings.subtitle')}
       endpoint="/jargon-terms"
       addLabel={t('jargonSettings.add')}
-      withColor withIcon
+      // jargon_terms stores no colour or icon, so no pickers (section 3, no fake affordance).
+      withColor={false}
     />
   )
 }
