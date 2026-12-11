@@ -20,7 +20,9 @@ const ENTITY_TYPE_MAP: Record<string, string> = {
   opportunities: 'opportunity',
   contacts: 'contact',
   tasks: 'task',
-  locations: 'location',
+  // X-33 gap B sibling (11-12): search_all's locations bucket holds CUSTOMER sites, which the BE
+  // resolves as `customer_location`; a bare `location` is the bureau's own branch there.
+  locations: 'customer_location',
 }
 
 // Extracts per-entity search metadata and groups refs by entity type.
@@ -38,18 +40,22 @@ export function groupSearchResults(step: Record<string, unknown>, refs: KoiosRes
   const bucketsByEntity = rawResult || {}
 
   // Group refs by entity type in the canonical order
+  // A stored answer from before 11-12 typed its customer sites `location` beside the locations
+  // bucket; group those with the bucket so an old answer never splits into two location groups.
+  const legacySites = 'locations' in bucketsByEntity
   const refsByEntity = new Map<string, KoiosResultRef[]>()
   for (const ref of refs) {
-    const list = refsByEntity.get(ref.type) || []
+    const entity = legacySites && ref.type === 'location' ? 'customer_location' : ref.type
+    const list = refsByEntity.get(entity) || []
     list.push(ref)
-    refsByEntity.set(ref.type, list)
+    refsByEntity.set(entity, list)
   }
 
   // Render groups in a canonical order, then anything else the backend sent
   // (FIND-1: a bucket key this FE has never seen still gets its own group,
   // never silently dropped; the raw key stays the group entity, and
   // KoiosResultCards renders such a group without a heading).
-  const entityOrder = ['candidate', 'vacancy', 'customer', 'opportunity', 'match', 'contact', 'task', 'location']
+  const entityOrder = ['candidate', 'vacancy', 'customer', 'opportunity', 'match', 'contact', 'task', 'customer_location', 'location']
   const seen = new Set<string>()
   const bucketEntityTypes = Object.keys(bucketsByEntity).map((key) => ENTITY_TYPE_MAP[key] || key)
   const refEntityTypes = Array.from(refsByEntity.keys())

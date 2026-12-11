@@ -25,7 +25,7 @@ const ENGLISH_FOR: Record<string, string> = {
 }
 const ENTITY_FOR: Record<string, string> = {
   candidates: 'candidate', vacancies: 'vacancy', customers: 'customer', opportunities: 'opportunity',
-  contacts: 'contact', tasks: 'task', locations: 'location',
+  contacts: 'contact', tasks: 'task', locations: 'customer_location',
 }
 
 describe('search_all result buckets (KOIOS-TOOL-RESULT-KEYS-3)', () => {

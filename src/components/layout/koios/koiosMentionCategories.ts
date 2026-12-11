@@ -104,8 +104,10 @@ export const MENTION_CATEGORIES: MentionCategoryConfig[] = [
     endpoint: '/customers', param: 'search', permission: 'customers.view', refType: 'customer',
     present: (r) => ({ id: id(r), name: str(r, 'name') || '?', subtitle: str(r, 'city') }),
   } },
+  // Customer sites resolve as `customer_location` on customers.view; the BE reads a bare
+  // `location` as the bureau's own branch, so the old type lost the mention (11-12).
   { id: 'locations', labelKey: 'koios.mention.locations', countKey: 'locations', search: {
-    endpoint: '/customer-locations', param: 'q', permission: 'customers.view', refType: 'location',
+    endpoint: '/customer-locations', param: 'q', permission: 'customers.view', refType: 'customer_location',
     present: (r) => ({ id: id(r), name: str(r, 'name') || '?', subtitle: str(r, 'customer_name') || str(r, 'city') }),
   } },
   { id: 'departments', labelKey: 'koios.mention.departments', countKey: 'departments', search: {

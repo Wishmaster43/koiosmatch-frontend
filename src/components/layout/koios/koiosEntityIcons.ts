@@ -24,6 +24,7 @@ export const ENTITY_ICONS: Record<string, LucideIcon> = {
   calllist: PhoneCall,
   customer: Building2,
   location: Building2,
+  customer_location: Building2,
   department: Building2,
   contact: User,
   workflow: Brain,

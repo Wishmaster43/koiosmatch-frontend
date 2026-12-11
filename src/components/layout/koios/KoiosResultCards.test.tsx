@@ -297,6 +297,26 @@ describe('KoiosResultCards — FIND-1 new buckets', () => {
     expect(chip?.tagName).toBe('DIV')
   })
 
+  // X-33 gap B sibling (11-12): a customer site is typed customer_location and deep-links like a contact.
+  it('deep-links a customer_location ref to its parent customer on the locations tab', async () => {
+    const user = userEvent.setup()
+    const refs: KoiosResultRef[] = [
+      { type: 'customer_location', id: 'lo2', label: 'Depot North', parent: { type: 'customer', id: 'cu1' } },
+    ]
+    const groups: KoiosSearchResultsGrouped = { groups: [{ entity: 'customer_location', refs, count: 1, more: false }], skipped: [] }
+    render(<KoiosResultCards groups={groups} />)
+    expect(screen.getByText(`${i18n.t('koios:results.group.locations')} (1)`)).toBeInTheDocument()
+    await user.click(screen.getByText('Depot North'))
+    expect(openEntity).toHaveBeenCalledWith('customers', 'cu1', 'locations')
+  })
+
+  it('renders a customer_location ref without a parent as a non-interactive chip', () => {
+    const refs: KoiosResultRef[] = [{ type: 'customer_location', id: 'lo3', label: 'Depot East' }]
+    const groups: KoiosSearchResultsGrouped = { groups: [{ entity: 'customer_location', refs, count: 1, more: false }], skipped: [] }
+    render(<KoiosResultCards groups={groups} />)
+    expect(screen.getByText('Depot East').closest('div, button')?.tagName).toBe('DIV')
+  })
+
   it('prefers phase_label/status_label over subtitle for a candidate ref', () => {
     const refs: KoiosResultRef[] = [
       { type: 'candidate', id: 'c1', label: 'Ahmed Vos', subtitle: 'oude subtitel', phase_label: 'Kandidaat', status_label: 'Beschikbaar' },

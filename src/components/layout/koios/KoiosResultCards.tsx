@@ -32,6 +32,8 @@ const ENTITY_LABELS: Record<string, string> = {
   contact: 'contacts',
   task: 'tasks',
   location: 'locations',
+  // A customer's site (X-33 gap B sibling, 11-12): same group label as the legacy `location` type.
+  customer_location: 'locations',
 }
 // Resolves the click target for one ref: a direct page for a mapped type, or
 // (for a child ref) the parent's page + measured sub-tab; null when neither applies.

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useKoiosEntitySearch } from './useKoiosEntitySearch'
 import api from '@/lib/api'
+import { MENTION_CATEGORIES } from './koiosMentionCategories'
 
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
@@ -33,6 +34,11 @@ describe('useKoiosEntitySearch', () => {
 
   // The locations category (KOIOS-MENTION-BREED-1) now has real search wiring —
   // /customer-locations?q=, matching name OR city (MENTION-LOCATIES-1, backend).
+  // A picked customer site travels as customer_location: the BE reads a bare location as the bureau's own branch.
+  it('types a picked customer site as customer_location', () => {
+    expect(MENTION_CATEGORIES.find(c => c.id === 'locations')?.search?.refType).toBe('customer_location')
+  })
+
   it('searches locations with the q param and maps name/customer', async () => {
     mockGet.mockResolvedValue({ data: { data: [{ id: 'l1', name: 'Hoofdvestiging', customer_name: 'Ziekenhuis A', city: 'Breda' }] } })
     const { result } = renderHook(() => useKoiosEntitySearch('locations', 'breda'))
